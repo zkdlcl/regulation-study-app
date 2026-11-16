@@ -1012,6 +1012,7 @@ body.tts-open main{padding-bottom:calc(290px + env(safe-area-inset-bottom,0px))}
 .q-opts{margin:-4px 0 12px;font-size:.95rem;color:var(--mute);display:flex;gap:10px;flex-wrap:wrap;align-items:baseline}
 .q-opts b{color:var(--ink);font-weight:650;background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:2px 10px}
 
+.kbb.kbj{background:transparent;color:var(--mute);border:1px solid var(--line2, var(--line))}
 </style>
 
 
@@ -3769,6 +3770,22 @@ const UI7 = (() => {
    3) 복습 카드: 기출 조문·함정 우선, 배지, 칩
    D.kb 는 build_artifact.py 가 kb/exam_kb.json 에서 줄여 넣는다. */
 const KB = D.kb || {items: {}, arts: {}};
+/* '기출 N' 배지는 실제 승진고시만 센다: 4급 승진고시 기출(2018~2025)과 2026 기출. 전직시험은 세지 않는다.
+   (스터디에서 낸 문제는 처음부터 이 근거 DB에 들어 있지 않다) */
+(function(){
+  const yr = {'2026': 2026};
+  (D.quizIndex || []).forEach(g => { const m = /^(\d{4})년 4급 기출/.exec(g.name || ''); if (m) yr[g.id] = +m[1]; });
+  const jy = {};
+  (D.quizIndex || []).forEach(g => { const m = /^(\d{4})년 전직시험/.exec(g.name || ''); if (m) jy[g.id] = +m[1]; });
+  const arts = {}, jarts = {};
+  for (const [id, it] of Object.entries(KB.items || {})){
+    const g = id.replace(/-\d+$/, ''), y = yr[g] || jy[g]; if (!y) continue;
+    const to = yr[g] ? arts : jarts;
+    new Set(it.a || []).forEach(k => { const o = to[k] || (to[k] = {n: 0, y: []}); o.n++; if (!o.y.includes(y)) o.y.push(y); });
+  }
+  Object.values(arts).concat(Object.values(jarts)).forEach(o => o.y.sort());
+  KB.arts = arts; KB.jarts = jarts;   /* 전직시험은 '전직 N' 배지로 따로 표시한다 */
+})();
 const kbArtLabel = k => { const [law, no] = k.split(':'); return law + ' ' + (no.startsWith('별표') ? no.replace('별표', '별표 ') : no.startsWith('인사서식') ? no.replace('인사서식', '인사서식 ') : nl(no)); };
 const kbPeekKey = k => { const [law, no] = k.split(':'); return no.startsWith('별표') ? 'b|' + law + ':' + no.replace('별표', '') : no.startsWith('인사서식') ? 'b|' + law + ':서' + no.replace('인사서식', '') : 'a|' + k; };
 const KB_ST = {'확인됨': '', '일부확인': '일부 확인', '확인필요': '근거 확인 필요', '개정차이': '지금 원문과 다름'};
@@ -3809,11 +3826,14 @@ document.addEventListener('click', ev => {
 function kbBadges(root){
   (root.matches && root.matches('.art[id^="a-"]') ? [root] : root.querySelectorAll ? root.querySelectorAll('.art[id^="a-"]') : []).forEach(el => {
     if (el.dataset.kb) return; el.dataset.kb = '1';
-    const a = KB.arts[el.id.slice(2)], h = el.querySelector('.art-h'); if (!a || !h) return;
+    const key = el.id.slice(2), h = el.querySelector('.art-h'); if (!h) return;
     const sp = h.querySelector('.sp, .rc');
-    const tag = document.createElement('span'); tag.className = 'kbb'; tag.textContent = '기출 ' + a.n;
-    tag.title = a.y.join(', ') + '년 기출'; tag.setAttribute('aria-label', `기출 ${a.n}번 출제 (${a.y.join(', ')}년)`);
-    sp ? h.insertBefore(tag, sp) : h.appendChild(tag);
+    [[KB.arts[key], '기출', 'kbb', '승진고시 기출'], [(KB.jarts || {})[key], '전직', 'kbb kbj', '전직시험 기출']].forEach(([a, word, cls, full]) => {
+      if (!a) return;
+      const tag = document.createElement('span'); tag.className = cls; tag.textContent = word + ' ' + a.n;
+      tag.title = a.y.join(', ') + '년 ' + full; tag.setAttribute('aria-label', `${full} ${a.n}번 출제 (${a.y.join(', ')}년)`);
+      sp ? h.insertBefore(tag, sp) : h.appendChild(tag);
+    });
   });
 }
 new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => n.nodeType === 1 && kbBadges(n)))).observe(document.body, {childList: true, subtree: true});
@@ -3890,15 +3910,10 @@ if (!(window.claude && window.claude.use)) setTimeout(stFixSeeds, 0);
 function readRound(list){ return list.length ? Math.min(...list.map(a => S.reads[artId(a)] || 0)) + 1 : 1; }
 resumeTarget = function(){
   const c = candArts(); if (!c.length) return null;
-  const cnt = a => S.reads[artId(a)] || 0;
-  const m = readRound(c) - 1, mx = Math.max(...c.map(cnt));
-  const un = a => cnt(a) <= m;
-  /* 범위 안에 회독 수가 섞여 있으면(중간에 2회독이 끼어 있어도) 읽어야 할 범위의 맨 처음으로 간다 */
-  if (mx > m) return c.find(un) || null;
-  /* 회독 수가 모두 같으면 마지막으로 읽은 조문의 다음으로 간다 (끝이면 처음으로) */
-  const last = S.rd && S.rd.last && S.rd.last[R.law];
-  const i = c.findIndex(a => artId(a) === last);
-  return c.slice(i + 1).find(un) || c.find(un) || null;
+  const m = readRound(c) - 1;
+  /* 지금 회독에서 아직 안 읽은 맨 앞 조문으로 간다. 새 회독이 막 시작됐으면(모두 같은 회독 수) 범위의 첫 조문이다.
+     예전에는 이때 '마지막으로 누른 조문의 다음'으로 가서, 1회독을 끝내면 2회독이 중간(예: 제50조)에서 시작됐다. */
+  return c.find(a => (S.reads[artId(a)] || 0) <= m) || null;
 };
 
 /* ── 탭을 옮겨도 진행 중인 복습 카드·뻥뚫·기출 화면은 다시 그리지 않는다 (입력·정답 공개·무작위 빈칸 유지) ── */
@@ -5147,6 +5162,57 @@ const SNAP = (() => {
   });
   window.IHX = {paint, repaint, get open(){ return open; }};
 })();
+/* ═════ 현행 원문 문제 보완: 앞 문맥 + 물음 안내 ═════
+   현행 원문 문제(genFacts·genOx)는 원문 문장 하나만 떼어 낱말 하나를 바꾼다. 그래서
+   "1925년과 1928년 조약은 이러한 상황 전개에 따라 채택되었다." 처럼 앞 문장을 가리키는 말(이러한·이들·이는…)이 든
+   문장은 그것만 보고는 무엇을 묻는지 알 수 없었다 (2026-11 사용자 제보).
+   ① 가리키는 말이 든 문장에는 바로 앞 문장(원문 그대로)을 '앞 문장'으로 붙인다.
+   ② 앞 문장을 찾지 못한 문장은 새 묶음을 만들 때 내지 않는다(이미 오답노트에 든 문제는 그대로 열린다).
+   ③ OX 문제마다 무엇을 판단하는지 한 줄로 알린다.
+   문제 번호(g:규정:순번)는 genFacts 의 순번이므로 목록을 줄이거나 순서를 바꾸지 않는다 — 학습 기록이 다른 문제를 가리키게 된다.
+   현행 원문 문제 기능이 없는 빌드에서는 아무 일도 하지 않는다. */
+(() => {
+  /* 낱말 첫머리에 올 때만 가리키는 말로 본다 ('차이는'·'지위의' 는 아님) */
+  const REF = /(^|[^가-힣])(이러한|이와 같은|이 같은|그러한|이들|이는|이를|이로써|이로 인해|이때|이 문구|위의|위에서|동 조항|동 협약|여기에|그 후|해당 의정서|본 위원회|이 의정서|이 목록|이 두 가지|그 구분)/;
+  /* 조문형 규정의 '이를 따로 정한다'는 같은 문장 안을 가리키므로 해설서(줄글)만 본다 */
+  const PROSE = new Set(['국제인도법']);
+  const HINT = '※ 원문 그대로면 O, 낱말 하나가 바뀌었으면 X';
+  const one = s => s.replace(/\s+/g, ' ').trim();
+  const split = t => { t = one(t); const out = [], re = /[.?!]["”’)]?\s+/g; let last = 0, m;
+    while ((m = re.exec(t))){ out.push(t.slice(last, m.index + m[0].length).trim()); last = m.index + m[0].length; }
+    if (last < t.length) out.push(t.slice(last).trim());
+    return out.filter(s => s.replace(/[^가-힣A-Za-z0-9]/g, '').length >= 6); };   /* '①'·'1.' 같은 번호만 남은 조각은 버린다 */
+  const lines = new Map();
+  const linesOf = a => { if (!lines.has(a)){ const d = document.createElement('div'); d.innerHTML = a.html; d.querySelectorAll('.amend').forEach(x => x.remove());
+    lines.set(a, [...d.querySelectorAll('.ln')].filter(l => !l.closest('td, table, .chap')).map(l => one(l.textContent))); } return lines.get(a); };
+  function ctxOf(f){
+    const L = linesOf(f.a), li = L.findIndex(t => t.includes(f.s)); if (li < 0) return '';
+    let prev = split(L[li].slice(0, L[li].indexOf(f.s)));
+    if (!prev.length && li > 0) prev = split(L[li - 1]);
+    if (!prev.length) return '';
+    let c = prev.slice(-2).join(' ');
+    if (c.length > 260) c = prev[prev.length - 1];
+    return c.length > 260 ? '…' + c.slice(-250) : c;
+  }
+  const mark = fs => { if (!fs._ctx){ fs.forEach(f => { f.need = PROSE.has(f.law) && REF.test(f.s); f.ctx = f.need ? ctxOf(f) : ''; }); fs._ctx = 1; } return fs; };
+  function init(){
+    if (typeof genFacts !== 'function' || typeof genOx !== 'function' || typeof startGen !== 'function' || genFacts._ctx) return;
+    let picking = false;
+    const _facts = genFacts, _ox = genOx, _start = startGen;
+    /* 새 묶음을 고르는 동안에는 문맥을 못 찾은 문장을 빈 자리로 둔다(순번은 그대로, forEach 가 건너뛴다) */
+    genFacts = function(law){ const fs = mark(_facts(law)); if (!picking) return fs; const sp = fs.slice(); fs.forEach((f, i) => { if (f.need && !f.ctx) delete sp[i]; }); return sp; };
+    genFacts._ctx = 1;
+    genOx = function(law, i, truth){
+      const e = _ox(law, i, truth); if (!e) return e;
+      const f = mark(_facts(law))[i], k = e.q.indexOf('\n'), head = e.q.slice(0, k), body = e.q.slice(k + 1);
+      e.q = head + '\n' + (f && f.ctx ? '앞 문장: ' + f.ctx + '\n\n▶ ' + body + '\n\n' + HINT.replace('원문', '▶ 문장이 원문') + ' (앞 문장은 원문 그대로)' : body + '\n\n' + HINT);
+      return e;
+    };
+    startGen = async function(){ picking = true; try { return await _start.apply(this, arguments); } finally { picking = false; } };
+  }
+  init(); setTimeout(init, 0);
+  window.GENCTX = {REF, ctxOf, split};
+})();
 
 /* ═════════ 간격 복습(sp): 카드 간격 확장 · 뻥뚫/기출에도 간격 · 오늘 복습 이어 풀기 ═════════
    ① 복습 카드: 상자 0~7, 간격 0·4시간·1·3·7·16·35·70일 (예전: 상자 4·최대 90시간)
@@ -5219,7 +5285,7 @@ const SP = {chain: false, used: {c: 0, b: 0, x: 0}, last: null, mini: false};
 const SP_CHUNK = {c: 7, b: 3, x: 5};
 const spRoom = k => Math.max(0, Math.min(SP_CHUNK[k], spCap(k) - SP.used[k]));
 const spCap = k => SP.mini ? {c: 8, b: 2, x: 4}[k] : SP_CAP[k];
-const SP_NAME = {c: '복습 카드', b: '뻥뚫', x: '기출'}, SP_UNIT = {c: '장', b: '조문', x: '문제'};
+const SP_NAME = {c: '복습 카드', b: '뻥뚫', x: '문제'}, SP_UNIT = {c: '장', b: '조문', x: '문제'};
 const spNextStage = () => { const n = spCounts(), ord = ['c', 'b', 'x'], st = SP.last ? ord.indexOf(SP.last) + 1 : 0;
   return [0, 1, 2].map(i => ord[(st + i) % 3]).find(k => n[k] > 0 && spRoom(k) > 0) || null; };
 async function spRun(kind){
@@ -5632,7 +5698,7 @@ renderers.today = function(){
   const blocks = [], later = []; let usedMin = 0;
   const didToday = S.log.some(l => dayKey(l.t) === t) || Object.values(S.bt || {}).some(r => r.t && dayKey(r.t) === t) || Object.values(S.ex || {}).some(r => r.t && dayKey(r.t) === t);
   if (spc.tot){ const mini = bud <= 30, est = mini ? 8 : Math.max(5, Math.round(Math.min(spc.c, 20) * 0.5 + Math.min(spc.b, 8) * 3 + Math.min(spc.x, 15)));
-    blocks.push({l: mini ? '짧게 복습' : `오늘 복습 ${spc.tot}개`, s: [spc.c ? `카드 ${spc.c}` : '', spc.b ? `뻥뚫 ${spc.b}조문` : '', spc.x ? `기출 ${spc.x}문제` : ''].filter(Boolean).join(' · '), min: est, attr: `data-spstart="${mini ? 'mini' : '1'}"`}); usedMin += est; }
+    blocks.push({l: mini ? '짧게 복습' : `오늘 복습 ${spc.tot}개`, s: [spc.c ? `카드 ${spc.c}` : '', spc.b ? `뻥뚫 ${spc.b}조문` : '', spc.x ? `문제 ${spc.x}개` : ''].filter(Boolean).join(' · '), min: est, attr: `data-spstart="${mini ? 'mini' : '1'}"`}); usedMin += est; }
   else if (didToday) blocks.push({l: '오늘 복습', s: '기한이 된 것을 모두 풀었습니다', min: 0, done: true});
   tGoals.forEach(x => { const m = x.g.min || 15;
     if (x.on) blocks.push({goal: x, min: 0, done: true});
@@ -5648,17 +5714,17 @@ renderers.today = function(){
   }
   const nb = blocks.find(b => !b.done);
   let go;
-  if (spc.tot) go = {attr: 'data-spstart="1"', l: `오늘 복습 ${spc.tot}개`, s: [spc.c ? `카드 ${spc.c}` : '', spc.b ? `뻥뚫 ${spc.b}조문` : '', spc.x ? `기출 ${spc.x}문제` : ''].filter(Boolean).join(' · ') + ' · 기한이 된 것부터'};
+  if (spc.tot) go = {attr: 'data-spstart="1"', l: `오늘 복습 ${spc.tot}개`, s: [spc.c ? `카드 ${spc.c}` : '', spc.b ? `뻥뚫 ${spc.b}조문` : '', spc.x ? `문제 ${spc.x}개` : ''].filter(Boolean).join(' · ') + ' · 기한이 된 것부터'};
   else if (tg) go = {attr: `data-goal="${tg.k}"`, l: txt(tg.g.t), s: '오늘 과제' + (tg.g.min ? ' · ' + tg.g.min + '분' : '')};
   else if (queue.length) go = {attr: queue[0][3], l: `${queue[0][1]} ${queue[0][0]}${queue[0][3].includes('quiz') ? '장' : queue[0][3].includes('bt') ? '개' : '건'}`, s: '오늘 과제를 마쳤습니다 · 복습 대기'};
   else if (pr.out[0]) go = {attr: `data-prep="read" data-law="${pr.out[0].law}" data-topic="${pr.out[0].topic}"`, l: `${pr.out[0].l} 회독 이어서`, s: '다음 시험 범위'};
-  else go = {attr: 'data-go="exam"', l: '기출·오답 풀기', s: '자율 복습'};
+  else go = {attr: 'data-go="exam"', l: '문제·오답 풀기', s: '자율 복습'};
   if (nb) go = {attr: nb.attr, l: nb.l, s: `${nb.min}분 블록 · 오늘 계획 ${blocks.filter(b => b.done).length + 1}/${blocks.length}`};
   /* 오늘 기록 */
   const tLog = S.log.filter(l => dayKey(l.t) === t), tOk = tLog.filter(l => l.ok).length;
   const tEx = Object.values(S.ex || {}).filter(r => r.t && dayKey(r.t) === t).length;
   const tBt = Object.values(S.bt || {}).filter(r => r.t && dayKey(r.t) === t).length;
-  const stat = [tLog.length ? `카드 ${tLog.length}장(정답률 ${pct(tOk, tLog.length)}%)` : '', tBt ? `뻥뚫 ${tBt}조문` : '', tEx ? `기출 ${tEx}문제` : ''].filter(Boolean).join(' · ');
+  const stat = [tLog.length ? `카드 ${tLog.length}장(정답률 ${pct(tOk, tLog.length)}%)` : '', tBt ? `뻥뚫 ${tBt}조문` : '', tEx ? `문제 ${tEx}개` : ''].filter(Boolean).join(' · ');
   const srow = s => `<div class="exrow ${s.d < t ? 'past' : ''}"><span class="dd ${s.red ? 'chg' : ''}">${fmtDD(daysTo(s.d))}</span><span class="nm grow">${s.n ? s.n + '차 ' : ''}${esc(s.s)}</span><span class="mute small">${fmtD(s.d)}${s.to ? '~' + fmtD(s.to) : ''}</span></div>`;
   const goalRow = (k, g, on, sub) => `<div class="check goal${on ? ' done' : ''}"><label class="goal-ck" aria-label="완료 표시"><input type="checkbox" data-chk="${k}" ${on ? 'checked' : ''}></label><button type="button" class="goal-t" data-goal="${k}">${g.tag ? `<span class="badge">${esc(g.tag)}</span>` : ''}${g.t}${g.min ? ` <span class="mute small">· ${g.min}분</span>` : ''}${sub ? ` <span class="mute small">· ${esc(sub)}</span>` : ''}</button></div>`;
   const up = D.days.map((_, i) => i).filter(i => D.days[i].date >= t).slice(0, 7), pastIdx = D.days.map((_, i) => i).filter(i => D.days[i].date < t);
@@ -5667,7 +5733,7 @@ renderers.today = function(){
       : `<div class="pt-top"><div class="pt-ex"><span class="pt-eye">자율 복습</span><b>예정된 시험이 모두 끝났습니다</b></div></div>`}
     <div class="pt-now"><span class="pt-eye">지금 할 일</span>
       <button class="b-red pt-go" ${go.attr}><span class="grow">${esc(go.l)}<small>${esc(go.s)}</small></span><span class="arr" aria-hidden="true">→</span></button>
-      <div class="pt-sub">${pr.out.length ? `<button class="rc" data-gen="${esc(pr.out.map(o => o.law + '|' + o.topic).join(','))}">📝 현행 원문 문제 10</button>` : ''}${laws.length ? '<button class="rc" data-om-launch>🗺 범위 구조도</button>' : ''}${qn ? `<button class="rc" data-mock="${esc(laws.join(','))}" data-r="${nxt.r}">⏱ 스터디 모의시험</button><button class="rc" data-prep="quiz" data-laws="${esc(laws.join(','))}">📝 범위 기출 ${qn}문제</button>` : ''}<button class="rc" data-paper="1">⏱ 실전 모의고사 80분</button><button class="rc" data-go="table">📊 대조·숫자 표</button></div>
+      <div class="pt-sub">${pr.out.length ? `<button class="rc" data-gen="${esc(pr.out.map(o => o.law + '|' + o.topic).join(','))}">📝 현행 원문 문제 10</button>` : ''}${laws.length ? '<button class="rc" data-om-launch>🗺 범위 구조도</button>' : ''}${qn ? `<button class="rc" data-mock="${esc(laws.join(','))}" data-r="${nxt.r}">⏱ 스터디 모의시험</button><button class="rc" data-prep="quiz" data-laws="${esc(laws.join(','))}">📝 범위 문제 ${qn}개 (기출+스터디)</button>` : ''}<button class="rc" data-paper="1">⏱ 실전 모의고사 80분</button><button class="rc" data-go="table">📊 대조·숫자 표</button></div>
     </div></div>`;
   const bDone = blocks.filter(b => b.done).length;
   const planHead = `<div class="pt-h"><b>오늘 계획</b><span class="mute small grow">${esc(d.title)}</span><span class="pt-stat">${bDone}/${blocks.length} 블록${usedMin ? ' · 남은 ' + usedMin + '분' : ''}</span></div>
@@ -5692,8 +5758,8 @@ renderers.today = function(){
       ${late.length > 8 ? `<p class="pt-tip">최근 8개만 보입니다.</p>` : ''}</details>` : ''}
   </div>`;
   const queueCard = `<div class="card"><div class="pt-h"><b>오늘 복습</b><span class="mute small">간격이 된 것만 · 맞힐수록 1·3·7·16·35일로 늘어남</span></div>
-    <div class="pt-q"><span class="n">${spc.tot}</span><span class="grow">${spc.tot ? '지금 복습할 것' : '오늘 복습할 것이 없습니다'}<small>카드 ${spc.c} · 뻥뚫 ${spc.b}조문 · 기출 ${spc.x}문제 · 내일 +${spc.tomorrow} · 7일 안 +${spc.week}</small></span>${spc.tot ? '<button class="b-red" data-spstart="1">복습 시작</button>' : ''}</div>
-    ${spc.tot > 14 ? '<p class="pt-tip" style="margin:6px 0 0">시간이 없는 날에는 <button class="rc" data-spstart="mini">짧게 복습 (카드 8 · 뻥뚫 2 · 기출 4)</button></p>' : ''}
+    <div class="pt-q"><span class="n">${spc.tot}</span><span class="grow">${spc.tot ? '지금 복습할 것' : '오늘 복습할 것이 없습니다'}<small>카드 ${spc.c} · 뻥뚫 ${spc.b}조문 · 문제 ${spc.x}개 · 내일 +${spc.tomorrow} · 7일 안 +${spc.week}</small></span>${spc.tot ? '<button class="b-red" data-spstart="1">복습 시작</button>' : ''}</div>
+    ${spc.tot > 14 ? '<p class="pt-tip" style="margin:6px 0 0">시간이 없는 날에는 <button class="rc" data-spstart="mini">짧게 복습 (카드 8 · 뻥뚫 2 · 문제 4)</button></p>' : ''}
     ${whyN.length ? `<p class="pt-tip">틀린 이유: ${whyN.map(x => `${x[0]} ${x[1]}`).join(' · ')}${/숫자|주체/.test(whyN[0][0]) ? ' <button class="rc" data-go="table">대조·숫자 표</button>' : ''}</p>` : ''}
     ${queue.length ? queue.map(q => `<div class="pt-q"><span class="n">${q[0]}</span><span class="grow">${q[1]}<small>${q[2]}</small></span><button class="rc" ${q[3]}>${q[4]}</button></div>`).join('')
       : ''}
@@ -5715,7 +5781,7 @@ renderers.today = function(){
     const on = r => r.t && dayKey(r.t) === k;
     return {k, w: '일월화수목금토'[dt.getDay()], n: S.log.filter(on).length + Object.values(S.bt || {}).filter(on).length + Object.values(S.ex || {}).filter(on).length}; });
   const wkMax = Math.max(1, ...wk.map(x => x.n)), wkDays = wk.filter(x => x.n).length;
-  const weekCard = `<div class="card"><div class="pt-h"><b>최근 7일</b><span class="mute small grow">푼 카드·뻥뚫 조문·기출 문제 수</span><span class="pt-stat">${wkDays}일 공부</span></div>
+  const weekCard = `<div class="card"><div class="pt-h"><b>최근 7일</b><span class="mute small grow">푼 카드·뻥뚫 조문·문제 수</span><span class="pt-stat">${wkDays}일 공부</span></div>
     <div class="pt-wk">${wk.map(x => `<div class="pt-wd${x.k === t ? ' on' : ''}"><b>${x.n || ''}</b><span class="col"><i style="height:${x.n ? Math.max(8, Math.round(x.n * 100 / wkMax)) : 0}%"></i></span><span>${x.k === t ? '오늘' : x.w}</span></div>`).join('')}</div></div>`;
   const tools = `<div class="pt-tools"><button class="rc" data-go="rev">🆕 개정</button><button class="rc" data-go="lab">🔬 학습 기록·실험실</button><button class="rc" data-go="ask">💬 Claude 질문</button></div>`;
   p.innerHTML = `<div class="pt-l">${hero}${todayCard}${schedCard}${tools}</div><div class="pt-r">${queueCard}${progCard}${weekCard}</div>`;
