@@ -802,6 +802,13 @@ body.tts-open .fab-mode{bottom:calc(150px + env(safe-area-inset-bottom,0px))}
 body.tts-open .fab-mode.fab-amend{bottom:calc(210px + env(safe-area-inset-bottom,0px))}
 body.tts-open .fabs{bottom:calc(150px + env(safe-area-inset-bottom,0px))}
 body.tts-list .fabs,body.tts-list .fab-mode{visibility:hidden}
+/* 듣기 기록: 편 칩의 들은 횟수·듣다 만 자리, 회독 머리의 '듣기 N' */
+.tts-chip small{margin-left:6px;font-size:11px;font-weight:700;font-variant-numeric:tabular-nums}
+.tts-chip .tts-n{color:var(--ok)}.tts-chip .tts-p{color:var(--mute)}
+.tts-chip.done{border-color:color-mix(in srgb,var(--ok) 45%,var(--line2))}
+.tts-chip[aria-pressed="true"] small{color:#fff}
+.tts-g>span small{display:block;font-size:10px;font-variant-numeric:tabular-nums}
+.kbb.tts-b{background:transparent;color:var(--ok);border:1px solid color-mix(in srgb,var(--ok) 45%,var(--line))}
 /* 대조·숫자 18번 아래 통상·평균임금 구분 (study_wage.py · table-cat.js) */
 #p-table .wg-h0{margin:18px 0 8px;font-size:1.05rem}
 #p-table .wg-h{margin:16px 0 6px;font-size:1rem}
@@ -4588,7 +4595,10 @@ drawRead = function(keepScroll){
 })();
 
 /* ═══════════════ 규정 듣기: 미리 만든 MP3 재생 (음원은 tools/tts_build.py, 목차는 D.tts) ═══════════════
-   화면이 꺼져도 이어지도록 <audio> + Media Session 을 쓴다. 이어 듣기 위치·배속은 기기별 편의라 localStorage 에 둔다. */
+   화면이 꺼져도 이어지도록 <audio> + Media Session 을 쓴다. 배속은 기기별 편의라 localStorage 에 둔다.
+   듣기 기록은 학습 기록에 둔다(기기 간 동기화, 브라우저 저장소가 비워져도 남는다):
+     S.tts[규정] = {cur: 마지막으로 듣던 편, at: 그 시각, tr: {편: {n: 끝까지 들은 횟수, t: 멈춘 자리(초), d: 마지막으로 다 들은 시각}}}
+   끝까지 재생된 편만 1회로 센다(건너뛰기는 세지 않는다). 편을 고르면 멈춘 자리에서 이어 듣는다. */
 const TTS = (() => {
   const svg = p => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
   const I = {
@@ -4604,7 +4614,23 @@ const TTS = (() => {
   const man = () => (D.tts || {})[st.law];
   const trk = () => { const m = man(); return m ? m.tracks[st.ti] : null; };
   const store = () => { try { return JSON.parse(localStorage.getItem('tts-pos') || '{}'); } catch(e){ return {}; } };
-  const keep = () => { try { const s = store(); s.rate = A.playbackRate; if (st.law && st.ti >= 0) s[st.law] = {ti: st.ti, f: man().tracks[st.ti].file, t: Math.floor(A.currentTime)}; localStorage.setItem('tts-pos', JSON.stringify(s)); } catch(e){} };
+  const tkey = t => t.file.split('/').pop().replace(/\.mp3$/, '');
+  const lrec = law => (S.tts || {})[law] || {tr: {}};
+  const trec = t => lrec(st.law).tr[tkey(t)] || {n: 0, t: 0};                          /* 읽기 전용 */
+  const wrec = t => { const r = (S.tts = S.tts || {}), l = r[st.law] = r[st.law] || {tr: {}}; return l.tr[tkey(t)] = l.tr[tkey(t)] || {n: 0, t: 0}; };
+  const resumeAt = t => { const x = trec(t).t || 0; return x > 5 && x < t.sec - 5 ? x : 0; };   /* 거의 처음·거의 끝이면 처음부터 */
+  let lastSync = 0;
+  /* 자리 저장: 기기에는 자주, 서버 동기화(save)는 멈춤·편 끝·닫기와 1분마다만 (듣는 내내 서버에 쓰지 않게) */
+  const keep = full => { try {
+    const s = store(); s.rate = A.playbackRate;
+    if (st.law && st.ti >= 0){
+      const t = man().tracks[st.ti], x = Math.floor(A.currentTime), now = Date.now();
+      s[st.law] = {ti: st.ti, f: t.file, t: x, at: now};
+      if (x > 0 && !A.ended){ wrec(t).t = x; S.tts[st.law].cur = tkey(t); S.tts[st.law].at = now; }
+      if (full === true || now - lastSync > 6e4){ lastSync = now; save(); } else localStorage.setItem(KEY, JSON.stringify(S));
+    }
+    localStorage.setItem('tts-pos', JSON.stringify(s));
+  } catch(e){} };
   const clock = s => { s = Math.max(0, Math.floor(s || 0)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
   const markAt = (t, x) => { let m = null; for (const k of t.marks){ if (k.t <= x + .05) m = k; else break; } return m; };
   const nowLabel = () => { const t = trk(); if (!t) return ''; const m = markAt(t, A.currentTime); return m ? m.label : t.title; };
@@ -4624,7 +4650,7 @@ const TTS = (() => {
       <div id="tts-list" hidden></div>`;
     document.body.appendChild(b);
     b.addEventListener('click', e => {
-      const c = e.target.closest('[data-tti]'); if (c){ load(+c.dataset.tti, 0, true); return; }
+      const c = e.target.closest('[data-tti]'); if (c){ const i = +c.dataset.tti; if (i !== st.ti) keep(); load(i, i === st.ti ? 0 : resumeAt(man().tracks[i]), true); return; }   /* 다른 편은 멈춘 자리부터, 듣던 편을 다시 누르면 처음부터 */
       const t = e.target.closest('[data-t]'); if (t) act(t.dataset.t);
     });
     const s = b.querySelector('#tts-seek');
@@ -4653,6 +4679,9 @@ const TTS = (() => {
   function openBar(){
     bar(); st.open = true; st.law = R.law; let p = store()[st.law]; const r = store().rate;
     if (r) A.playbackRate = r;
+    /* 다른 기기에서 더 나중에 들었거나 이 기기 저장소가 비워졌으면 학습 기록의 자리에서 잇는다 */
+    const L = lrec(st.law), ct = L.cur && man().tracks.find(x => tkey(x) === L.cur);
+    if (ct && (!p || (L.at || 0) > (p.at || 0))) p = {f: ct.file, t: resumeAt(ct)};
     if (p && p.f){ const i = man().tracks.findIndex(x => x.file === p.f); if (i >= 0) p.ti = i; else p = null; }   /* 트랙 순서가 바뀌어도 같은 파일에서 이어 듣는다 */
     if (p && man().tracks[p.ti]) load(p.ti, p.t, true); else if (!goHere(true)) load(0, 0, true);
     drawList(); sync();
@@ -4691,11 +4720,11 @@ const TTS = (() => {
   });
   function act(k){
     const t = trk();
-    if (k === 'close'){ A.pause(); keep(); st.open = false; st.list = false; drawList(); sync(); return; }
+    if (k === 'close'){ A.pause(); keep(true); st.open = false; st.list = false; drawList(); sync(); return; }
     if (k === 'toggle'){ A.paused ? A.play().catch(fail) : A.pause(); return; }
     if (k === 'here'){ st.law === R.law && goHere(true); return; }
     if (k === 'rate'){ const i = RATES.indexOf(A.playbackRate); A.playbackRate = RATES[(i + 1) % RATES.length]; keep(); paint(); return; }
-    if (k === 'list'){ st.list = !st.list; drawList(); return; }
+    if (k === 'list'){ st.list = !st.list; if (st.list) keep(); drawList(); return; }
     if (!t) return;
     const x = A.currentTime, ms = t.marks;
     if (k === 'next'){ const n = ms.find(m => m.t > x + .05); n ? seek(n.t) : nextTrack(); paint(); }
@@ -4706,11 +4735,34 @@ const TTS = (() => {
     }
   }
   function nextTrack(){ const m = man(), n = m.tracks[st.ti + 1]; if (n && n.kind === m.tracks[st.ti].kind) load(st.ti + 1, 0, true); else { A.pause(); paint(); } }
-  A.addEventListener('ended', nextTrack);
+  /* 끝까지 들은 편: 횟수 +1, 멈춘 자리는 처음으로 */
+  A.addEventListener('ended', () => {
+    const t = trk();
+    if (t){ const r = wrec(t); r.n = (r.n || 0) + 1; r.t = 0; r.d = Date.now(); lastSync = Date.now(); try { save(); } catch(e){} badges(); }
+    nextTrack(); drawList();
+  });
+  /* 회독 화면의 조문 머리에 '듣기 N'(그 조문이 든 편을 끝까지 들은 횟수). 해설 음원은 조문 번호와 이어져 있지 않아(순번만 있음) 붙이지 않는다 */
+  const heard = law => { const m = (D.tts || {})[law], L = lrec(law), out = {}; if (!m) return out;
+    m.tracks.forEach(t => { const n = t.kind === 'narration' ? 0 : (L.tr[tkey(t)] || {}).n || 0; if (n) new Set(t.marks.map(k => k.no).filter(Boolean)).forEach(no => { out[no] = (out[no] || 0) + n; }); }); return out; };
+  function badges(){
+    const law = R.law; if (!(D.tts || {})[law] || !document.getElementById('r-body')) return;
+    const h = heard(law);
+    document.querySelectorAll('#r-body .art[id^="a-"]').forEach(el => {
+      const n = h[el.id.slice(law.length + 3)], hd = el.querySelector('.art-h'); if (!hd) return;
+      let b = hd.querySelector('.tts-b');
+      if (!n){ if (b) b.remove(); return; }
+      if (!b){ b = document.createElement('span'); b.className = 'kbb tts-b'; const sp = hd.querySelector('.sp, .rc'); sp ? hd.insertBefore(b, sp) : hd.appendChild(b); }
+      b.textContent = '듣기 ' + n; b.title = `이 부분이 든 음원을 끝까지 들은 횟수 ${n}`;
+    });
+  }
   function drawList(){
     const box = document.getElementById('tts-list'), m = man(); if (!box || !m) return;
     box.hidden = !st.list; document.body.classList.toggle('tts-list', st.list); document.querySelector('#tts-bar [data-t="list"]').setAttribute('aria-pressed', st.list);
-    const g = (k, n) => !m.tracks.some(t => t.kind === k) ? '' : `<div class="tts-g"><span class="mute">${n}</span>${m.tracks.map((t, i) => t.kind !== k ? '' : `<button class="tts-chip" data-tti="${i}" aria-pressed="${i === st.ti}">${esc(t.title.replace(/^제\d+장 /, ''))}</button>`).join('')}</div>`;
+    /* 편마다 들은 횟수(✓N)나 듣다 만 자리(%)를 보여 준다. 묶음 이름 옆에는 한 번이라도 다 들은 편 수 */
+    const tag = (t, i) => { const r = trec(t), x = i === st.ti ? Math.floor(A.currentTime) : (r.t || 0), pc = t.sec ? Math.min(99, Math.round(x / t.sec * 100)) : 0;
+      return (r.n ? `<small class="tts-n" title="끝까지 들은 횟수">✓${r.n}</small>` : '') + (x > 5 && pc > 0 ? `<small class="tts-p" title="듣다 멈춘 자리">${pc}%</small>` : ''); };
+    const g = (k, n) => { const ts = m.tracks.filter(t => t.kind === k); if (!ts.length) return '';
+      return `<div class="tts-g"><span class="mute">${n}<small>${ts.filter(t => trec(t).n).length}/${ts.length}</small></span>${m.tracks.map((t, i) => t.kind !== k ? '' : `<button class="tts-chip${trec(t).n ? ' done' : ''}" data-tti="${i}" aria-pressed="${i === st.ti}">${esc(t.title.replace(/^제\d+장 /, ''))}${tag(t, i)}</button>`).join('')}</div>`; };
     box.innerHTML = g('law', '원문') + g('qa', 'Q&A') + g('narration', '해설');   /* 트랙이 없는 묶음은 감춘다 */
   }
   let lastLabel = '';
@@ -4719,7 +4771,7 @@ const TTS = (() => {
     const t = trk(), l = st.err || nowLabel(), p = b.querySelector('[data-t="toggle"]'), s = b.querySelector('#tts-seek');
     b.querySelector('#tts-now').textContent = l;
     const dur = t ? t.sec : 0;
-    b.querySelector('#tts-time').textContent = `${clock(A.currentTime)} / ${clock(dur)}`;
+    b.querySelector('#tts-time').textContent = `${clock(A.currentTime)} / ${clock(dur)}` + (t && trec(t).n ? ` · ✓${trec(t).n}` : '') + (t ? (ts => ` · ${ts.filter(x => trec(x).n).length}/${ts.length}편`)(man().tracks.filter(x => x.kind === t.kind)) : '');   /* 이 편을 들은 횟수 · 다 들은 편 수 */
     s.max = dur; if (document.activeElement !== s) s.value = A.currentTime;
     b.querySelector('.tts-rate').textContent = `${A.playbackRate}×`;
     p.innerHTML = A.paused ? I.play : I.pause; p.setAttribute('aria-label', A.paused ? '재생' : '일시정지'); p.title = p.getAttribute('aria-label');
@@ -4737,7 +4789,7 @@ const TTS = (() => {
     document.body.classList.toggle('tts-open', st.open); paint();
   }
   ['play', 'pause', 'ratechange', 'durationchange', 'seeked'].forEach(e => A.addEventListener(e, paint));
-  A.addEventListener('pause', keep);
+  A.addEventListener('pause', () => keep(true));
   let tick = 0;
   A.addEventListener('timeupdate', () => { paint(); if (++tick % 20 === 0) keep(); });
   if ('mediaSession' in navigator){
@@ -4746,10 +4798,11 @@ const TTS = (() => {
     on('previoustrack', () => act('prev')); on('nexttrack', () => act('next'));
     on('seekto', d => seek(d.seekTime));
   }
-  return {sync, A, st, openBar, act};
+  return {sync, A, st, openBar, act, badges, heard};
 })();
 { const _s = showTab; showTab = function(id){ _s(id); try { TTS.sync(); } catch(e){ console.warn(e); } };
-  const _c = syncChips; syncChips = function(){ _c(); try { TTS.sync(); } catch(e){ console.warn(e); } }; }
+  const _c = syncChips; syncChips = function(){ _c(); try { TTS.sync(); } catch(e){ console.warn(e); } };
+  const _d = drawRead; drawRead = function(){ const r = _d.apply(this, arguments); try { TTS.badges(); } catch(e){ console.warn(e); } return r; }; }
 /* ───────── 대조·숫자: 규정별 칩 (study_subject.py 가 표마다 section.tsec[data-cat] 로 감쌈) ───────── */
 const TCAT_KEY = 'om-tcat';
 function tcatSet(k){

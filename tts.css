@@ -22,3 +22,10 @@ body.tts-open .fab-mode{bottom:calc(150px + env(safe-area-inset-bottom,0px))}
 body.tts-open .fab-mode.fab-amend{bottom:calc(210px + env(safe-area-inset-bottom,0px))}
 body.tts-open .fabs{bottom:calc(150px + env(safe-area-inset-bottom,0px))}
 body.tts-list .fabs,body.tts-list .fab-mode{visibility:hidden}
+/* 듣기 기록: 편 칩의 들은 횟수·듣다 만 자리, 회독 머리의 '듣기 N' */
+.tts-chip small{margin-left:6px;font-size:11px;font-weight:700;font-variant-numeric:tabular-nums}
+.tts-chip .tts-n{color:var(--ok)}.tts-chip .tts-p{color:var(--mute)}
+.tts-chip.done{border-color:color-mix(in srgb,var(--ok) 45%,var(--line2))}
+.tts-chip[aria-pressed="true"] small{color:#fff}
+.tts-g>span small{display:block;font-size:10px;font-variant-numeric:tabular-nums}
+.kbb.tts-b{background:transparent;color:var(--ok);border:1px solid color-mix(in srgb,var(--ok) 45%,var(--line))}

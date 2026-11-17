@@ -75,7 +75,7 @@ await page.click("#tts-fab"); await sleep(1500);
 ok("해설 재생 시작(머릿글 05편부터)", await ev(() => TTS.st.law === "국제인도법" && TTS.st.ti === 0 && !TTS.A.paused && TTS.A.currentTime > 0 && TTS.A.src.endsWith("/ihl/05.mp3")));
 await ev(() => { if (!TTS.st.list) TTS.act("list"); }); await sleep(100);
 const ORDER = ["05", "01", "02", "03", "06", "07", "08", "09", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28", "29", "30", "31", "32", "33", "34", "35", "36", "37", "38", "39", "40", "41"];
-ok("해설 칩만 40개(빈 묶음 숨김)", await ev(() => document.querySelectorAll("#tts-list .tts-chip").length === 40 && document.querySelectorAll("#tts-list .tts-g").length === 1 && document.querySelector("#tts-list .tts-g span").textContent === "해설"));
+ok("해설 칩만 40개(빈 묶음 숨김)", await ev(() => document.querySelectorAll("#tts-list .tts-chip").length === 40 && document.querySelectorAll("#tts-list .tts-g").length === 1 && document.querySelector("#tts-list .tts-g span").firstChild.textContent === "해설"));
 ok("재생 순서 05→01→02→03→06~41, 파일 구분", await ev((o) => D.tts["국제인도법"].tracks.map((t) => t.file).join() === o.map((n) => `data/tts/ihl/${n}.mp3`).join(), ORDER));
 ok("SOURCE 151절 전체 목차", await ev(() => D.tts["국제인도법"].tracks.reduce((a, t) => a + t.marks.length, 0) === 151));
 const ihl1 = ORDER.indexOf("01");
@@ -108,6 +108,7 @@ await page.click(`#tts-list [data-tti="0"]`); await sleep(1500);
 await ev(() => { TTS.A.currentTime = TTS.A.duration - .3; }); await sleep(1800);
 ok("05편 끝나면 01편", await ev(() => TTS.st.ti === 1 && TTS.A.src.endsWith("/ihl/01.mp3")), await ev(() => TTS.st.ti));
 await ev(() => { if (!TTS.st.list) TTS.act("list"); }); await sleep(100);
+await ev(() => Object.values(S.tts["국제인도법"].tr).forEach((r) => { r.t = 0; }));   /* 편을 고르면 멈춘 자리에서 잇는다 → 처음에서 시작하도록 자리 기록을 비운다 */
 await page.click(`#tts-list [data-tti="4"]`); await sleep(1500);
 await page.click('#tts-bar [data-t="prev"]'); await sleep(1500);
 ok("06편 처음에서 이전 → 03편 마지막 구간", await ev(() => TTS.st.ti === 3 && TTS.A.src.endsWith("/ihl/03.mp3")) && Math.abs((await ev(() => TTS.A.currentTime)) - 237.65) < 2, await ev(() => TTS.A.currentTime));
