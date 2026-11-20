@@ -36,7 +36,7 @@ await ev(() => { const c = D.cards.find((x) => x.art && x.art.startsWith("정관
 await page.click('[data-asklaw="정관"]'); await sleep(800); await page.click('[data-askkind="wrong"]'); await sleep(1000); t = await txt();
 ok("오답 원인: 틀린 카드와 원문", await ev((t) => t.includes("[최근 틀린 문제]") && t.includes("정답: " + window._wc.a) && t.includes("[" + window._wc.art.replace(":", " 제") + "조"), t));
 await page.click("[data-asknext]"); await sleep(1200);
-ok("다음 시험 범위", /차 /.test(await ev(() => document.getElementById("ask-info").textContent)));
+ok("다음 시험 범위", /(차|교육시험) /.test(await ev(() => document.getElementById("ask-info").textContent)));
 ok("고른 설정 기억", await ev(() => S.askp && S.askp.kind === "wrong" && S.askp.next === 1));
 ok("페이지 오류 없음", errors.length === 0, errors.join(" / "));
 console.log(res.join("\n"));

@@ -5,7 +5,7 @@ import { freezeDate } from './fixed-date.mjs';
 const browser = await puppeteer.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true,args:['--no-sandbox']});
 const errors = [];
 try {
-  for (const [ymd, law, k] of [['2026-10-26','인사관리시행규칙','준비'],['2026-10-29','인사관리시행규칙','시험 당일'],['2026-11-09','감사운영규정','준비']]){
+  for (const [ymd, law, k] of [['2026-10-26','인사관리시행규칙','준비'],['2026-10-29','인사관리시행규칙','시험 당일'],['2026-11-09','감사운영규정','준비'],['2026-11-21','교육시험','준비'],['2026-11-24','교육시험','최종 점검'],['2026-11-25','교육시험','시험 당일'],['2026-11-26','교육 기간','']]){
     const p = await browser.newPage(); await p.evaluateOnNewDocument(freezeDate(ymd)); p.on('pageerror',e => errors.push(e.message));
     await p.setViewport({width:1180,height:960});
     await p.goto(process.env.TEST_URL || 'http://127.0.0.1:8766/index.html',{waitUntil:'networkidle0'});
