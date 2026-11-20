@@ -49,6 +49,8 @@ body{font-family:var(--f-sans);background:var(--bg);color:var(--ink);letter-spac
 .ic{margin-right:.34em}
 /* 아이콘은 누름을 가로채지 않는다: 클릭 처리가 e.target.id 로 버튼을 가리는 곳이 많아(카드 '몰랐다' 등), 아이콘을 누르면 e.target 이 svg 가 되어 반응이 없었다 (2026-11 모바일 제보) */
 .ic,.ic *{pointer-events:none}
+/* 정답을 본 뒤의 '정답 보기': disabled 대신 흐리게(quiz-tap.js ③) */
+#q-reveal.is-off{opacity:.4;cursor:default}
 .ic-ok{color:var(--ok)} .ic-no{color:var(--red)}
 
 /* ── 머리줄 ── */
