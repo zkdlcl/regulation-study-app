@@ -1,0 +1,6 @@
+
+/* ── 💬 Claude와 같이 외우기 (ask-tab.js) ── */
+.ask-box .cs{flex-wrap:nowrap}
+.ask-out{margin-top:12px}
+.ask-pre{max-height:46vh;overflow:auto;white-space:pre-wrap;font-size:.86rem;line-height:1.6;margin-top:10px}
+#ask-copy{flex:none;min-width:84px}
