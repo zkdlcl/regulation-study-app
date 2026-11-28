@@ -20,15 +20,15 @@ const today = await page.evaluate(() => todayKey());
 /* 탭 */
 const tabs = await page.$$eval(".tab", (els) => els.map((e) => e.textContent.trim()));
 ok("자음퀴즈 탭 제거", !tabs.some((t) => t.includes("자음")), tabs.join(" | "));
-ok("탭 10개", tabs.length === 10);
+ok("탭 11개(함정 훈련 포함)", tabs.length === 11);
 await page.evaluate(() => showTab("cho")); await sleep(200);
 ok("옛 #cho 주소로 와도 오늘 탭으로", await page.evaluate(() => document.getElementById("p-today").classList.contains("on")));
 
 /* D-day 헤더 + 일정 데이터 */
 const hd = await page.evaluate(() => ({ dday: document.getElementById("dday").textContent, n: SCHED.length, exams: SCHED.filter((s) => s.n && !s.prep).length, preps: SCHED.filter((s) => s.prep).length, edu: SCHED.filter((s) => s.edu).length, list: examList().length, last: SCHED[SCHED.length - 1].d }));
 console.log("오늘:", today, "헤더:", hd.dday);
-ok("일정 26행 = 25차 + 교육", hd.n === 26 && hd.edu === 1 && hd.last === "2027-04-08", JSON.stringify(hd));
-ok("시험 22회 + 정비 3회", hd.exams === 22 && hd.preps === 3, `${hd.exams}/${hd.preps}`);
+ok("일정 27행 = 25차 + 교육시험 + 교육", hd.n === 27 && hd.edu === 1 && hd.last === "2027-04-08", JSON.stringify(hd));
+ok("시험 22회 + 교육시험 + 정비 3회", hd.exams === 23 && hd.preps === 3, `${hd.exams}/${hd.preps}`);
 ok("D-day 헤더가 다음 시험", /^D-\d+ · \d+차/.test(hd.dday) || /D-DAY/.test(hd.dday), hd.dday);
 
 /* 오늘 탭 일정 카드 */
@@ -45,7 +45,7 @@ const sc = await page.evaluate(() => {
 });
 ok("일정 카드가 맨 위", sc.first.includes("sch") && sc.head.includes("다음 스터디 시험"), JSON.stringify({ nxt: sc.nxt, dd: sc.dd }));
 ok("옛 시험 일정 카드·자음퀴즈 버튼 제거", !sc.oldCard && !sc.choBtn);
-ok("전체 일정 26행 + 회독 5개 묶음", sc.rows === 26 && sc.hdrs.length === 5, sc.hdrs.join(" / "));
+ok("전체 일정 27행 + 회독 5개 묶음", sc.rows === 27 && sc.hdrs.length === 5, sc.hdrs.join(" / "));
 ok("지난 일정 흐리게", sc.past >= 2, String(sc.past));
 ok("준비 버튼(회독·뻥뚫)", sc.prep.length >= 2, sc.prep.join(" | "));
 await page.screenshot({ path: "ux3-today.png" });
@@ -61,7 +61,7 @@ await click('[data-prep="read"]'); await sleep(500);
 ok("회독 준비 버튼 → 회독 탭 + 범위", await page.evaluate(() => document.getElementById("p-read").classList.contains("on") && R.law === "운영규정" && R.topic === "g3" && document.querySelectorAll("#r-body .art").length > 0), await page.evaluate(() => `${R.law}/${R.topic}/${document.querySelectorAll("#r-body .art").length}조`));
 
 /* 파서: 과목 → 규정 연결 */
-const sp = await page.evaluate(() => SCHED.filter((s) => s.n).map((s) => ({ n: s.n, o: schedPrep(s).out.map((x) => x.l).join("+"), m: schedPrep(s).miss.join("+") })));
+const sp = await page.evaluate(() => SCHED.filter((s) => typeof s.n === "number").map((s) => ({ n: s.n, o: schedPrep(s).out.map((x) => x.l).join("+"), m: schedPrep(s).miss.join("+") })));
 ok("1~4차 모두 앱 규정에 연결", sp[0].o === "조직법+정관" && sp[1].o === "운영규정 1~5장" && sp[2].o === "운영규정 6~7장" && sp[3].o === "인사관리시행규칙" && !sp[3].m, JSON.stringify([sp[0], sp[3], sp[9]]));
 ok("10차: 운영규정+인사관리시행규칙 연결", sp[9].o.includes("운영규정") && sp[9].o.includes("인사관리시행규칙") && !sp[9].m, JSON.stringify(sp[9]));
 

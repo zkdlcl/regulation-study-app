@@ -16,7 +16,7 @@ await sleep(800);
 const tabs = await page.$$eval(".tab", (els) => els.map((e) => e.textContent.trim()));
 // 탭 이모지는 ui7 에서 선 아이콘(svg)으로 바뀌므로 글자만 본다
 ok("탭 목록에 개정 포함", tabs.includes("개정"), JSON.stringify(tabs));
-ok("기존 탭 9개 유지", tabs.length === 10);
+ok("기존 탭 9개 + 개정 + 함정 훈련", tabs.length === 11 && tabs.includes("함정 훈련"), JSON.stringify(tabs));
 
 // 개정 탭 열기
 await page.evaluate(() => showTab("rev"));

@@ -61,6 +61,17 @@ D['kb'] = {
                   'n': r.get('note', '')} for i, r in _kb['items'].items()},
     'arts': {k: {'n': v['n'], 'y': v['years']} for k, v in _kb['arts'].items()},
 }
+# 함정 훈련 문장 은행(drill_bank.py): 기출 선지 O/X + Claude 출제(kb/drill_extra.json, 원문 인용 검사)
+import drill_bank as _db
+_drill = _db.build(_recs, _E)
+_dx, _dx_bad = _db.extra(P(os.path.join('kb', 'drill_extra.json')), _A)
+if _dx_bad: sys.exit(f'빌드 멈춤: kb/drill_extra.json 원문 인용 불일치 {_dx_bad}')
+_drill += _dx
+if _db.check(_drill): sys.exit(f'빌드 멈춤: 함정 문장 오류 {_db.check(_drill)}')
+D['drill'] = _drill
+# 채팅 오답 큐(kb/study/오답.jsonl) — 앱에서 읽기만 하는 '오답 노트'
+D['wrongNote'] = [json.loads(l) for l in open(P(os.path.join('kb', 'study', '오답.jsonl')), encoding='utf8') if l.strip()]
+print('함정 훈련 문장:', len(_drill), '(Claude 출제', len(_dx), ') · 오답 노트', len(D['wrongNote']))
 print('기출 근거 DB:', len(_kb['items']), '문항,', len(_kb['arts']), '조문')
 # 빈칸 경계: 조직법·정관·운영규정(선배 앱 데이터)의 낱말 중간 빈칸 징계[의결] → [징계의결] (blankfix.py)
 from blankfix import fix_blanks, glued_left
@@ -198,10 +209,10 @@ rep('<section class="pane" id="p-read"></section>', '<section class="pane" id="p
 rep("['read','📖 회독'],", "['read','📖 회독'],['bt','🕳 뻥뚫'],")
 rep("['cho','🔤 자음퀴즈'],", "")
 
-css = ''.join(rd(n) for n in ['rev-tab.css', 'ux-polish.css', 'ux2.css', 'ux4.css', 'ui7.css', 'ux8.css', 'op-study.css', 'card-review.css', 'case-bl.css', 'tts.css', 'wage.css', 'ihl-study.css', 'ihl-terms.css', 'ask-tab.css'])
+css = ''.join(rd(n) for n in ['rev-tab.css', 'ux-polish.css', 'ux2.css', 'ux4.css', 'ui7.css', 'ux8.css', 'op-study.css', 'card-review.css', 'case-bl.css', 'tts.css', 'wage.css', 'ihl-study.css', 'ihl-terms.css', 'ask-tab.css', 'trap-drill.css'])
 k = body.index('</style>')
 body = body[:k] + css + '\n' + body[k:]
-js = ''.join(rd(n) for n in ['lawdata.js', 'rev-tab.js', 'ux-polish.js', 'ux2.js', 'ux3.js', 'plan-gen.js', 'ux4.js', 'ux5.js', 'ux6.js', 'ui7.js', 'kb-ui.js', 'ux8.js', 'op-study.js', 'card-review.js', 'case-bl.js', 'tts.js', 'table-cat.js', 'resume.js', 'ihl-terms.js', 'ihl-study.js', 'gen-ctx.js', 'bt-fill.js', 'quiz-tap.js', 'ask-tab.js'])
+js = ''.join(rd(n) for n in ['lawdata.js', 'rev-tab.js', 'ux-polish.js', 'ux2.js', 'ux3.js', 'plan-gen.js', 'ux4.js', 'ux5.js', 'ux6.js', 'ui7.js', 'kb-ui.js', 'ux8.js', 'op-study.js', 'card-review.js', 'case-bl.js', 'tts.js', 'table-cat.js', 'resume.js', 'ihl-terms.js', 'ihl-study.js', 'gen-ctx.js', 'bt-fill.js', 'quiz-tap.js', 'ask-tab.js', 'trap-drill.js'])
 rep('/* 시작 */', js + '\n/* 시작 */')
 # ui7 디자인 층: 첫 화면을 그린 뒤 시작 (아이콘·칩·테마 전환)
 rep("|| 'today');\n</script>", "|| 'today');\nUI7.start();\n</script>")

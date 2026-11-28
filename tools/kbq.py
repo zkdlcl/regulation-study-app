@@ -144,7 +144,8 @@ def wrong(args):
     """wrong due [n]                       오늘 낼 오답(확신 오답 → 오래된 순)
        wrong add <규정:조문> <정답 O|X> <확신 확실|애매|찍음> "<원문 기준 문장>" ["<함정 낱말>"]
        wrong hit <id> <맞음|틀림> [확신]       결과 기록: 맞으면 상자+1, 틀리면 상자 0
-       wrong list                           전체 요약"""
+       wrong list                           전체 요약
+       wrong app [n]                        앱 ⚡함정 훈련에서 틀린 문장(backup/progress.json 의 trap.st, 게시 때 백업)"""
     from datetime import date, timedelta
     today = date.today()
     rows = _wq()
@@ -167,6 +168,8 @@ def wrong(args):
         r['due'] = '졸업' if r['box'] >= len(GAPS) else (today + timedelta(days=GAPS[r['box']])).isoformat()
         _wsave(rows)
         return f"{r['id']} {args[2]} → 상자 {r['box']}, 다음 {r['due']}"
+    if cmd == 'app':
+        return _wapp(int(args[1]) if len(args) > 1 else 10)
     if cmd == 'list':
         return '\n'.join(f"{r['id']} 상자{r['box']} {r['due']} {r['art']} [{r['conf']}] {r['stmt'][:60]}" for r in rows) or '오답 없음'
     n = int(args[1]) if len(args) > 1 else 10
@@ -174,9 +177,49 @@ def wrong(args):
     due.sort(key=lambda r: (r['conf'] != '확실', r['due']))
     if not due:
         later = sorted(r['due'] for r in rows if r['due'] != '졸업')
-        return '오늘 낼 오답 없음' + (f' (다음 {later[0]})' if later else '')
+        return '오늘 낼 오답 없음' + (f' (다음 {later[0]})' if later else '') + _wapp_hint()
     return f'오늘 오답 {len(due)}개 중 {min(n, len(due))}개 (확신 오답 먼저)\n' + '\n'.join(
-        json.dumps({k: r[k] for k in ('id', 'art', 'stmt', 'ans', 'trap', 'conf', 'box')}, ensure_ascii=False) for r in due[:n])
+        json.dumps({k: r[k] for k in ('id', 'art', 'stmt', 'ans', 'trap', 'conf', 'box')}, ensure_ascii=False) for r in due[:n]) + _wapp_hint()
+
+
+def _app_weak():
+    """앱 함정 훈련 기록(백업)에서 틀린 횟수가 맞힌 횟수보다 많은 문장 → 문장 은행과 맞춰 돌려준다."""
+    bp = ROOT / 'backup' / 'progress.json'
+    if not bp.exists():
+        return []
+    st = (json.loads(json.loads(bp.read_text(encoding='utf8')).get('json') or '{}').get('trap') or {}).get('st') or {}
+    weak = {k: v for k, v in st.items() if v.get('w', 0) > v.get('c', 0)}
+    if not weak:
+        return []
+    sys.path.insert(0, str(ROOT)); sys.path.insert(0, str(ROOT / 'kb'))
+    import check_kb, drill_bank
+    bank = drill_bank.build(check_kb.load(), {x['id']: x for x in check_kb.exam_items()})
+    bank += drill_bank.extra(str(ROOT / 'kb' / 'drill_extra.json'), check_kb.articles())[0]
+    by = {b['id']: b for b in bank}
+    rows = [(by[k], v) for k, v in weak.items() if k in by]
+    rows.sort(key=lambda x: (-(x[1]['w'] - x[1].get('c', 0)), -x[1].get('t', 0)))
+    return rows
+
+
+def _wapp_hint():
+    try:
+        n = len(_app_weak())
+    except Exception:
+        return ''
+    return f'\n(앱 함정 훈련 오답 문장 {n}개 → wrong app)' if n else ''
+
+
+def _wapp(n):
+    rows = _app_weak()
+    if not rows:
+        return '앱 함정 훈련 오답 없음 (게시 때 학습 기록을 백업해야 보인다: artifact-release 4단계)'
+    out = [f'앱 함정 훈련 오답 문장 {len(rows)}개 중 {min(n, len(rows))}개 (틀린 횟수 많은 순)']
+    for b, v in rows[:n]:
+        d = {'id': b['id'], 'art': b['a'], 'ans': 'O' if b['o'] else 'X', 'stmt': b['s'], 'w': v['w'], 'c': v.get('c', 0)}
+        if not b['o']:
+            d.update({'orig': b['t'][0], 'alt': b['t'][1], 'kind': b['k']})
+        out.append(json.dumps(d, ensure_ascii=False))
+    return '\n'.join(out)
 
 
 CMDS = {'digest': digest, 'item': item, 'art': art, 'find': find, 'err': err, 'ans': ans, 'checkpoint': checkpoint, 'wrong': wrong}

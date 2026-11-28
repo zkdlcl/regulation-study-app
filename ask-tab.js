@@ -18,7 +18,7 @@
   const savePrefs = () => { S.askp = {kind: A.kind, law: A.law, topic: A.topic, next: A.next}; save(); };
   const nextExam = () => SCHED.find(s => s.n && !s.prep && s.d >= todayKey()) || null;
   const scope = () => { const nx = nextExam(); if (A.next && nx) return schedPrep(nx).out.map(o => ({law: o.law, topic: o.topic})); return A.law ? [{law: A.law, topic: A.topic || '0'}] : []; };
-  const scopeLabel = () => { const nx = nextExam(); if (A.next && nx) return `${nx.n}차 ${nx.k} (${fmtD(nx.d)})`; const t = A.law ? btTopics(A.law).find(x => x.v === (A.topic || '0')) : null; return A.law ? A.law + (t && t.v !== '0' ? ' · ' + t.l : '') : ''; };
+  const scopeLabel = () => { const nx = nextExam(); if (A.next && nx) return `${schN(nx)} ${nx.k} (${fmtD(nx.d)})`; const t = A.law ? btTopics(A.law).find(x => x.v === (A.topic || '0')) : null; return A.law ? A.law + (t && t.v !== '0' ? ' · ' + t.l : '') : ''; };
 
   const plainOf = a => { const d = document.createElement('div'); d.innerHTML = a.html; d.querySelectorAll('.amend').forEach(x => x.remove());
     const ls = [...d.querySelectorAll('.ln, tr')].filter(e => !(e.matches('.ln') && e.closest('tr'))).map(e => e.matches('tr') ? [...e.children].map(c => c.textContent.replace(/\s+/g, ' ').trim()).join(' | ') : e.textContent.replace(/\s+/g, ' ').trim());
@@ -104,7 +104,7 @@
     P.innerHTML = `<h2>💬 Claude와 같이 외우기</h2>
       <p class="mute small">범위와 공부 방식을 고르면 그 조문의 <b>원문과 기출 함정</b>을 넣은 프롬프트를 만듭니다. 폰의 Claude 대화에 그대로 붙여 넣어도 원문 기준으로 채점합니다. 빈칸 외우기는 🕳 뻥뚫·🧠 복습 카드가 더 빠릅니다.</p>
       <div class="cs-box ask-box">
-        <div class="cs-row"><span class="cs-lab">범위</span><div class="cs">${nx ? chip('data-asknext', 1, `📅 다음 시험 ${nx.n}차`, A.next) : ''}${LAW_LIST.map(l => chip('data-asklaw', l, esc(l), law === l)).join('')}</div></div>
+        <div class="cs-row"><span class="cs-lab">범위</span><div class="cs">${nx ? chip('data-asknext', 1, `📅 다음 시험 ${schN(nx)}`, A.next) : ''}${LAW_LIST.map(l => chip('data-asklaw', l, esc(l), law === l)).join('')}</div></div>
         ${law ? `<div class="cs-row"><span class="cs-lab">장·주제</span><div class="cs">${btTopics(law).filter(t => !t.g || law === '운영규정').map(t => chip('data-asktopic', t.v, esc(t.l), (A.topic || '0') === t.v)).join('')}</div></div>` : ''}
         <div class="cs-row"><span class="cs-lab">방식</span><div class="cs">${KINDS.map(x => chip('data-askkind', x.k, `${x.ico} ${esc(x.l)}`, A.kind === x.k, ` title="${esc(x.d)}"`)).join('')}</div></div>
       </div>
