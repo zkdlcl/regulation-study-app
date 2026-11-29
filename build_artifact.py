@@ -40,6 +40,11 @@ _serr = check_study.check()
 if _serr:
     print('\n'.join('✗ ' + x for x in _serr)); sys.exit(f'빌드 멈춤: 스터디 답지 DB 오류 {len(_serr)}건 (kb/study/check_study.py)')
 D['stFix'] = check_study.apply(D['exam'])
+# 내 약점 DB(읽기 전용): 주차별 내 답 vs 출제자 답 대조 (tools/build_weakness.py → kb/study/약점DB.json). 앱 '약점' 탭
+D['weak'] = json.load(open(P(os.path.join('kb', 'study', '약점DB.json')), encoding='utf8'))
+_ids = {e['id'] for e in D['exam']}
+_wbad = [i['id'] for i in D['weak']['items'] if i['id'] not in _ids]
+if _wbad: sys.exit(f'빌드 멈춤: 약점 DB 문항이 앱에 없음 {_wbad[:5]} (tools/build_weakness.py 를 다시 돌린다)')
 D['exMap'] = json.load(open(P(os.path.join('site', 'exmap.json')), encoding='utf8'))
 # 새 규정 복습 카드 (스터디 1회독 차수 단위)
 cn = json.load(open(P(os.path.join('site', 'cards_new.json')), encoding='utf8'))
@@ -192,16 +197,16 @@ rep("lbl = rt ? `▶ 이어 읽기 · ${nl(rt.no)}` : '✅ 1회독 완료';", "l
 rep("$('#fab-resume').textContent = rt ? `▶ ${nl(rt.no)}` : '✅ 완료';", "$('#fab-resume').textContent = rt ? `▶ ${rr}회독 · ${nl(rt.no)}` : '▶';")
 
 # 4) 새 탭 영역, 탭 목록, CSS, JS 를 덧붙인다 (기존 코드는 가급적 수정하지 않음)
-rep('<section class="pane" id="p-exam"></section>', '<section class="pane" id="p-exam"></section>\n<section class="pane" id="p-rev"></section>')
-rep("['exam','🗂 기출·오답'],", "['exam','🗂 기출·오답'],['rev','🆕 개정'],")
+rep('<section class="pane" id="p-exam"></section>', '<section class="pane" id="p-exam"></section>\n<section class="pane" id="p-weak"></section>\n<section class="pane" id="p-rev"></section>')
+rep("['exam','🗂 기출·오답'],", "['exam','🗂 기출·오답'],['weak','🧭 약점'],['rev','🆕 개정'],")
 rep('<section class="pane" id="p-read"></section>', '<section class="pane" id="p-read"></section>\n<section class="pane" id="p-bt"></section>')
 rep("['read','📖 회독'],", "['read','📖 회독'],['bt','🕳 뻥뚫'],")
 rep("['cho','🔤 자음퀴즈'],", "")
 
-css = ''.join(rd(n) for n in ['rev-tab.css', 'ux-polish.css', 'ux2.css', 'ux4.css', 'ui7.css', 'ux8.css', 'op-study.css', 'card-review.css', 'case-bl.css', 'tts.css', 'wage.css', 'ihl-study.css', 'ihl-terms.css', 'ask-tab.css'])
+css = ''.join(rd(n) for n in ['rev-tab.css', 'ux-polish.css', 'ux2.css', 'ux4.css', 'ui7.css', 'ux8.css', 'op-study.css', 'card-review.css', 'case-bl.css', 'tts.css', 'wage.css', 'ihl-study.css', 'ihl-terms.css', 'ask-tab.css', 'weak-db.css'])
 k = body.index('</style>')
 body = body[:k] + css + '\n' + body[k:]
-js = ''.join(rd(n) for n in ['lawdata.js', 'rev-tab.js', 'ux-polish.js', 'ux2.js', 'ux3.js', 'plan-gen.js', 'ux4.js', 'ux5.js', 'ux6.js', 'ui7.js', 'kb-ui.js', 'ux8.js', 'op-study.js', 'card-review.js', 'case-bl.js', 'tts.js', 'table-cat.js', 'resume.js', 'ihl-terms.js', 'ihl-study.js', 'gen-ctx.js', 'bt-fill.js', 'quiz-tap.js', 'ask-tab.js'])
+js = ''.join(rd(n) for n in ['lawdata.js', 'rev-tab.js', 'ux-polish.js', 'ux2.js', 'ux3.js', 'plan-gen.js', 'ux4.js', 'ux5.js', 'ux6.js', 'ui7.js', 'kb-ui.js', 'ux8.js', 'op-study.js', 'card-review.js', 'case-bl.js', 'tts.js', 'table-cat.js', 'resume.js', 'ihl-terms.js', 'ihl-study.js', 'gen-ctx.js', 'bt-fill.js', 'quiz-tap.js', 'ask-tab.js', 'weak-db.js'])
 rep('/* 시작 */', js + '\n/* 시작 */')
 # ui7 디자인 층: 첫 화면을 그린 뒤 시작 (아이콘·칩·테마 전환)
 rep("|| 'today');\n</script>", "|| 'today');\nUI7.start();\n</script>")

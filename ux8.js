@@ -217,6 +217,7 @@ $('#p-today').addEventListener('click', e => { const b = e.target.closest('[data
 if (!XG.some(g => g[0] === "st3")) XG.splice(2, 0, ["st3", "📕 스터디 3주차 · 운영규정 6~7장 문제"]);
 if (!XG.some(g => g[0] === "st4")) XG.splice(XG.findIndex(g => g[0] === "st3") + 1, 0, ["st4", "📕 스터디 4주차 · 보수운영규정 문제"]);
 if (!XG.some(g => g[0] === "st5")) XG.splice(XG.findIndex(g => g[0] === "st4") + 1, 0, ["st5", "📕 스터디 5주차 · 국제인도법 문제"]);
+if (!XG.some(g => g[0] === "st6")) XG.splice(XG.findIndex(g => g[0] === "st5") + 1, 0, ["st6", "📕 스터디 6주차 · 국제적십자운동 규약 문제"]);
 
 /* 원본에 그림이 포함된 문제: 지문 아래 표시한다. 최초 답은 해설에서만 보인다. */
 const _drawXStudyImage = drawX;
