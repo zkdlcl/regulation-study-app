@@ -75,7 +75,7 @@ btCheck = function(){
     if (good) ok++; else { miss.push(+inp.dataset.k); const fx = document.createElement('span'); fx.className = 'bt-fix'; fx.textContent = inp.dataset.ans; inp.after(fx); }
   });
   const sel = getSelection(); if (sel) sel.removeAllRanges();
-  $('#bt-res').innerHTML = `<div class="${ok === ins.length ? 'note' : 'xex'}"><b>${ok} / ${ins.length}</b> ${ok === ins.length ? '모두 맞혔습니다 ✅' : '· 틀린 칸의 정답을 초록색으로 표시했습니다.'}</div>`;
+  $('#bt-res').innerHTML = `<div class="${ok === ins.length ? 'note' : 'xex'}"><b>${ok} / ${ins.length}</b> ${ok === ins.length ? '모두 맞혔습니다 ✅' : '· 틀린 칸의 정답을 초록색으로 표시했습니다.'}</div>${ok === ins.length ? '' : '<p class="small mute bt-tip" style="margin:6px 0 0">틀린 칸만 다시 풀기가 암기 효율이 가장 높습니다</p>'}`;
   BT.miss = miss; btRecord(ok, ins.length);
 };
 const _btRecord8 = btRecord;

@@ -69,6 +69,8 @@ function btPick(){
    어떤 낱말을 가릴지는 글자로 정해지므로 다시 그려도 같은 자리가 가려진다. */
 const CK_KEEP = new Set(['경우','다음','해당','등','수','때','것','바','위','각호','같은','관한','대한','따른','의한','위한','따라','의하여','위하여','대하여','관하여','정하는','정한','하는','하고','하며','하거나','있는','없는','이러한','그밖에','밖의','그','이','다른','삭제','해당하','비고']);
 const CK_JOSA = /^(?:으로서|으로써|으로부터|에게서|에서는|에서도|으로는|으로도|까지는|부터는|에게는|에서|에게|으로|로서|로써|로부터|까지|부터|보다|마다|조차|에는|에도|에의|와의|과의|에만)$/;
+/* 기출 빈칸과 무관한 서술어·연결어미·보조용언 제외 (2글자 명사 관할·권한·기한·제한·분할 등은 보호) */
+const CK_VERB = /^(있고|있다|있어|있을|없고|없다|없어|갖고|다할|하고|한다|하며|하여|하지|되고|된다|되며|되어|되지|해야|할수|받아|받은|받는)$|(하지|받지|되지|아야|어야|여야|해야|으며|이며|누며|하는|되는|있는|없는|하여|되어|하고|되고|하면|되면|한다|된다|있다|없다|이다|도록|어서|아서|여서|는데|은데|받아|받은|받는)$|^[가-힣]{2,}(된|될|할|한)$/;
 const CZ_RATE = {2: 30, 3: 65};
 let CZ_SALT = '';   /* 뻥뚫 🔴: 조문마다 세션 단위로 바뀌는 값 — 비어 있으면 늘 같은 자리 */
 function czHash(str){ str += CZ_SALT; let h = 2166136261; for (let i = 0; i < str.length; i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0) % 100; }
@@ -110,7 +112,7 @@ function clozeIn(root, lv){
         if (/^\d+$/.test(m[0]) && /^[.)]/.test(t.slice(re.lastIndex, re.lastIndex + 1))) continue;
         const sp = split3(m[0]); if (!sp || !sp[0] || CK_KEEP.has(sp[0])) continue;
         const num = /\d/.test(sp[0]);
-        if (!num && (sp[0].length < 2 || czHash(sp[0] + '|' + (k++)) >= rate)) continue;
+        if (!num && (sp[0].length < 2 || CK_VERB.test(sp[0]) || czHash(sp[0] + '|' + (k++)) >= rate)) continue;
         out.appendChild(document.createTextNode(t.slice(last, m.index)));
         out.appendChild(czSpan(sp[0]));
         if (sp[1]) out.appendChild(document.createTextNode(sp[1]));
@@ -148,6 +150,7 @@ function btBuild(a){
   });
   return root;
 }
+const BT_PRESETS = [{k:'subj', l:'🎯 주관식 실전', lv:2, ord:'weak', shuf:1}, {k:'num', l:'🔢 숫자·주체', lv:1, ord:'weak', shuf:1}];
 function drawBtHome(){
   const topics = btTopics(BT.law);
   if (!topics.some(t => t.v === BT.topic)) BT.topic = '0';
@@ -159,6 +162,7 @@ function drawBtHome(){
   <div class="bt-grid"><div class="bt-l">
   <div class="seg seg-scroll">${LAW_LIST.map(l => `<button data-bl="${l}" aria-pressed="${BT.law === l}">${l}</button>`).join('')}</div>
   <div class="cs-box" style="margin-top:10px">
+    <div class="cs-row" id="bt-presets"><span class="cs-lab">실전</span><div class="cs">${BT_PRESETS.map(p => chip('data-btpre', p.k, p.l, BT.lv === p.lv && BT.ord === p.ord && BT.shuf === p.shuf)).join('')}</div></div>
     <div class="cs-row"><span class="cs-lab">범위</span><div class="cs">${topics.map(t => chip('data-btt', t.v, t.l, BT.topic === t.v)).join('')}</div></div>
     <div class="cs-row"><span class="cs-lab">난이도</span><div class="cs">${[1, 2, 3].map(l => chip('data-lv', l, (l === 1 ? '🟢 ' : l === 2 ? '🟡 ' : '🔴 ') + LVD[l][0], BT.lv === l)).join('')}</div></div>
     <div class="cs-row"><span class="cs-lab">빈칸 수</span><div class="cs">${[[5, '조문당 5개'], [10, '10개'], [20, '20개'], [0, '전부']].map(m => chip('data-max', m[0], m[1], BT.max === m[0])).join('')}</div></div>
@@ -223,6 +227,7 @@ drawBtHome = function(){
 renderers.bt = function(){ BT.sess ? drawBt() : drawBtHome(); };
 $('#p-bt').addEventListener('click', e => {
   const t = e.target, id = t.id, pick = (attr, fn) => { const b = t.closest('[' + attr + ']'); if (b){ fn(b.getAttribute(attr)); btPrefs(); drawBtHome(); return true; } };
+  if (pick('data-btpre', v => { const p = BT_PRESETS.find(x => x.k === v); if (p){ BT.lv = p.lv; BT.ord = p.ord; BT.shuf = p.shuf; } })) return;
   if (pick('data-bl', v => { BT.law = v; BT.topic = '0'; })) return;
   if (pick('data-btt', v => { BT.topic = v; })) return;
   if (pick('data-lv', v => { BT.lv = +v; })) return;

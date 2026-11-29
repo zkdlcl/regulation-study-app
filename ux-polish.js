@@ -40,7 +40,8 @@ function syncChips(){
   box.innerHTML = `
     <div class="cs-row"><span class="cs-lab">범위</span><div class="cs">${tp}</div></div>
     <div class="cs-row cs-nav"><span class="cs-lab">이동</span><div class="cs"><button class="cs-go" data-sheet="1">🔢 조문 번호</button>${ch}</div></div>
-    <div class="cs-row"><span class="cs-lab">가리기</span><div class="cs">${md}</div></div>`;
+    <div class="cs-row"><span class="cs-lab">가리기</span><div class="cs">${md}</div></div>
+    <p class="small mute r-tip" style="margin:2px 0 0">눈으로 읽기보다 가리기 1·2단계로 떠올리며 넘기기</p>`;
   $$('#r-chips .cs').forEach((e, i) => { e.scrollLeft = sl[i] || 0; });
 }
 function onChipClick(e){
