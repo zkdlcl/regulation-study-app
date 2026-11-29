@@ -198,6 +198,7 @@ Artifact 도구로 `orgmaster.html` 을 같은 URL에 게시하고, `data/laws/*
 게시 도구는 Claude 작업 폴더·임시 폴더 안의 파일만 받으므로, 임시 폴더에 `orgmaster.html` 과 `data/...` 를 복사한 뒤 그 폴더를 `root` 로 줍니다.
 규정·문제 파일에 깨진 글자(U+FFFD)가 있으면 게시가 거부됩니다. 게시 전에 게시본이 `dist/orgmaster.html` 과 같은지 확인하세요(다른 곳에서 바뀐 내용을 덮어쓰지 않도록).
 
+- **게시 v109(2026-11-29)**: 6주차(11/19) 국제적십자운동 규약 57문항(`tools/import_study6.py`, 자료 `kb/study/6주차_국제적십자규약/`)과 '🧭 약점' 탭(`weak-db.js`, 데이터 `kb/study/약점DB.json` ← `tools/build_weakness.py`: 주차별 내 답 vs 출제자 답, 약점 묶음·틀리는 방식·함정 낱말). 게시본에 소스 없는 변경이 있으면 `tools/pubmerge.py` 로 직전 커밋 빌드를 기준 삼아 3-way 병합한다.
 - **게시 v41(2026-10-26)**: 일정(10/22) 이후 오늘의 목표 과제를 `plan-gen.js` 가 SCHED 로 날짜별 생성(다음 스터디 과목·회독/뻥뚫/기출). 뻥뚫 낱말 경계: 조사 글자로 끝나는 명사(결과·평가·없이 등)를 `split3`(NOUN_END)·`blankfix.py`(WHOLE_WORDS)에서 한 낱말로 처리.
 - **게시 v40(2026-10-24)**: 시행규칙 인사서식 제1~33호(`tools/hwpx_forms.py` 로 hwpx 에서 추출, 그림 서식 제11·12·16호는 줄인 JPG 를 data URI 로 삽입)·별표 `의N` 링크·범위 양끝 링크·제24조의4 ② 개정(2026.10.1) 반영. 테스트 중 날짜에 따라 바뀌는 것은 `tests/fixed-date.mjs` 로 날짜 고정.
 

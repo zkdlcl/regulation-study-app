@@ -20,7 +20,7 @@ const today = await page.evaluate(() => todayKey());
 /* 탭 */
 const tabs = await page.$$eval(".tab", (els) => els.map((e) => e.textContent.trim()));
 ok("자음퀴즈 탭 제거", !tabs.some((t) => t.includes("자음")), tabs.join(" | "));
-ok("탭 10개", tabs.length === 10);
+ok("탭 11개(약점 추가)", tabs.length === 11);
 await page.evaluate(() => showTab("cho")); await sleep(200);
 ok("옛 #cho 주소로 와도 오늘 탭으로", await page.evaluate(() => document.getElementById("p-today").classList.contains("on")));
 

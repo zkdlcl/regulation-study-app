@@ -28,7 +28,7 @@ try {
   ok('객관식 16문항의 보기 누락 없음', data.choices);
   ok('최초 답은 보존하되 풀이 기록은 자동 생성하지 않음', data.mine && data.records === 0);
   ok('문화재 그림이 전권능 5번에만 연결됨', data.imageId === 'st5-전권능-5');
-  ok('묶음 순서', data.order.includes('st4,st5,case'));
+  ok('묶음 순서', data.order.includes('st4,st5,st6,case'));
   await page.evaluate(() => showTab('exam'));
   ok('기출 탭에 5주차 56문항 표시', await page.evaluate(() => [...document.querySelectorAll('#p-exam .pk')].some(el => /5주차/.test(el.textContent) && /56/.test(el.textContent))));
   await page.evaluate(() => {

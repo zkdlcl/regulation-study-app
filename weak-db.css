@@ -57,3 +57,5 @@
 :root[data-theme="dark"] .wk-trap .o{color:#6ee7a8}
 .wk-why{margin:0;font-size:.88rem;line-height:1.65;color:var(--mute);word-break:keep-all;overflow-wrap:anywhere}
 @media (max-width:520px){.wk-wrow{grid-template-columns:minmax(0,1fr) 3rem auto}.wk-wrow .wk-bar{grid-column:1/-1;order:3}.wk-row{grid-template-columns:minmax(0,1fr) 3rem}.wk-row .wk-bar{grid-column:1/-1;order:3}}
+
+/* ═════ 약점 탭 끝 (weak-db.css) ═════ */

@@ -116,3 +116,5 @@
     const y = window.scrollY; renderers.weak(); window.scrollTo(0, y);
   });
 })();
+
+/* ═════ 약점 탭 끝 (weak-db.js) ═════ */
