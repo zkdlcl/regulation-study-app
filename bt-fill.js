@@ -24,12 +24,12 @@
     root.querySelectorAll('.ln').forEach(el => {
       if (el.closest('.chap, td') || /^\s*\[(별표|인사서식|비고)/.test(el.textContent)) return;
       const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), nodes = [];
-      while (w.nextNode()){ const n = w.currentNode; if (!n.parentElement.closest('.b, .xr, .amend, td')) nodes.push(n); }
+      while (w.nextNode()){ const n = w.currentNode; if (!n.parentElement.closest('.b, .xr, .amend, td, .lno')) nodes.push(n); }
       nodes.forEach(n => {
         const t = n.nodeValue, re = /[가-힣A-Za-z0-9]+/g; let m;
         while ((m = re.exec(t))){
           if (CK_JOSA.test(m[0])) continue;
-          if (/^\d+$/.test(m[0]) && /^[.)]/.test(t.slice(re.lastIndex, re.lastIndex + 1))) continue;   /* '1.'·'2)' 같은 번호 */
+          if (/^\d+$/.test(m[0]) && /^[-.)]/.test(t.slice(re.lastIndex, re.lastIndex + 1))) continue;   /* '1.'·'2)'·'2-a.' 같은 번호 */
           if (/^\d+$/.test(m[0]) && /제\s*$/.test(t.slice(Math.max(0, m.index - 2), m.index))) continue;   /* '제3조'의 3 */
           const sp = split3(m[0]); if (!sp || !sp[0] || CK_KEEP.has(sp[0])) continue;
           const c = cls(sp[0]); if (lv === 1 && c === 2) continue;

@@ -9,11 +9,41 @@ function syncLawSeg(){
   if (seg.children.length !== LAW_LIST.length){ seg.innerHTML = LAW_LIST.map(l => `<button data-law="${esc(l)}">${esc(l)}</button>`).join(''); seg.classList.add('seg-scroll'); }
   $$('#r-law button').forEach(b => b.setAttribute('aria-pressed', b.dataset.law === R.law));
 }
+const LEAD_RE = /^([①-⑳]|\d+(?:-[a-zA-Z0-9]+|의\d+)?\.(?=\s|[가-힣<「])|[가-힣]\.(?=\s)|\d+\)(?=\s)|\(\d+\)|[가-힣]\)(?=\s)|[-·ㆍ○●▶◦])(\s*)/;
+function polishLines(root){
+  if (!root) return;
+  let prevSub = null;
+  $$('.ln', root).forEach(el => {
+    if (el.closest('td')) return;
+    const raw = (el.textContent || '').trimStart();
+    const mSub = raw.match(/^(\d+)-[a-zA-Z]+\.(?=\s|[가-힣<「])/);
+    if (mSub){
+      el.classList.add('it-sub');
+      if (mSub[1] !== prevSub) el.classList.add('it-sub-head');
+      prevSub = mSub[1];
+    } else {
+      prevSub = null;
+      if (/^\d+-\d+\.(?=\s|[가-힣<「])/.test(raw)) el.classList.add('it', 'it-w');
+    }
+    if (el.querySelector('.lno')) return;
+    const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    const n = w.nextNode();
+    if (!n || n.parentElement.closest('.b, .xr, .amend')) return;
+    const m = n.nodeValue.match(LEAD_RE);
+    if (!m) return;
+    const sp = document.createElement('span'); sp.className = 'lno'; sp.textContent = m[1];
+    const frag = document.createDocumentFragment();
+    frag.appendChild(sp);
+    frag.appendChild(document.createTextNode(m[2] + n.nodeValue.slice(m[0].length)));
+    n.parentNode.replaceChild(frag, n);
+  });
+}
 drawRead = function(keepScroll){
   syncLawSeg();
   if (!lawReady(R.law)){ lawLoading('#r-body', R.law, () => drawRead(keepScroll)); return; }
   _drawRead(keepScroll);
   const nt = $('#r-note'); if (nt) nt.hidden = !['조직법', '정관'].includes(R.law);
+  try { polishLines($('#r-body')); } catch(e){ console.warn(e); }
   try { syncChips(); } catch(e){ console.warn(e); }
 };
 function syncChips(){

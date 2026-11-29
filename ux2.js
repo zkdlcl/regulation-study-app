@@ -97,7 +97,7 @@ function clozeIn(root, lv){
   $$('.ln', root).forEach(el => {
     if (el.closest('.chap') || /^\s*\[(별표|인사서식|비고)/.test(el.textContent)) return;
     const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), nodes = [];
-    while (w.nextNode()){ const n = w.currentNode; if (!n.parentElement.closest('.b, .xr, .amend, td')) nodes.push(n); }
+    while (w.nextNode()){ const n = w.currentNode; if (!n.parentElement.closest('.b, .xr, .amend, td, .lno')) nodes.push(n); }
     let k = 0;
     nodes.forEach(n => {
       const t = n.nodeValue, re = /「[^」]+」|[가-힣A-Za-z0-9]+/g; let m, last = 0, hit = false; const out = document.createDocumentFragment();
@@ -109,7 +109,7 @@ function clozeIn(root, lv){
           last = re.lastIndex; hit = true; continue;
         }
         if (CK_JOSA.test(m[0])) continue;   /* 에서·으로 같은 조사만 따로 떨어진 것은 가리지 않는다 */
-        if (/^\d+$/.test(m[0]) && /^[.)]/.test(t.slice(re.lastIndex, re.lastIndex + 1))) continue;
+        if (/^\d+$/.test(m[0]) && /^[-.)]/.test(t.slice(re.lastIndex, re.lastIndex + 1))) continue;
         const sp = split3(m[0]); if (!sp || !sp[0] || CK_KEEP.has(sp[0])) continue;
         const num = /\d/.test(sp[0]);
         if (!num && (sp[0].length < 2 || CK_VERB.test(sp[0]) || czHash(sp[0] + '|' + (k++)) >= rate)) continue;

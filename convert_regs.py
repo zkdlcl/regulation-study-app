@@ -33,7 +33,7 @@ RX = re.compile(
     r'|(?<![가-힣])(?:' + SUBJ_BODY + r'|' + SUBJ_PERSON + r'))'
     r'|(?P<b2>(?<![가-힣])(?:' + VERBS + r')(?!서|자|권|기))'
 )
-LEAD = re.compile(r'^(?:[①-⑳]|\d+(?:의\d+)?\.(?=\s|[가-힣<「])|[가-힣]\.(?=\s)|\d+\)(?=\s)|\(\d+\)|[가-힣]\)(?=\s)|[-·ㆍ○●▶◦])\s*')
+LEAD = re.compile(r'^(?:[①-⑳]|\d+(?:-[a-zA-Z0-9]+|의\d+)?\.(?=\s|[가-힣<「])|[가-힣]\.(?=\s)|\d+\)(?=\s)|\(\d+\)|[가-힣]\)(?=\s)|[-·ㆍ○●▶◦])\s*')
 AMEND = re.compile(r'^<((?:개정|신설|삭제|전문개정|본조신설|폐지|종전|이동)[^<>]*|\d{4}\.[^<>]*)>$')
 
 
@@ -93,7 +93,12 @@ def inline(line):
     lm = LEAD.match(line)
     lead, rest = (lm.group(0), line[lm.end():]) if lm else ('', line)
     parts = re.split(r'(</?strong>|<[^<>]{1,120}>)', rest)
-    out = [esc(lead)]
+    if lead:
+        core = lead.rstrip()
+        tail = lead[len(core):]
+        out = [f'<span class="lno">{esc(core)}</span>{esc(tail)}']
+    else:
+        out = []
     for p in parts:
         if not p:
             continue
@@ -113,6 +118,10 @@ def inline(line):
 def classify(line):
     if re.match(r'^[①-⑳]', line):
         return 'ln'
+    if re.match(r'^\d+-[a-zA-Z]+\.(?=\s|[가-힣<「])', line):
+        return 'ln it-sub'
+    if re.match(r'^\d+-\d+\.(?=\s|[가-힣<「])', line):
+        return 'ln it it-w'
     if re.match(r'^\d+(?:의\d+)?\.(?=\s|[가-힣<「])', line):
         return 'ln it'
     if re.match(r'^[가-힣]\.(?=\s)', line):
@@ -126,11 +135,20 @@ def classify(line):
 
 def text_html(text):
     rows = []
+    prev_sub = None
     for raw in re.split(r'\r?\n|\n\r?', text):
         line = paren(raw.strip())
         if not line:
             continue
-        rows.append(f'<div class="{classify(line)}">{inline(line)}</div>')
+        cls = classify(line)
+        if cls == 'ln it-sub':
+            prefix = line.split('-', 1)[0]
+            if prefix != prev_sub:
+                cls += ' it-sub-head'
+            prev_sub = prefix
+        else:
+            prev_sub = None
+        rows.append(f'<div class="{cls}">{inline(line)}</div>')
     return ''.join(rows)
 
 
