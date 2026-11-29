@@ -61,6 +61,7 @@ Codex 는 `.agents/skills`, Antigravity 는 `.agent/skills` 링크로 같은 원
 
 ## 구조 요약
 `README.md` 참고. 기준 페이지(`base/`) + 기능 조각(`*.js`, 뒤가 앞을 덮어씀) + 디자인 층(`ui7.*`) + 기출 근거 연결(`kb-ui.js`) → `build_artifact.py` → `orgmaster.html`.
+`convert_regs.py` 를 고쳤으면 반드시 `python -X utf8 convert_regs.py` 를 다시 돌려 `site/data/laws/` 를 갱신한 뒤 빌드·커밋·푸시한다.
 스터디 문제 공식 답지·가채점 오류 사전은 `kb/study/` (`답지.json` → `가채점오류.md`, 빌드 때 검사). 오답 큐는 `kb/study/오답.jsonl`.
 기출 근거 DB 는 `kb/` (설명 `kb/README.md`, 요약 `kb/기출기준.md`, 조직 구분 `kb/조직구조.md`). 오래 가는 작업 지식은 `kb/진행상황.md`.
 지사는 여러 곳이지만 각각 혈액관리본부·의료원과 같은 단계의 '기관'이고 지사회장이 기관장이다. 혈액원·병원은 소속기관이다.
