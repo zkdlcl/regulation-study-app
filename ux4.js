@@ -13,7 +13,7 @@ const byeolIdOf = (law, head) => { const m = /^\[(별표|인사서식)(?:\s*제(
 const byeolReadKey = (law, no) => law + ':' + (no.startsWith('서') ? '인사서식' + no.slice(1) : '별표' + no);
 const byeolDomKey = id => { const [, law, no] = id.split('-'); return byeolReadKey(law, no); };
 /* 별표·인사서식 참조 (뒤의 '의N' 은 '제5호의 6'처럼 띄어 써도 읽고, '의 구분' 같은 뒷말은 건드리지 않는다) */
-const XRE2 = /(인사서식|별표)(?:\s*(?:제\s*)?(\d+)\s*호?(?:\s*의\s*(\d+)(?=[에와과의을를이가는은도로,.)\s]|$))?)?|제\s*(\d+)\s*조(?:\s*의\s*(\d+))?|제\s*(\d+)\s*호(?:\s*의\s*(\d+)(?=[에와과의을를이가는은도로,.)\s]|$))?/g;
+const XRE2 = /(인사서식|별표)(?:\s*(?:제\s*)?(\d+)\s*호?(?:\s*의\s*(\d+)(?=[에와과의을를이가는은도로,.)\s]|$))?)?|제\s*(\d+)\s*조(?:\s*의\s*(\d+))?(?:\s*(?:제\s*)?\d+\s*항(?:\s*(?:제\s*)?\d+\s*호(?:\s*의\s*\d+)?|\s*[a-zA-Z]+\)|\s*[가-힣]목)?|\s*(?:제\s*)?\d+\s*호(?:\s*의\s*\d+)?(?:\s*[가-힣]목)?|\s*[①-⑳](?:\s*(?:제\s*)?\d+\s*호)?)?|제\s*(\d+)\s*호(?:\s*의\s*(\d+)(?=[에와과의을를이가는은도로,.)\s]|$))?/g;
 /* 원문 글자와 실제 서식이 다른 참조: 제3조의2 '별표 제25호의 선임증' 은 인사서식 제25호 */
 const XB_ALIAS = new Map([['인사관리시행규칙:25', '인사관리시행규칙:서25']]);
 /* 본문 속 '제N조'·'별표 제N호'·'인사서식 제N호' 를 눌러서 열 수 있는 링크로 바꾼다 (회독 본문의 규칙과 동일) */
@@ -41,6 +41,7 @@ function linkifyNodes(els, lawOf){
         if (!out) out = document.createDocumentFragment();
         out.appendChild(document.createTextNode(t.slice(last, m.index)));
         const sp = document.createElement('span'); sp.className = 'xr'; sp.dataset.x = kind + '|' + key; sp.title = '누르면 팝업으로 열기'; sp.textContent = m[0];
+        if (m[4]){ const tail = m[0].replace(/^제\s*\d+\s*조(?:\s*의\s*\d+)?\s*/, ''); if (tail) sp.dataset.sub = tail; }
         out.appendChild(sp); last = m.index + m[0].length;
         prev = kind === 'b' ? {end: last, law, pfx: m[1] || (prev && prev.pfx)} : null;
       }
@@ -91,8 +92,9 @@ function pkEnsure(){
     const b = $(dx < 0 ? '[data-pknb][data-dir="next"]' : '[data-pknb][data-dir="prev"]', $('#pk')); if (b) b.click();
   }, {passive: true});
 }
-function openPeek(x, fromPanel){
+function openPeek(x, fromPanel, sub){
   pkEnsure();
+  PK.sub = sub || '';
   PK.stack = (pkOpen() && fromPanel) ? PK.stack.concat([x]) : [x];   /* 패널 안에서 누르면 쌓고, 본문에서 누르면 바꾼다 */
   if (!(pkOpen() && fromPanel)) PK.mode = '0';   /* 링크로 여는 조문·별표는 가리지 않은 원문으로 연다 (패널 안 버튼으로만 가리기) */
   $('#pk').hidden = false; applySplit(); renderPeek(); updFab();
@@ -135,12 +137,45 @@ async function renderPeek(){
         + ib(`data-pkread="${esc(artId(a))}"`, n ? '✓' + n : '＋1', '회독 +1 (지금 ' + n + '회독)', n > 0)
         + ib(`data-pkgo="${esc(artId(a))}"`, '↗', '원문에서 보기') + '</div>';
       root.innerHTML = a.html;
+      if (typeof polishLines === 'function') polishLines(root);
       linkifyNodes($$('.ln, td', root), () => law);
     }
   }
   const pm = PK.mode || '0'; $('#pk').dataset.pkrd = pm;
   if (pm === '2' || pm === '3') clozeIn(root, +pm);
-  box.innerHTML = ''; box.appendChild(root); box.scrollTop = 0;
+  const sub = PK.sub; PK.sub = '';
+  box.innerHTML = ''; box.appendChild(root);
+  const hit = sub && pkFindSub(root, sub);
+  if (hit){ hit.classList.add('pk-hit'); hit.scrollIntoView({block: 'center'}); }
+  else box.scrollTop = 0;
+}
+function pkFindSub(root, sub){
+  const lns = $$('.ln', root); if (!lns.length) return null;
+  const mh = sub.match(/(?:제\s*)?(\d+)\s*항/), mp = sub.match(/[①-⑳]/), ma = sub.match(/([a-zA-Z]+\))(?:\s|$)/), mho = sub.match(/(?:제\s*)?(\d+)\s*호/);
+  let i0 = 0;
+  if (mh || mp){
+    const cir = mh ? '①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳'[+mh[1] - 1] : mp[0];
+    const reH = new RegExp('^\\s*(?:' + (mh ? mh[1] + '\\.' : '') + (cir ? (mh ? '|' : '') + cir : '') + ')');
+    const idx = lns.findIndex(el => reH.test(el.textContent));
+    if (idx < 0) return null;
+    i0 = idx;
+    if (!ma && !mho) return lns[idx];
+  }
+  if (ma){
+    const reA = new RegExp('(?:^|\\s)' + ma[1].replace(')', '\\)') + '(?=\\s)');
+    for (let i = i0; i < lns.length; i++){
+      if (i > i0 && (mh || mp) && /^\s*(?:\d+\.|[①-⑳])/.test(lns[i].textContent)) break;
+      if (reA.test(lns[i].textContent)) return lns[i];
+    }
+  }
+  if (mho){
+    const reHo = new RegExp('^\\s*' + mho[1] + '\\.');
+    for (let i = i0; i < lns.length; i++){
+      if (i > i0 && (mh || mp) && /^\s*[①-⑳]/.test(lns[i].textContent)) break;
+      if (reHo.test(lns[i].textContent)) return lns[i];
+    }
+  }
+  return (mh || mp) ? lns[i0] : null;
 }
 /* 참조 링크는 어느 화면에서 눌러도 현재 화면을 떠나지 않고 패널로 연다 */
 document.addEventListener('click', e => {
@@ -148,7 +183,7 @@ document.addEventListener('click', e => {
   e.preventDefault(); e.stopPropagation(); const sel = getSelection(); if (sel) sel.removeAllRanges();
   const inPanel = !!x.closest('#pk');
   const top0 = x.getBoundingClientRect().top;
-  openPeek(x.dataset.x, inPanel);
+  openPeek(x.dataset.x, inPanel, x.dataset.sub);
   if (!inPanel){
     PK.src = x; PK.srcTop = top0;
     /* 나란히 보기로 본문 폭이 줄어도 누른 줄이 화면에서 움직이지 않게 보정 */

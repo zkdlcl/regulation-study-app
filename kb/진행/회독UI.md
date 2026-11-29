@@ -1,6 +1,6 @@
 # 회독UI
 상태: 진행 중
-다음: 
+다음: 게시 필요 — 조·항·호·a) 참조 링크 확장 및 참조 패널(.pk-art) a)/b) 계층 UI 개선(ux4.js, ux-polish.js, ui7.css, convert_regs.py). 빌드·테스트 통과
 
 ## 기록
 - 11-10 회독 +1/−1 뒤 제자리 유지: 기준 drawRead 가 이해 칩(MutationObserver)이 붙기 전 짧은 문서에 scrollY 를 되돌려 앵커링이 엉뚱한 절을 잡던 문제. 칩을 동기로 붙이고 화면 맨 위 조문 기준으로 위치 보정. 테스트 tests/rc-keep-test.mjs

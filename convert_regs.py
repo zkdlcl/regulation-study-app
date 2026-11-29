@@ -124,6 +124,8 @@ def classify(line):
         return 'ln it it-w'
     if re.match(r'^\d+(?:의\d+)?\.(?=\s|[가-힣<「])', line):
         return 'ln it'
+    if re.match(r'^[a-zA-Z]+\)(?=\s)', line):
+        return 'ln it2'
     if re.match(r'^[가-힣]\.(?=\s)', line):
         return 'ln it2'
     if re.match(r'^\(\d+\)|^\d+\)(?=\s)|^[가-힣]\)(?=\s)', line):

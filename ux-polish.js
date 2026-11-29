@@ -9,7 +9,7 @@ function syncLawSeg(){
   if (seg.children.length !== LAW_LIST.length){ seg.innerHTML = LAW_LIST.map(l => `<button data-law="${esc(l)}">${esc(l)}</button>`).join(''); seg.classList.add('seg-scroll'); }
   $$('#r-law button').forEach(b => b.setAttribute('aria-pressed', b.dataset.law === R.law));
 }
-const LEAD_RE = /^([①-⑳]|\d+(?:-[a-zA-Z0-9]+|의\d+)?\.(?=\s|[가-힣<「])|[가-힣]\.(?=\s)|\d+\)(?=\s)|\(\d+\)|[가-힣]\)(?=\s)|[-·ㆍ○●▶◦])(\s*)/;
+const LEAD_RE = /^([①-⑳]|\d+(?:-[a-zA-Z0-9]+|의\d+)?\.(?=\s|[가-힣<「])|[a-zA-Z]+\)(?=\s)|[가-힣]\.(?=\s)|\d+\)(?=\s)|\(\d+\)|[가-힣]\)(?=\s)|[-·ㆍ○●▶◦])(\s*)/;
 function polishLines(root){
   if (!root) return;
   let prevSub = null;
@@ -24,6 +24,7 @@ function polishLines(root){
     } else {
       prevSub = null;
       if (/^\d+-\d+\.(?=\s|[가-힣<「])/.test(raw)) el.classList.add('it', 'it-w');
+      else if (/^[a-zA-Z]+\)(?=\s)/.test(raw)) el.classList.add('it2');
     }
     if (el.querySelector('.lno')) return;
     const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);

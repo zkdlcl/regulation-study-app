@@ -183,17 +183,22 @@ select.csel-src{display:none!important}
 #r-toc .toc-a.on{background:var(--soft);color:var(--ink);font-weight:700;box-shadow:inset 2px 0 0 var(--red)}
 .b{border-radius:4px}
 .xr{color:var(--red-d);border-bottom:1px dashed color-mix(in srgb,var(--red) 60%,transparent)}
-/* 조문 줄 계층·번호 정렬 (특히 1. 다음 2-a., 3-a. 가지번호 그룹 가독성) */
-.art .ln{line-height:1.72;padding:2px 0}
-.art .ln.it{padding-left:1.55em;text-indent:-1.35em}
-.art .ln.it.it-w{padding-left:2.45em;text-indent:-2.25em}
-.art .ln.it-sub{margin-left:.85em;padding:3px 0 3px 4.1em;text-indent:-3.25em;border-left:2px solid var(--line2)}
-.art .ln.it-sub.it-sub-head{margin-top:.55em}
-.art .ln.it-sub + .ln:not(.it-sub){margin-top:.55em}
-.art .ln .lno{font-weight:700;color:var(--ink)}
-.art .ln.it-sub .lno{display:inline-block;min-width:2.3em;padding:0 4px;margin-right:.45em;text-align:center;text-indent:0;
+/* 조문 줄 계층·번호 정렬 (회독 본문 .art + 우측 참조 패널 .pk-art 공통) */
+:is(.art,.pk-art) .ln{line-height:1.72;padding:2px 0}
+:is(.art,.pk-art) .ln.it{padding-left:1.55em;text-indent:-1.35em}
+:is(.art,.pk-art) .ln.it.it-w{padding-left:2.45em;text-indent:-2.25em}
+:is(.art,.pk-art) .ln.it2{margin-left:1.1em;padding:2px 0 2px 1.85em;text-indent:-1.5em;border-left:2px solid var(--line)}
+:is(.art,.pk-art) .ln.it3{margin-left:2.1em;padding:2px 0 2px 1.9em;text-indent:-1.55em;border-left:2px solid var(--line)}
+:is(.art,.pk-art) .ln.it + .ln.it2{margin-top:.3em}
+:is(.art,.pk-art) .ln.it2 + .ln.it{margin-top:.4em}
+:is(.art,.pk-art) .ln.it-sub{margin-left:.85em;padding:3px 0 3px 4.1em;text-indent:-3.25em;border-left:2px solid var(--line2)}
+:is(.art,.pk-art) .ln.it-sub.it-sub-head{margin-top:.55em}
+:is(.art,.pk-art) .ln.it-sub + .ln:not(.it-sub){margin-top:.55em}
+:is(.art,.pk-art) .ln .lno{font-weight:700;color:var(--ink)}
+:is(.art,.pk-art) .ln.it-sub .lno{display:inline-block;min-width:2.3em;padding:0 4px;margin-right:.45em;text-align:center;text-indent:0;
   font-family:var(--f-mono);font-size:.86em;font-weight:700;line-height:1.45;color:var(--ink);
   background:var(--soft);border:1px solid var(--line2);border-radius:6px}
+.pk-art .ln.pk-hit{background:var(--red-bg);border-radius:6px}
 
 /* 일정 */
 .exrow{border-bottom:1px solid var(--line)}
