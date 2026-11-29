@@ -14,14 +14,18 @@ python -X utf8 make_cards.py --progress backup/progress.json   # 카드 규칙·
 python -X utf8 build_artifact.py   # kb 검사 통과해야 빌드됨 → orgmaster.html, site/index.html
 ```
 
-## 2. 테스트 (site 를 8765 포트로)
+## 2. 테스트 — 기본은 변경 범위만 (혼자 쓰는 앱, 문제 생기면 되돌리거나 사용자가 알려 준다)
 ```
-cd site && python -m http.server 8765        # 백그라운드
-(cd tests && npm install)
-for t in tests/*-test.mjs; do node $t | grep -v ^PASS; done   # 저장소 루트에서 돌린다(캡처 경로가 tests/…). PASS 말고 나오는 줄이 없어야 통과
+(cd tests && npm install)            # 처음 한 번
+python -X utf8 tools/rt.py           # 빌드 + 바뀐 파일과 연결된 테스트 + 공통 스모크, 병렬. 8765 서버가 없으면 띄웠다 끈다
+python -X utf8 tools/rt.py --list    # 무엇을 고르는지만 본다
 ```
-알려진 무해 실패는 없다. 실패하면 앱 결함인지 테스트 가정인지 구분하고, 테스트 가정이면 테스트를 고쳐 다시 PASS 만 나오게 한다(실패를 '무해'로 남겨 두지 않는다).
-화면은 태블릿 가로(1180×820)·세로(820×1180)·폰(390×844), 라이트·다크로 캡처해 눈으로 확인한다.
+- 고르는 법: 같은 이름 테스트(`bt-fill.js` → `bt-fill-test.mjs`), 바뀐 조각이 정의·덮어쓰는 최상위 함수를 쓰는 테스트, `kb/`·`kb/study/`·`ui7.*`·규정 원문 규칙, 바꾼 테스트 자체. 항상 `smoke-test.mjs`(탭 전부 열림·오류 없음·가로 넘침 없음).
+- 새 기능을 만들면 `<조각이름>-test.mjs` 로 테스트를 같은 이름으로 두어 자동으로 걸리게 한다.
+- **전체 회귀 `rt.py --all`(약 10분)은 사용자가 요청할 때만.** `base/`·`build_artifact.py` 를 크게 바꿨으면 돌릴지 물어본다.
+- 동결: TTS(`tts-test`·`tts-progress-test`)는 손볼 일이 없어 자동·`--all` 에서 빠진다. 직접 지정할 때만 돈다(`rt.py tests/tts-test.mjs`).
+- FAIL 이 나면 앱 결함인지 테스트 가정인지 구분해 고친다. 내 변경과 무관한 테스트의 실패는 고치지 말고 보고만 한다.
+- 화면 캡처 확인은 **CSS·배치를 바꿨을 때만**, 바뀐 화면을 1~2종(보통 폰 390×844 + 태블릿 가로)만 본다. 6종 전수 확인은 하지 않는다.
 
 ## 3. 게시
 1. 게시 전 확인: `Artifact read` 로 게시본을 받아 `<body>` 안이 `dist/orgmaster.html` 과 같은지 비교(다른 곳에서 바뀐 걸 덮지 않기).

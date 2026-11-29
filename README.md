@@ -152,9 +152,11 @@ cd site && python -m http.server 8765          # 다른 터미널에서
 cd tests && npm install && node card-test.mjs  # quiz-test, law-test, split-test, ux4-test, ui7-test … 도 같은 방식
 ```
 Chrome 경로는 `C:/Program Files/Google/Chrome/Application/chrome.exe` 로 되어 있습니다.
-모든 테스트는 PASS 만 나와야 합니다(2026-10-18에 예전 '알려진 무해 실패' 2건도 테스트를 고쳐 없앰). 한 번에 돌리기:
+보통은 **변경 범위만** 돌립니다(빌드 + 연결된 테스트 + 공통 스모크, 병렬, 서버 자동):
 ```
-for t in *-test.mjs; do node $t | grep -v ^PASS; done   # 아무것도 안 나오면 통과
+python -X utf8 tools/rt.py            # git 변경 기준, 보통 20초~1분
+python -X utf8 tools/rt.py --list     # 고르는 테스트만 보기
+python -X utf8 tools/rt.py --all      # 전체 회귀(약 10분, 요청할 때만). TTS 테스트는 동결이라 빠짐
 ```
 
 ## 게시
