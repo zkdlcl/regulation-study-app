@@ -119,6 +119,7 @@ main{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
 /* ═════ 참조 패널 도구줄: 아이콘만, 한 줄 ═════ */
 .pk-top{padding:6px 10px;gap:6px}
 .pk-ti{font-size:.98rem;line-height:1.3}
+.pk-ti .pk-sub{color:var(--ink);font-weight:600}
 .pk-tools{padding:6px 10px;gap:0}
 .pk-bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .pk-grp{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}

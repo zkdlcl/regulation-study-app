@@ -128,7 +128,7 @@ async function renderPeek(){
     if (!a){ ti.textContent = key; tools.innerHTML = ''; root.innerHTML = '<p class="mute">조문을 찾지 못했습니다.</p>'; }
     else {
       const list = lawArticles(law), i = list.findIndex(z => z.no === a.no), prev = list[i - 1], next = list[i + 1], n = S.reads[artId(a)] || 0;
-      ti.innerHTML = `<span class="badge">${esc(law)}</span> <b>${esc(nl(a.no))}</b> <span class="mute">(${esc(a.title || '')})</span>`;
+      ti.innerHTML = `<span class="badge">${esc(law)}</span> <b>${esc(nl(a.no))}</b>${a.title ? ` <span class="pk-sub">(${esc(a.title)})</span>` : ''}`;
       tools.innerHTML = '<div class="pk-bar">' + modeSeg + amendBtn + '<span class="pk-sp"></span>'
         + ib(`data-pknb="${esc(prev ? artId(prev) : '')}" data-dir="prev"`, '◀', prev ? '이전 ' + nl(prev.no) : '이전 없음', undefined, prev ? '' : 'disabled')
         + ib(`data-pknb="${esc(next ? artId(next) : '')}" data-dir="next"`, '▶', next ? '다음 ' + nl(next.no) : '다음 없음', undefined, next ? '' : 'disabled')
