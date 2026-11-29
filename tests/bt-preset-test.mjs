@@ -61,13 +61,63 @@ for (const [name, w, h, scheme] of VIEWS) {
   if (w === 1180) {
     const cv = await page.evaluate(() => {
       const box = document.createElement("div");
-      box.innerHTML = `<div class="ln">제5조 2항 b)에 명시된 바와 같이 적십자사로 승인 받기 위해서는 다음의 조건에 부합해야 한다. 1. 육전 있어서의 군대의 부상자와 병자의 상태 개선에 관한 제네바협약이 시행되고 있는 독립된 국가의 영토 안에 설립되어야 한다. 6. 무력충돌 시 법정 임무 수행을 위하여 평시에 준비하는 것을 비롯하여 자체 정관에 규정되어 있는 업무를 다할 수 있도록 조직되어야 한다. 7. 자국 영토 전역에 걸쳐 활동할 수 있어야 한다.</div>`;
+      box.innerHTML = `<div class="ln">제5조 2항 b)에 명시된 바와 같이 적십자사로 승인 받기 위해서는 다음의 조건에 부합해야 한다. 1. 육전 있어서의 군대의 부상자와 병자의 상태 개선에 관한 제네바협약이 시행되고 있는 독립된 국가의 영토 안에 설립되어야 한다. 6. 무력충돌 시 법정 임무 수행을 위하여 평시에 준비하는 것을 비롯하여 자체 정관에 규정되어 있는 업무를 다할 수 있도록 조직되어야 한다. 7. 자국 영토 전역에 걸쳐 활동할 수 있어야 한다.</div>
+      <div class="ln">g) 무력충돌 시 적용되는 국제인도법의 지식을 이해시키고 보급하며 그 발전을 위하여 활동한다. h) 국제적십자회의가 부여하는 임무를 수행한다. 3. IFRC의 일반 목적은 인간의 고통을 예방하고 경감하며, 세계평화 유지와 증진에 기여하기 위하여 각국 적십자사에서 추진하는 모든 형태의 인도주의 활동을 항상 고무시키고 독려하며, 용이하게 하고 증진하는데 있다. 설립되었으며 정하는 속하는 있으며 이로 인하여</div>`;
       clozeIn(box, 3);
       const blanks = [...box.querySelectorAll(".b")].map((b) => b.textContent);
-      const bad = ["명시된", "부합해야", "있어서", "설립되어야", "비롯하여", "다할", "있도록", "있어야"].filter((k) => blanks.includes(k));
-      return { blanks, bad };
+      const bad = [
+        "명시된", "부합해야", "있어서", "있어서의", "설립되어야", "비롯하여", "다할", "있도록", "있어야",
+        "위해서", "위해서는", "설립되었으", "적용되", "부여하", "고무시키", "이해시키", "항상", "인하여",
+        "정하", "속하", "있으", "바와", "안에"
+      ].filter((k) => blanks.includes(k));
+      const spCases = {
+        설립되었으며: split3("설립되었으며"),
+        적용되는: split3("적용되는"),
+        부여하는: split3("부여하는"),
+        고무시키고: split3("고무시키고"),
+        이해시키고: split3("이해시키고"),
+        정하는: split3("정하는"),
+        속하는: split3("속하는"),
+        있으며: split3("있으며"),
+        위해서: split3("위해서"),
+        위해서는: split3("위해서는"),
+        항상: split3("항상"),
+        인하여: split3("인하여"),
+        있어서의: split3("있어서의"),
+        중대재해: split3("중대재해"),
+        미포함: split3("미포함"),
+        확정기한: split3("확정기한"),
+        직무권한: split3("직무권한"),
+        직업지도: split3("직업지도"),
+        각하의: split3("각하의"),
+      };
+      return { blanks, bad, spCases };
     });
-    ok("회독 가리기·뻥뚫 서술어/연결어미 미가림", cv.bad.length === 0 && cv.blanks.length > 0, `bad=${cv.bad.join(",")} blanks=${cv.blanks.join(",")}`);
+    ok("회독 가리기·뻥뚫 서술어/연결어미/기능어 미가림", cv.bad.length === 0 && cv.blanks.length > 0, `bad=${cv.bad.join(",")} blanks=${cv.blanks.join(",")}`);
+    const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+    const spOk =
+      eq(cv.spCases.설립되었으며, ["설립", "되었으며"]) &&
+      eq(cv.spCases.적용되는, ["적용", "되는"]) &&
+      eq(cv.spCases.부여하는, ["부여", "하는"]) &&
+      eq(cv.spCases.고무시키고, ["고무", "시키고"]) &&
+      eq(cv.spCases.이해시키고, ["이해", "시키고"]) &&
+      cv.spCases.정하는 === null &&
+      cv.spCases.속하는 === null &&
+      cv.spCases.있으며 === null &&
+      cv.spCases.위해서 === null &&
+      cv.spCases.위해서는 === null &&
+      cv.spCases.항상 === null &&
+      cv.spCases.인하여 === null &&
+      cv.spCases.있어서의 === null;
+    ok("split3 파생동사·서술어·기능어 분리", spOk, JSON.stringify(cv.spCases));
+    const nounOk =
+      eq(cv.spCases.중대재해, ["중대재해", ""]) &&
+      eq(cv.spCases.미포함, ["미포함", ""]) &&
+      eq(cv.spCases.확정기한, ["확정기한", ""]) &&
+      eq(cv.spCases.직무권한, ["직무권한", ""]) &&
+      eq(cv.spCases.직업지도, ["직업지도", ""]) &&
+      eq(cv.spCases.각하의, ["각하", "의"]);
+    ok("split3 명사 보호(재해·포함·기한·권한·지도·각하)", nounOk, JSON.stringify(cv.spCases));
   }
   await page.screenshot({ path: `tests/bt-preset-${w}x${h}-${scheme}.png` });
   await page.close();
