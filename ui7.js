@@ -46,6 +46,7 @@ const UI7 = (() => {
     frame: '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M9 21V9"/>',
     compass: '<circle cx="12" cy="12" r="10"/><path d="m16.2 7.8-2.1 6.3-6.3 2.1 2.1-6.3z"/>',
     moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+    zap: '<path d="M13 2 3 14h9l-1 8 10-12h-9z"/>',
   };
   const svg = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
   // 이모지 → 아이콘 (답 표시 기호 ◯ ✕ ✓ 와 화살표는 글자 그대로 둔다)
@@ -54,6 +55,7 @@ const UI7 = (() => {
     '💬':'chat','🔤':'type','👁':'eye','🙈':'eyeoff','📝':'pen','✏':'pen','✍':'pen','🗓':'cal','📅':'cal','📕':'bookx','📚':'books',
     '▶':'play','✅':'ok','❌':'no','☁':'cloud','⚠':'alert','👏':'ok','⏳':'hour','💡':'bulb','🧑':'user','📌':'pin','📈':'trend',
     '🏷':'tag','🎓':'cap','📥':'inbox','📋':'list','🔢':'hash','👆':'tap','⏰':'alarm','🤝':'users','➖':'minus','↩':'undo','🗺':'frame','🧭':'compass',
+    '🏷':'tag','🎓':'cap','📥':'inbox','📋':'list','🔢':'hash','👆':'tap','⏰':'alarm','🤝':'users','➖':'minus','↩':'undo','🗺':'frame','⚡':'zap',
   };
   const DOT = {'🔴':'var(--red)','🟢':'#30a46c','🟡':'#f5d90a'};
   const keys = Object.keys(MAP).concat(Object.keys(DOT)).sort((a, b) => b.length - a.length).map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));

@@ -1,0 +1,52 @@
+/* ── ⚡ 함정 훈련 (trap-drill.js) ── */
+#p-trap .td-next{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.td-top{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.td-prog{font-weight:600}
+.td-time{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:600;color:var(--mute)}
+.td-time.over{color:var(--red)}
+.td-quit{margin-left:auto}
+.td-time + .td-quit{margin-left:0}
+.td-routine{font-size:.8rem;color:var(--mute);border:1px dashed var(--line);border-radius:8px;padding:6px 10px;margin:0 0 10px}
+.td-stem{font-size:1.02rem;line-height:1.6;margin:0 0 10px}
+.td-tail{font-weight:700;color:var(--red);text-decoration:underline;text-underline-offset:3px}
+.td-step{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.td-step .cs{flex-wrap:wrap}
+.td-opts{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.td-opts.locked .td-s{filter:blur(3px);user-select:none}
+.td-opt{border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.td-opt.ans{border-color:#30a46c}
+.td-opt.miss{border-color:var(--red)}
+.td-row{display:flex;gap:10px;align-items:flex-start}
+.td-n{font-weight:700;flex:none}
+.td-s{flex:1;line-height:1.65}
+.td-ms{display:flex;gap:6px;flex:none}
+.td-m{min-width:44px;min-height:40px;font-size:1.05rem;padding:0 8px}
+.td-m.td-o[aria-pressed="true"]{background:#30a46c;color:#fff;border-color:#30a46c}
+.td-m.td-x[aria-pressed="true"]{background:var(--red);color:#fff;border-color:var(--red)}
+.td-fb{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);font-size:.9rem;line-height:1.6}
+.td-fb.bad{color:var(--ink)}
+.td-orig mark{background:color-mix(in srgb, #f5d90a 45%, transparent);color:inherit;padding:0 2px;border-radius:3px}
+.td-k{display:inline-block;font-size:.76rem;border:1px solid var(--line);border-radius:999px;padding:0 8px;margin-right:4px}
+.td-tip{margin-top:4px;color:var(--mute)}
+.td-foot{margin-top:12px}
+.td-warn{color:var(--red);font-size:.88rem;margin:0 0 8px}
+.td-conf{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.td-conf span{flex:1 1 100%}
+.td-conf button{min-width:72px;min-height:42px}
+.td-res{margin-top:12px;padding:10px 12px;border-radius:10px;border:1px solid var(--line)}
+.td-res.good{border-color:#30a46c}
+.td-res.bad{border-color:var(--red)}
+.td-misb{margin-top:10px}
+.td-misb .cs{flex-wrap:wrap;margin-top:6px}
+.td-stat p{margin:4px 0}
+.td-wl{padding-left:18px;line-height:1.6}
+.td-wl li{margin:6px 0}
+.td-note summary{cursor:pointer;font-weight:600}
+.td-note ul{padding-left:18px;line-height:1.6}
+.td-note li{margin:8px 0}
+@media (max-width:560px){
+  .td-row{flex-wrap:wrap}
+  .td-ms{width:100%;justify-content:flex-end}
+}
+
+/* ═════ 함정 훈련 끝 (trap-drill.css) ═════ */

@@ -47,7 +47,7 @@ drawQuizHome=function(){
   const card=select.closest('.card'),heading=card.querySelector('b');
   if(heading)heading.textContent='복습할 과목을 골라주세요';
   const next=nextReviewScope(),note=document.createElement('div');note.className='review-guide';
-  note.innerHTML=next?`<span class="small mute">다음 스터디 · ${next.next.n}차 · ${esc(fmtD(next.next.d))}</span><b>${esc(next.next.k)}</b><span class="small mute">과목별 범위는 회독이 바뀌어도 그대로 사용할 수 있습니다.</span>`:'<b>자율 복습</b><span class="small mute">등록된 스터디 일정이 끝났습니다. 전체·과목별 범위에서 복습을 계속하세요.</span>';
+  note.innerHTML=next?`<span class="small mute">다음 스터디 · ${schN(next.next)} · ${esc(fmtD(next.next.d))}</span><b>${esc(next.next.k)}</b><span class="small mute">과목별 범위는 회독이 바뀌어도 그대로 사용할 수 있습니다.</span>`:'<b>자율 복습</b><span class="small mute">등록된 스터디 일정이 끝났습니다. 전체·과목별 범위에서 복습을 계속하세요.</span>';
   select.parentElement.before(note);
   const detail=card.querySelector('details'),hint=document.createElement('p');hint.className='small mute review-overlap';
   hint.textContent='여러 과목을 함께 묻는 카드는 각 과목에 함께 표시됩니다.';

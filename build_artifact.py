@@ -42,6 +42,9 @@ if _serr:
 D['stFix'] = check_study.apply(D['exam'])
 # 내 약점 DB(읽기 전용): 주차별 내 답 vs 출제자 답 대조 (tools/build_weakness.py → kb/study/약점DB.json). 앱 '약점' 탭
 D['weak'] = json.load(open(P(os.path.join('kb', 'study', '약점DB.json')), encoding='utf8'))
+# 함정 훈련(trap-drill.js): 문장 은행·오답 메모. 모바일 세션에서 게시본에 직접 들어갔던 것을 2026-11-29 게시본에서 소스로 복원(kb/drill.json·kb/wrongNote.json)
+D['drill'] = json.load(open(P(os.path.join('kb', 'drill.json')), encoding='utf8'))
+D['wrongNote'] = json.load(open(P(os.path.join('kb', 'wrongNote.json')), encoding='utf8'))
 _ids = {e['id'] for e in D['exam']}
 _wbad = [i['id'] for i in D['weak']['items'] if i['id'] not in _ids]
 if _wbad: sys.exit(f'빌드 멈춤: 약점 DB 문항이 앱에 없음 {_wbad[:5]} (tools/build_weakness.py 를 다시 돌린다)')
@@ -203,10 +206,10 @@ rep('<section class="pane" id="p-read"></section>', '<section class="pane" id="p
 rep("['read','📖 회독'],", "['read','📖 회독'],['bt','🕳 뻥뚫'],")
 rep("['cho','🔤 자음퀴즈'],", "")
 
-css = ''.join(rd(n) for n in ['rev-tab.css', 'ux-polish.css', 'ux2.css', 'ux4.css', 'ui7.css', 'ux8.css', 'op-study.css', 'card-review.css', 'case-bl.css', 'tts.css', 'wage.css', 'ihl-study.css', 'ihl-terms.css', 'ask-tab.css', 'weak-db.css'])
+css = ''.join(rd(n) for n in ['rev-tab.css', 'ux-polish.css', 'ux2.css', 'ux4.css', 'ui7.css', 'ux8.css', 'op-study.css', 'card-review.css', 'case-bl.css', 'tts.css', 'wage.css', 'ihl-study.css', 'ihl-terms.css', 'ask-tab.css', 'weak-db.css', 'trap-drill.css'])
 k = body.index('</style>')
 body = body[:k] + css + '\n' + body[k:]
-js = ''.join(rd(n) for n in ['lawdata.js', 'rev-tab.js', 'ux-polish.js', 'ux2.js', 'ux3.js', 'plan-gen.js', 'ux4.js', 'ux5.js', 'ux6.js', 'ui7.js', 'kb-ui.js', 'ux8.js', 'op-study.js', 'card-review.js', 'case-bl.js', 'tts.js', 'table-cat.js', 'resume.js', 'ihl-terms.js', 'ihl-study.js', 'gen-ctx.js', 'bt-fill.js', 'quiz-tap.js', 'ask-tab.js', 'weak-db.js'])
+js = ''.join(rd(n) for n in ['lawdata.js', 'rev-tab.js', 'ux-polish.js', 'ux2.js', 'ux3.js', 'plan-gen.js', 'ux4.js', 'ux5.js', 'ux6.js', 'ui7.js', 'kb-ui.js', 'ux8.js', 'op-study.js', 'card-review.js', 'case-bl.js', 'tts.js', 'table-cat.js', 'resume.js', 'ihl-terms.js', 'ihl-study.js', 'gen-ctx.js', 'bt-fill.js', 'quiz-tap.js', 'ask-tab.js', 'weak-db.js', 'trap-drill.js'])
 rep('/* 시작 */', js + '\n/* 시작 */')
 # ui7 디자인 층: 첫 화면을 그린 뒤 시작 (아이콘·칩·테마 전환)
 rep("|| 'today');\n</script>", "|| 'today');\nUI7.start();\n</script>")
