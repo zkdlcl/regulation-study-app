@@ -1,6 +1,6 @@
 # 회독UI
 상태: 진행 중
-다음: 게시 필요 — 조문 가지번호(2-a., 3-a., 3-2. 등) 계층 들여쓰기·세로선·칩 배지 적용(ui7.css, ux-polish.js, convert_regs.py, ux2.js, bt-fill.js). 빌드·테스트·화면 확인 완료
+다음: 게시 필요 — 조문 가지번호 계층 들여쓰기 + 참조 패널(pk-ti) 조문 제목 가독성 개선(ux4.js, ux4.css). 빌드·테스트 통과
 
 ## 기록
 - 11-10 회독 +1/−1 뒤 제자리 유지: 기준 drawRead 가 이해 칩(MutationObserver)이 붙기 전 짧은 문서에 scrollY 를 되돌려 앵커링이 엉뚱한 절을 잡던 문제. 칩을 동기로 붙이고 화면 맨 위 조문 기준으로 위치 보정. 테스트 tests/rc-keep-test.mjs
