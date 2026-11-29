@@ -36,6 +36,6 @@ description: 승진고시 직원운영규정 사례형 문제(가~마 개수 고
 ## 넣고 확인하기
 1. `CASES` 맨 뒤에 새 사례를 **추가**한다(기존 id `case-N`, `case-N-bK` 는 학습 기록과 연결돼 있으므로 바꾸지 않는다. 기존 문항을 고쳐 정답이 바뀌면 사용자에게 알린다).
 2. `python -X utf8 kb/study/cases.py` → 인용·빈칸 검사와 빈칸 문장 목록(눈으로 □ 위치 확인).
-3. `python -X utf8 build_artifact.py`(검사 통과해야 빌드됨) → `site/` 서버(8765)에서 `node tests/case-test.mjs` 와 전체 테스트(PASS 만).
+3. `python -X utf8 build_artifact.py`(검사 통과해야 빌드됨) → `python -X utf8 tools/rt.py`(변경 범위 테스트 + 스모크. case-test 가 걸리지 않으면 `rt.py tests/case-test.mjs`). 전체 회귀는 사용자가 요청할 때만.
 4. 화면 확인(태블릿·폰) → 게시·백업·커밋은 `artifact-release` 스킬(게시 전 게시본 비교).
 5. 사용자가 푼 결과로 공식 답과 어긋나면 `가채점오류` 방식으로 기록해 교훈을 남긴다(`kb/study/답지.json` 규칙).
