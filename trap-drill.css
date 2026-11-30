@@ -50,3 +50,7 @@
 }
 
 /* ═════ 함정 훈련 끝 (trap-drill.css) ═════ */
+
+/* 보기별 원래 문제 주제 */
+.td-ctx{display:block;font-size:.78em;color:var(--mute,#9aa);margin:0 0 .25em;font-weight:600}
+p.td-ctx{margin:.2em 0 .6em}

@@ -119,6 +119,7 @@
   function drawQ(){
     const q = cur(), law = q.law, open = q.stem === (q.stemX ? 'x' : 'o');
     const tail = q.stemX ? '옳지 않은 것은?' : '옳은 것은?', pick = derived(q);
+    const cset = [...new Set(q.opts.map(r => r.c || ''))], oneCtx = cset.length === 1 ? cset[0] : '';   /* 보기마다 원래 문제의 주제(어느 기관·어느 조 얘기인지) */
     const markBtn = (i, v, l) => `<button type="button" class="td-m td-${v}" data-tdm="${i}:${v}" aria-pressed="${q.marks[i] === v}" ${open && !q.done ? '' : 'disabled'} aria-label="${i + 1}번 ${v === 'o' ? '옳음' : '틀림'}">${l}</button>`;
     const optRow = (r, i) => {
       let fb = '';
@@ -128,7 +129,7 @@
           + (r.o ? '' : `<div class="td-orig">원문: ${hl(r.q, r.t[0])}</div><div class="td-chg"><span class="td-k">${esc(r.k)}</span> '${esc(r.t[0] || '—')}' → '${esc(r.t[1])}'${r.w ? ` · ${esc(r.w)}` : ''}</div>`)
           + (!good ? `<div class="td-tip">💡 ${esc(TIP[r.o ? 'O' : r.k] || '')}</div>` : '') + '</div>';
       }
-      return `<li class="td-opt${q.done && i === q.ans ? ' ans' : ''}${q.done && i === q.pick && !q.ok ? ' miss' : ''}"><div class="td-row"><span class="td-n">${'①②③④'[i]}</span><div class="td-s">${esc(r.s)}</div><div class="td-ms">${markBtn(i, 'o', '◯')}${markBtn(i, 'x', '✕')}</div></div>${fb}</li>`;
+      return `<li class="td-opt${q.done && i === q.ans ? ' ans' : ''}${q.done && i === q.pick && !q.ok ? ' miss' : ''}"><div class="td-row"><span class="td-n">${'①②③④'[i]}</span><div class="td-s">${!oneCtx && r.c ? `<span class="td-ctx">${esc(r.c)}</span>` : ''}${esc(r.s)}</div><div class="td-ms">${markBtn(i, 'o', '◯')}${markBtn(i, 'x', '✕')}</div></div>${fb}</li>`;
     };
     const left = X.qs.length - X.i - 1;
     let foot = '';
@@ -144,7 +145,7 @@
     }
     P.innerHTML = `<div class="td-top"><span class="td-prog">${X.i + 1} / ${X.qs.length}${q.twin ? ' · <b>쌍둥이</b>' : ''}</span>${T.p.sec ? `<span class="td-time" id="td-time"></span>` : ''}<button type="button" class="td-quit" data-tdquit aria-label="그만하기">✕</button></div>
       <p class="td-routine">${ROUTINE}</p>
-      <div class="card td-q"><p class="td-stem">${esc(law)}에 관한 사항이다. <span class="td-tail">${tail}</span></p>
+      <div class="card td-q"><p class="td-stem">${esc(law)}에 관한 사항이다. <span class="td-tail">${tail}</span></p>${oneCtx ? `<p class="td-ctx">주제: ${esc(oneCtx)}</p>` : ''}
         <div class="td-step"><span class="mute small">① 발문 끝은?</span><div class="cs">${[['o', '◯ 옳은 것 찾기'], ['x', '✕ 옳지 않은 것 찾기']].map(([v, l]) => `<button type="button" data-tdstem="${v}" aria-pressed="${q.stem === v}" ${q.done ? 'disabled' : ''}>${l}</button>`).join('')}</div></div>
         <ol class="td-opts${open ? '' : ' locked'}">${q.opts.map(optRow).join('')}</ol>${foot}</div>`;
     timer();
