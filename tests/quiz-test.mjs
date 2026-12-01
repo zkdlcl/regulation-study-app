@@ -128,7 +128,7 @@ await click("#x-end"); await click("#x-home");
 
 /* ── 오늘 추천의 오답노트 수 ── */
 await page.evaluate(() => showTab("today")); await sleep(400);
-ok("오늘 추천: 오답노트 수가 전체 기준", await page.evaluate(() => { const r = [...document.querySelectorAll(".rec")].find((e) => /오답노트/.test(e.textContent)); return !!r && r.textContent.includes(String(exWrongCount())); }));
+ok("지금 할 것: 오답이 있으면 기출 단계", await page.evaluate(() => !exWrongCount() || [...document.querySelectorAll("#p-today .now-row")].some((e) => /기출·스터디 문제/.test(e.textContent))));   /* 12-01: 오늘 추천 → 지금 할 것 */
 
 /* ── 레이아웃 · 성능 ── */
 await page.evaluate(() => showTab("exam")); await sleep(300);

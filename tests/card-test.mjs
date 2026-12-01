@@ -88,8 +88,8 @@ ok("회독 범위 칩에도 차수 표기", grpChips.some((t) => /^2차 · 운�
 
 /* ── 오늘 추천의 약한 주제 이름표 ── */
 await page.evaluate(() => { S.cards = S.cards || {}; D.cards.filter((c) => c.t === 21).slice(0, 4).forEach((c) => { S.cards[c.id] = { box: 0, right: 0, wrong: 1, due: 0, last: false, first: false }; }); showTab("today"); }); await sleep(500);
-const rec = await page.evaluate(() => [...document.querySelectorAll(".rec")].map((r) => r.textContent.replace(/\s+/g, " ").trim()).join(" || "));
-ok("오늘 추천: 약한 주제에 새 주제 이름", /인사관리시행규칙/.test(rec), rec.slice(0, 160));
+const rec = await page.evaluate(() => { renderers.lab(); return (document.getElementById("p-today").textContent + " " + document.getElementById("p-lab").textContent).replace(/\s+/g, " "); });   /* 12-01: 약한 주제는 암기력 추적(오늘→진단) */
+ok("약한 주제에 새 주제 이름", /인사관리시행규칙/.test(rec), rec.slice(0, 160));
 await page.evaluate(() => showTab("quiz")); await sleep(300);
 ok("가로 스크롤 없음", await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
 

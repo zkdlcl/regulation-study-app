@@ -3,3 +3,20 @@
 .xconf-l{font-size:.85rem;font-weight:700;color:var(--mute);margin-right:4px}
 .xconf .chip{min-height:38px;padding:4px 16px;font-size:.9rem}
 .xconf-h{flex:1 1 100%;margin:4px 0 0}
+
+/* ═════ 지금 할 것 (now-queue.js) ═════ */
+.now-card{border-color:color-mix(in srgb,var(--red) 35%,var(--line));box-shadow:0 0 0 3px color-mix(in srgb,var(--red) 8%,transparent)}
+.now-h{display:flex;align-items:baseline;gap:8px}
+.now-h b{font-size:1.08rem}
+.now-why{margin:2px 0 8px}
+.now-row{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
+.now-row:first-of-type{border-top:0}
+.now-row.done{opacity:.6}
+.now-ic{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:8px;background:var(--soft)}
+.now-ic .ic{margin:0}
+.now-t{display:grid;gap:1px;min-width:0}
+.now-t small{font-size:.8rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.now-start{width:100%;margin-top:10px;min-height:48px;font-size:1rem}
+.now-foot{display:flex;align-items:center;gap:8px;margin-top:10px;padding-top:8px;border-top:1px dashed var(--line)}
+.now-empty{margin:6px 0 0}
+.now-next{display:flex;flex-wrap:wrap;align-items:center;gap:10px;border-color:color-mix(in srgb,var(--red) 35%,var(--line))}

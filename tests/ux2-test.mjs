@@ -121,11 +121,11 @@ const td = await page.evaluate(() => ({
   chips: [...document.querySelectorAll("#p-today [data-day]")].length,
   details: !!document.querySelector("#p-today details.card"),
   late: /밀린 일/.test(document.getElementById("p-today").textContent),
-  rec: document.querySelectorAll("#p-today .rec").length,
+  rec: document.querySelectorAll("#p-today .now-card").length,   /* 12-01: 오늘 추천 → 지금 할 것 */
   pastRows: document.querySelectorAll("#p-today details .exrow").length,
 }));
 ok("오늘 탭: 지난 일정 접기 + 추천, 밀린 일 카드 없음(12-01 걷어냄)", td.details && td.pastRows > 5 && !td.late, JSON.stringify(td));
-ok("추천 카드(약점 기록 기반)", td.rec >= 1, String(td.rec));
+ok("지금 할 것 카드(오늘 추천 대체)", td.rec === 1, String(td.rec));
 await page.screenshot({ path: "ux2-today.png" });
 // 하루 건너뛰기 → 지난 일정 요약에 '건너뜀' 표시
 const sk0 = await page.evaluate(() => Object.keys(S.skip || {}).length);

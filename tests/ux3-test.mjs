@@ -36,14 +36,14 @@ await page.evaluate(() => showTab("today")); await sleep(400);
 const sc = await page.evaluate(() => {
   const p = document.getElementById("p-today");
   return {
-    first: p.querySelector(".td-l").firstElementChild.className, head: p.querySelector(".sch b")?.textContent, nxt: p.querySelector(".sch-n b")?.textContent,
+    first: [...p.querySelector(".td-l").children].find((c) => !c.classList.contains("now-card")).className,   /* 12-01: 맨 위는 지금 할 것, 그다음 일정 */ head: p.querySelector(".sch b")?.textContent, nxt: p.querySelector(".sch-n b")?.textContent,
     dd: p.querySelector(".sch-dd")?.textContent, oldCard: p.textContent.includes("📅 시험 일정"), choBtn: !!p.querySelector('[data-go="cho"]'),
     rows: p.querySelectorAll(".sch details .exrow").length, past: p.querySelectorAll(".sch details .exrow.past").length,
     hdrs: [...p.querySelectorAll(".sch-rh")].map((e) => e.textContent), prep: [...p.querySelectorAll("[data-prep]")].map((b) => b.textContent.trim()),
     miss: p.querySelector(".sch p.small")?.textContent || "",
   };
 });
-ok("일정 카드가 맨 위", sc.first.includes("sch") && sc.head.includes("다음 스터디 시험"), JSON.stringify({ nxt: sc.nxt, dd: sc.dd }));
+ok("일정 카드가 지금 할 것 바로 아래", sc.first.includes("sch") && sc.head.includes("다음 스터디 시험"), JSON.stringify({ nxt: sc.nxt, dd: sc.dd }));
 ok("옛 시험 일정 카드·자음퀴즈 버튼 제거", !sc.oldCard && !sc.choBtn);
 ok("전체 일정 27행 + 회독 5개 묶음", sc.rows === 27 && sc.hdrs.length === 5, sc.hdrs.join(" / "));
 ok("지난 일정 흐리게", sc.past >= 2, String(sc.past));
