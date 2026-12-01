@@ -73,3 +73,12 @@ button.wk-trap:hover{border-color:var(--line2);background:var(--card)}
 .wk-o{padding:3px 8px;border-radius:8px;word-break:keep-all;overflow-wrap:anywhere}
 .wk-o.ok{background:var(--ok-bg);color:var(--ok);font-weight:700}
 .wk-o.no{background:var(--red-bg);color:var(--red-d)}  /* 취소선 없음: "옳지 않은 것" 문제에선 내가 고른 보기가 맞는 문장일 수 있다 */
+
+/* 출처·과목 칩, 실제 기출 표시 */
+.wk-hero .wk-chips{margin-bottom:6px}
+.wk-subj .chip{font-size:.82rem;min-height:34px}
+.wk-hero .wk-chips .wk-n{margin-left:4px}
+.badge.wk-real{background:var(--warn-bg);color:var(--warn)}
+.wk-card.real{border-left-color:var(--warn)}
+.wk-card.real.good{border-left-color:#30a46c}
+.wk-rev{min-height:32px;font-size:.82rem}
