@@ -31,7 +31,12 @@ def art_label(art):
 
 def head(q):
     s = q.split('\n')[0].strip()
-    return s if len(s) <= 72 else s[:71] + '…'
+    return s   # 자르지 않는다(카드가 줄바꿈한다). 예전 72자 자르기는 O/X 지문 끝 낱말(함정 자리)을 가렸다
+
+
+def body(q):
+    """첫 줄(발문) 뒤의 보기·<보기> 줄. 약점 탭 카드가 발문만 보여 '보기 없는 문제'처럼 보이던 것을 막는다"""
+    return [l.strip() for l in q.split('\n')[1:] if l.strip()]
 
 
 def collect():
@@ -47,7 +52,7 @@ def collect():
             w = q.get('weak') or {}
             tr = q.get('trap') or {}
             items.append(dict(
-                id=r['id'], week=mine['week'], author=q['area'], no=q['no'], kind=q['kind'], q=head(q['q']),
+                id=r['id'], week=mine['week'], author=q['area'], no=q['no'], kind=q['kind'], q=head(q['q']), body=body(q['q']),
                 my=r['my'], official=r['official'], ok=ok, conf=r.get('confidence'),
                 law=law, art=art, artKey=q['art'],
                 cl=w.get('cl') or cl, clName=w.get('clName') or cl,

@@ -99,12 +99,21 @@
     ? `<button class="wk-trap" ${pk(it, t[0] ? [t[0]] : [])} title="원문에서 보기"><span class="o">${esc(t[0])}</span><i aria-hidden="true">→</i><span class="a">${esc(t[1])}</span></button>`
     : `<span class="wk-trap"><span class="o">${esc(t[0])}</span><i aria-hidden="true">→</i><span class="a">${esc(t[1])}</span></span>`;
 
+  /* 보기 줄: 내가 고른 기호는 빨강(틀렸을 때), 정답 기호는 초록 */
+  const marks = v => (String(v || '').match(/[①②③④⑤⑥]/g) || []);
+  function opts(it){
+    if (!it.body || !it.body.length) return '';
+    const my = marks(it.my), off = marks(it.official);
+    return `<ol class="wk-opts">${it.body.map(l => { const c = (l.match(/^[①②③④⑤⑥]/) || [''])[0];
+      const cls = c && off.includes(c) ? ' ok' : c && my.includes(c) && it.ok === false ? ' no' : '';
+      return `<li class="wk-o${cls}">${esc(l)}</li>`; }).join('')}</ol>`;
+  }
   function card(it){
     const my = it.my === null ? '표기 없음' : it.my;
     return `<article class="wk-card ${it.ok === false ? 'bad' : 'good'}">
       <div class="wk-top"><span class="badge">${it.week}주 · ${esc(it.author)}-${it.no}</span><button class="wk-art wk-link" ${pk(it, it.trap && it.trap[0] ? [it.trap[0]] : [])} title="원문 보기">${esc(it.law === '국제적십자규약' ? '규약 ' : '')}${esc(it.art)}<span class="wk-go" aria-hidden="true">↗</span></button>
         ${it.ptName ? `<span class="wk-pt">${esc(it.ptName)}</span>` : ''}</div>
-      <p class="wk-q">${esc(it.q)}</p>
+      <p class="wk-q">${esc(it.q)}</p>${opts(it)}
       <div class="wk-ans"><span class="wk-a ${it.ok === false ? 'no' : 'ok'}">내 답 ${esc(my)}${it.inferred ? ' <small>(추정)</small>' : ''}</span><i aria-hidden="true">→</i><span class="wk-a ok">정답 ${esc(it.official)}</span></div>
       ${it.trap ? `<div class="wk-tr">${trapChip(it.trap, it)}</div>` : ''}
       ${it.why ? `<p class="wk-why">${esc(it.why)}</p>` : ''}</article>`;

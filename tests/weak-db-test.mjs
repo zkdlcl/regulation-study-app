@@ -29,6 +29,17 @@ for (const [tag, w, h] of [["태블릿", 1280, 800], ["폰", 390, 844]]) {
     ok("약점 DB 조문 전부 원문에서 찾음", miss.length === 0, miss.join(", "));
   }
 
+  /* 객관식 카드는 보기까지 보인다(발문만 있어 '가짜 문제'처럼 보이던 것) */
+  if (tag === "태블릿") {
+    const r0 = await ev(() => { const mc = D.weak.items.filter((i) => i.kind === "mc");
+      const noBody = mc.filter((i) => !i.body || i.body.filter((l) => /^[①②③④⑤⑥]/.test(l)).length < 2).map((i) => i.id);
+      const cut = D.weak.items.filter((i) => /…$/.test(i.q)).map((i) => i.id);
+      const card = [...document.querySelectorAll("#p-weak .wk-card")].find((c) => c.querySelector(".wk-opts"));
+      return { n: mc.length, noBody, cut, opts: card ? card.querySelectorAll(".wk-o").length : 0, ok: card ? card.querySelectorAll(".wk-o.ok").length : 0 }; });
+    ok("객관식 전부 보기 2개 이상", r0.n > 0 && r0.noBody.length === 0, r0.noBody.join(","));
+    ok("발문 잘림(…) 없음", r0.cut.length === 0, r0.cut.join(","));
+    ok("카드에 보기·정답 표시", r0.opts >= 2 && r0.ok >= 1, JSON.stringify(r0));
+  }
   const n = await ev(() => document.querySelectorAll("#p-weak .wk-rep .wk-link").length);
   ok(`${tag} 반복 조문 링크 있음`, n > 0, String(n));
   await ev(() => document.querySelector("#p-weak .wk-rep .wk-link").click()); await sleep(900);
