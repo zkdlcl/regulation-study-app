@@ -1,0 +1,8 @@
+// 로컬 시험 전용(tests/cf-sync-test.mjs): 실제 배포 설정은 루트 wrangler.jsonc. D1 은 로컬 가상(.wrangler/ 에 저장)
+{
+  "name": "regulation-study-app-test",
+  "main": "../worker/index.js",
+  "compatibility_date": "2026-11-01",
+  "assets": { "directory": "../site", "binding": "ASSETS" },
+  "d1_databases": [{ "binding": "DB", "database_name": "local-test", "database_id": "00000000-0000-0000-0000-000000000000" }]
+}

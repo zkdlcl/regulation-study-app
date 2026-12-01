@@ -1,10 +1,19 @@
-// Cloudflare Workers(정적 자산) 배포 설정 — main 푸시마다 Workers Builds 가 빌드·배포한다
-// 빌드 명령(대시보드): python3 -X utf8 build_artifact.py → site/ 에 index.html 생성, 그 폴더를 그대로 올린다
+// Cloudflare Workers 배포 설정 — main 푸시마다 Workers Builds 가 빌드·배포한다
+// 빌드 명령(대시보드): python3 -X utf8 build_artifact.py → site/ 에 index.html 생성, 그 폴더를 정적 자산으로 올린다
+// worker/index.js: 정적 파일에 없는 경로만 받는다. /api/progress = 학습 기록 기기 간 동기화(D1)
 // 설명: docs/클라우드플레어-배포.md
 {
   "name": "regulation-study-app",
+  "main": "worker/index.js",
   "compatibility_date": "2026-11-01",
   "assets": {
-    "directory": "./site"
+    "directory": "./site",
+    "binding": "ASSETS"
+  },
+  // Access 팀 도메인(예: myteam.cloudflareaccess.com)과 Access 앱 AUD 태그. 비어 있으면 동기화 API 는 꺼진 채(503)로 둔다
+  "vars": {
+    "ACCESS_TEAM": "",
+    "ACCESS_AUD": ""
   }
+  // D1 연결은 데이터베이스 ID 를 받은 뒤 추가: "d1_databases": [{"binding": "DB", "database_name": "…", "database_id": "…"}]
 }

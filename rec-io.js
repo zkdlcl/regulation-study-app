@@ -67,7 +67,7 @@ const RECIO = (() => {
   const payload = () => JSON.stringify({upd: S.upd || Date.now(), json: JSON.stringify(S)});
 
   /* ── 기기별 백업 시각·보관 고정 (아티팩트 밖에서만 의미: 거기선 서버 동기화가 있다) ── */
-  const BK = 'orgmaster.bk', BK_DAYS = 7, inArt = () => !!(window.claude && window.claude.use);
+  const BK = 'orgmaster.bk', BK_DAYS = 7, inArt = () => !!(window.claude && window.claude.use) || !!window.CFSYNC_ON;   /* 서버 동기화가 있는 곳(아티팩트·Cloudflare D1) */
   const lsGet = k => { try { return localStorage.getItem(k); } catch(e){ return null; } };
   const bkAge = () => { const t = +lsGet(BK) || 0; return t ? Math.floor((Date.now() - t) / 864e5) : null; };
   const hasRec = () => Object.keys(S.reads || {}).length + Object.keys(S.cards || {}).length + (S.log || []).length > 0;
@@ -152,7 +152,7 @@ const RECIO = (() => {
     card.classList.add('rio');
     card.innerHTML = `<b>학습 기록 옮기기</b>
       ${inArt() ? '' : `<p class="small mute" style="margin:4px 0">기록 보관: <b>${persisted ? '고정됨' : persisted === false ? '고정 안 됨(홈 화면에 추가하면 고정될 수 있음)' : '확인 중'}</b> · 마지막 백업: <b>${bkAge() === null ? '없음' : bkAge() + '일 전'}</b></p>`}
-      <p class="small mute" style="margin:4px 0">${window.claude && window.claude.use ? '여기(아티팩트)는 기기 간 자동 동기화됩니다. 파일은 백업·다른 곳으로 옮길 때 씁니다.' : '이 브라우저에만 저장됩니다. 다른 기기로는 파일로 옮기고, 받은 쪽에서 <b>합치기</b>를 누르세요. 양쪽에서 공부해도 합치면 둘 다 남습니다.'}</p>
+      <p class="small mute" style="margin:4px 0">${inArt() ? '여기는 기기 간 자동 동기화됩니다. 파일은 백업·다른 곳으로 옮길 때 씁니다.' : '이 브라우저에만 저장됩니다. 다른 기기로는 파일로 옮기고, 받은 쪽에서 <b>합치기</b>를 누르세요. 양쪽에서 공부해도 합치면 둘 다 남습니다.'}</p>
       <div class="rio-chips" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">
         <button class="chip" id="rio-save" aria-label="파일로 저장" title="파일로 저장">💾 저장</button>
         <button class="chip" id="rio-open" aria-label="파일 합치기" title="파일 합치기">📂 합치기</button>
