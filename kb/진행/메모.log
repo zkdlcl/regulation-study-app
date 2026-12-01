@@ -145,3 +145,4 @@
 12-01 14:43 [하네스] AGENTS.md 에 '푸시는 main 까지 = Cloudflare Pages 자동 배포' 규칙 추가(실측 월 100회 안팎, 한도 500), ai_harness verify 통과
 12-01 14:52 [회독UI] 통합검색에 별표·인사서식 본문 포함(82개), 별표 결과는 검색어 줄로 이동·깜빡임 게시 v121, find-byeol 7·smoke·ux·ux4 통과, 학습 기록 백업(version 3091)
 12-01 15:16 [기록이전] Cloudflare D1 동기화(worker/index.js·cf-sync.js) 구현, cf-sync 15·rec-io 22·smoke 통과. 다음: D1 ID·Access 팀·AUD 받아 연결
+12-01 15:19 [기록이전] wrangler.jsonc 에 D1·Access 팀·AUD 연결, dry-run 통과, main 푸시(자동 배포)

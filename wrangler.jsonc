@@ -12,8 +12,11 @@
   },
   // Access 팀 도메인(예: myteam.cloudflareaccess.com)과 Access 앱 AUD 태그. 비어 있으면 동기화 API 는 꺼진 채(503)로 둔다
   "vars": {
-    "ACCESS_TEAM": "",
-    "ACCESS_AUD": ""
-  }
-  // D1 연결은 데이터베이스 ID 를 받은 뒤 추가: "d1_databases": [{"binding": "DB", "database_name": "…", "database_id": "…"}]
+    "ACCESS_TEAM": "white-haze-b184.cloudflareaccess.com",
+    "ACCESS_AUD": "555cb07be764c41e8c7b782a307037983ccdc81e6ed302cac1f645656a96cdc3"
+  },
+  // 학습 기록 동기화 DB(표는 첫 요청 때 worker 가 만든다)
+  "d1_databases": [
+    { "binding": "DB", "database_name": "regulation-study-db", "database_id": "14e2ba6d-f156-4bc9-a757-d586c0b425d6" }
+  ]
 }
