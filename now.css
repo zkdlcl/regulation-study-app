@@ -1,0 +1,5 @@
+/* ═════ 확신도 칩 (conf.js) ═════ */
+.xconf{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:12px 0 10px;padding:10px 12px;border:1px dashed var(--line2);border-radius:12px;background:var(--soft)}
+.xconf-l{font-size:.85rem;font-weight:700;color:var(--mute);margin-right:4px}
+.xconf .chip{min-height:38px;padding:4px 16px;font-size:.9rem}
+.xconf-h{flex:1 1 100%;margin:4px 0 0}

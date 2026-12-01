@@ -65,10 +65,11 @@
       const lines = String(e.q || '').split('\n'), real = isReal(id);
       out.push({
         id, src: 'app', real, subj: law || '기타', kind: e.kind, q: lines[0].trim(), body: lines.slice(1).map(l => l.trim()).filter(Boolean),
-        my: null, official: e.a, ok: r.w === 0, appN: r.n, appW: r.w, appLast: r.last,
+        my: null, official: e.a, ok: r.w === 0 && !(r.last && r.c === 'g'), appN: r.n, appW: r.w, appLast: r.last, appC: r.c || null, appCW: r.cw || 0,
         badge: srcLabel(e), mark: real ? '기출' : '스터디', k, artL: k ? artLabel(law, k.split(':').slice(1).join(':')) : '',
         clName: k ? `${law} ${artLabel(law, k.split(':').slice(1).join(':'))}` : (law || '기타'),
-        trap: tr ? [tr[0], tr[1]] : null, why: '', pt: null, ptName: null,
+        trap: tr ? [tr[0], tr[1]] : null, why: '',
+        pt: r.cw ? 'cw' : (r.last && r.c === 'g') ? 'guess' : null, ptName: r.cw ? '확신하고 틀림' : (r.last && r.c === 'g') ? '찍어서 맞힘' : null,
       });
     }
     return {out, need: [...need]};
@@ -192,7 +193,7 @@
     const show = !it.real || st.rev.has(it.id);
     const ans = it.src === 'paper'
       ? `<span class="wk-a ${it.ok === false ? 'no' : 'ok'}">내 답 ${esc(it.my === null ? '표기 없음' : it.my)}${it.inferred ? ' <small>(추정)</small>' : ''}</span>`
-      : `<span class="wk-a ${it.ok === false ? 'no' : 'ok'}">${it.ok === false ? `앱 풀이 ${it.appN}번 중 ${it.appW}번 틀림${it.appLast ? ' · 최근 맞음' : ''}` : `앱 풀이 ${it.appN}번 모두 맞음`}</span>`;
+      : `<span class="wk-a ${it.ok === false ? 'no' : 'ok'}">${it.ok === false ? (it.appW ? `앱 풀이 ${it.appN}번 중 ${it.appW}번 틀림${it.appLast ? ' · 최근 맞음' : ''}` : '찍어서 맞힘') : `앱 풀이 ${it.appN}번 모두 맞음`}${it.appCW ? ` · 확신 오답 ${it.appCW}번` : ''}</span>`;
     const off = show ? `<span class="wk-a ok">정답 ${esc(it.official)}</span>` : `<button class="chip wk-rev" data-wkrev="${esc(it.id)}">정답 보기</button>`;
     return `<article class="wk-card ${it.ok === false ? 'bad' : 'good'}${it.real ? ' real' : ''}">
       <div class="wk-top"><span class="badge${it.real ? ' wk-real' : ''}">${it.real ? '🏛 ' : ''}${esc(it.badge)}</span>${it.k ? `<button class="wk-art wk-link" ${pk(it, it.trap && it.trap[0] ? [it.trap[0]] : [])} title="원문 보기">${esc(it.artL)}<span class="wk-go" aria-hidden="true">↗</span></button>` : ''}
@@ -208,13 +209,16 @@
     if (st.cl) l = l.filter(i => key(i) === st.cl);
     if (st.pt) l = l.filter(i => i.pt === st.pt);
     const bad = l.filter(i => !i.ok);
-    const shown = st.all ? l : bad;
+    const shown = (st.all ? l : bad).slice().sort((a, b) => (b.pt === 'cw') - (a.pt === 'cw'));   /* 확신하고 틀린 것 먼저 */
     const filt = (st.cl || st.pt) ? `<button class="chip" data-wkclear="1">필터 풀기 ✕</button>` : '';
     return `<div class="card"><div class="row wk-lh"><h3 class="wk-h grow">${st.all ? '푼 문항' : '틀린 문항'} <b class="wk-n">${shown.length}</b></h3>${filt}
       <button class="chip${st.all ? ' on' : ''}" data-wkall="1" aria-pressed="${st.all}">맞은 것도</button></div>
       <div class="wk-cards">${shown.length ? shown.slice(0, 120).map(card).join('') : '<p class="mute small">조건에 맞는 문항이 없습니다.</p>'}</div>
       ${shown.length > 120 ? '<p class="small mute wk-note">120개까지만 보입니다. 과목·묶음 칩으로 좁혀 보세요.</p>' : ''}</div>`;
   }
+
+  /* 지금 할 것(now-queue.js)이 기출 문항의 과목을 같은 규칙으로 쓴다 */
+  window.exLawOf = e => { const k = artKeyOf(e); return k ? k.split(':')[0] : (lawOf(e) || ''); };
 
   renderers.weak = function(){
     const p = $('#p-weak'); if (!p) return;

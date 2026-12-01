@@ -34,8 +34,8 @@ try {
   ok('약점 DB 5주차 56/17·6주차 43/20', data.weak.weeks === '5:56/17,6:43/20' && data.weak.items === 113);
 
   // 약점 탭
-  await page.evaluate(() => showTab('weak'));
-  await new Promise(r => setTimeout(r, 200));
+  await page.evaluate(() => { S.ex = {}; showTab('weak'); });   /* v120부터 앱 풀이 오답도 들어오므로, 종이 답만 보도록 비운다 */
+  await new Promise(r => setTimeout(r, 300));
   const w1 = await page.evaluate(() => ({
     big: document.querySelector('#p-weak .wk-big b')?.textContent,
     rows: document.querySelectorAll('#p-weak .wk-row').length,
@@ -45,16 +45,16 @@ try {
   }));
   ok('약점 탭: 전체 틀린 문항 37', w1.big === '37' && w1.cards === 37);
   ok('약점 지도 막대와 틀리는 방식 칩', w1.rows >= 8 && /기관 바꿔치기 8/.test(w1.chips));
-  await page.click('[data-wkweek="6"]');
+  await page.click('[data-wksubj="국제적십자규약"]');   /* v120: 주차 칩 → 과목 칩 */
   const w2 = await page.evaluate(() => ({ big: document.querySelector('#p-weak .wk-big b')?.textContent, cards: document.querySelectorAll('#p-weak .wk-card').length }));
-  ok('6주차 칩: 틀린 문항 20', w2.big === '20' && w2.cards === 20);
+  ok('국제적십자규약 칩: 틀린 문항 20', w2.big === '20' && w2.cards === 20);
   await page.click('[data-wkpt="P1"]');
   const w3 = await page.evaluate(() => ({ cards: document.querySelectorAll('#p-weak .wk-card').length, on: !!document.querySelector('#p-weak [data-wkpt="P1"].on') }));
   ok('틀리는 방식 칩으로 문항 좁힘', w3.on && w3.cards === 8);
   await page.click('[data-wkclear]');
   await page.click('[data-wkall]');
   ok('맞은 것도 보기(43문항)', await page.evaluate(() => document.querySelectorAll('#p-weak .wk-card').length === 43));
-  ok('학습 기록(S.ex)은 약점 탭이 바꾸지 않음', await page.evaluate(() => Object.keys(S.ex).filter(id => id.startsWith('st6-')).length === 0));
+  ok('학습 기록(S.ex)은 약점 탭이 바꾸지 않음', await page.evaluate(() => Object.keys(S.ex || {}).filter(id => id.startsWith('st6-')).length === 0));
   for (const [w, h] of [[1180, 820], [820, 1180], [390, 844]]) {
     for (const dark of [false, true]) {
       await page.setViewport({ width: w, height: h });
