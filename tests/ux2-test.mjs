@@ -120,26 +120,18 @@ await page.evaluate(() => showTab("today")); await sleep(400);
 const td = await page.evaluate(() => ({
   chips: [...document.querySelectorAll("#p-today [data-day]")].length,
   details: !!document.querySelector("#p-today details.card"),
-  late: document.querySelector("#p-today .card .row b.grow")?.textContent,
+  late: /밀린 일/.test(document.getElementById("p-today").textContent),
   rec: document.querySelectorAll("#p-today .rec").length,
   pastRows: document.querySelectorAll("#p-today details .exrow").length,
 }));
-ok("오늘 탭: 지난 일정 접기 + 밀린 일 + 추천", td.details && /밀린 일/.test(td.late || "") && td.pastRows > 5, JSON.stringify(td));
+ok("오늘 탭: 지난 일정 접기 + 추천, 밀린 일 카드 없음(12-01 걷어냄)", td.details && td.pastRows > 5 && !td.late, JSON.stringify(td));
 ok("추천 카드(약점 기록 기반)", td.rec >= 1, String(td.rec));
 await page.screenshot({ path: "ux2-today.png" });
-// 밀린 일 체크 → 개수 감소
-const before = await page.evaluate(() => +document.querySelector("#p-today .row b.grow").textContent.match(/\d+/)[0]);
-await page.evaluate(() => document.querySelector("#p-today .card input[data-chk]").click()); await sleep(300);
-const after = await page.evaluate(() => +document.querySelector("#p-today .row b.grow").textContent.match(/\d+/)[0]);
-ok("밀린 일 체크 → 감소", after === before - 1, `${before}→${after}`);
-// 하루 건너뛰기
-await page.evaluate(() => { document.querySelector("#p-today details").open = true; });
-const b4 = after;
-await page.evaluate(() => document.querySelector("#p-today [data-skip]").click()); await sleep(300);
-const a4 = await page.evaluate(() => +document.querySelector("#p-today .row b.grow")?.textContent.match(/\d+/)?.[0] || 0);
-ok("하루 건너뛰기 → 밀린 일 감소", a4 < b4, `${b4}→${a4}`);
-await page.evaluate(() => document.querySelector("[data-skipall]").click()); await sleep(300);
-ok("모두 건너뛰기 → 밀린 일 카드 사라짐", await page.evaluate(() => !/밀린 일/.test(document.getElementById("p-today").textContent.split("지난 일정")[0] || "")));
+// 하루 건너뛰기 → 지난 일정 요약에 '건너뜀' 표시
+const sk0 = await page.evaluate(() => Object.keys(S.skip || {}).length);
+await page.evaluate(() => { document.querySelector("#p-today details.past-card").open = true; document.querySelector("#p-today [data-skip]").click(); }); await sleep(300);
+const sk1 = await page.evaluate(() => ({ n: Object.keys(S.skip || {}).length, sum: document.querySelector("#p-today details.past-card summary").textContent }));
+ok("하루 건너뛰기 → 기록·요약 반영", sk1.n !== sk0 && (sk1.n ? new RegExp("건너뜀 " + sk1.n + "일").test(sk1.sum) : !/건너뜀/.test(sk1.sum)), `${sk0}→${sk1.n} ${sk1.sum}`);
 // 지난 날 보기 → 일일 목표 표시
 await page.evaluate(() => { document.querySelector("#p-today details").open = true; document.querySelector("#p-today details [data-day]").click(); }); await sleep(300);
 ok("지난 날 보기", await page.evaluate(() => /오늘의 목표 과제/.test(document.getElementById("p-today").textContent) && dayIdx === 0));

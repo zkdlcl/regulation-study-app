@@ -147,3 +147,4 @@
 12-01 15:16 [기록이전] Cloudflare D1 동기화(worker/index.js·cf-sync.js) 구현, cf-sync 15·rec-io 22·smoke 통과. 다음: D1 ID·Access 팀·AUD 받아 연결
 12-01 15:19 [기록이전] wrangler.jsonc 에 D1·Access 팀·AUD 연결, dry-run 통과, main 푸시(자동 배포)
 12-01 15:23 [기록이전] Cloudflare D1 동기화 실사용 시작: 배포 Ready, API 정상, 아티팩트 기록 이전 완료. 주 기록은 D1
+12-01 15:29 [회독UI] 오늘 탭 밀린 일 카드 제거 게시 v123, ux2 30·smoke 통과. 앱 전반 분석 보고 후 사용자 선택 대기

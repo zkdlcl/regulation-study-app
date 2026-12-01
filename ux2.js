@@ -325,11 +325,12 @@ function todayEnhance(){
   if (revNew) recs.push(['🆕', `확인 안 한 최근 개정 <b>${revNew}</b>건`, '보기', 'data-go="rev"']);
   const recHtml = `<div class="card rec-card"><b>🎯 오늘 추천</b>${recs.length ? recs.map(r => `<div class="rec"><span>${r[0]}</span><span class="grow">${r[1]}</span><button class="rc" ${r[3]}>${r[2]}</button></div>`).join('')
     : '<p class="small mute" style="margin:6px 0 0">아직 약점 기록이 없습니다. <b>🕳 뻥뚫</b>이나 <b>🗂 기출</b>을 한 번 풀면 여기에 복습할 것이 나타납니다.</p>'}</div>`;
-  const lateHtml = late.length ? `<div class="card late-card"><div class="row"><b class="grow">⏰ 밀린 일 ${late.length}개</b><button class="rc" data-skipall="1">모두 건너뛰기</button></div>
+  /* 밀린 일 카드는 걷어냈다(2026-12-01): 고정 일정에서 쌓이는 미완료는 공부 우선순위와 무관하게 수백 개로 불어나 의미가 없었다. 지난 일정은 아래 접힌 목록에서만 본다 */
+  const lateHtml = '', _lateOld = false && late.length ? `<div class="card late-card"><div class="row"><b class="grow">⏰ 밀린 일 ${late.length}개</b><button class="rc" data-skipall="1">모두 건너뛰기</button></div>
     ${late.slice(0, 8).map(({i, j, g}) => `<label class="check"><input type="checkbox" data-chk="d${i}.${j}"><span>${g.tag ? `<span class="badge">${esc(g.tag)}</span>` : ''}${g.t} <span class="mute small">· ${esc(D.days[i].label)}</span></span></label>`).join('')}
     ${late.length > 8 ? `<p class="small mute" style="margin:6px 0 0">나머지 ${late.length - 8}개는 아래 '지난 일정'에서 날짜별로 볼 수 있습니다.</p>` : ''}</div>` : '';
   const skipN = pastIdx.filter(i => S.skip[i]).length;
-  const pastHtml = pastIdx.length ? `<details class="card past-card"><summary><b>지난 일정 ${pastIdx.length}일</b> <span class="mute small">미완료 ${late.length}개${skipN ? ' · 건너뜀 ' + skipN + '일' : ''}</span></summary>
+  const pastHtml = pastIdx.length ? `<details class="card past-card"><summary><b>지난 일정 ${pastIdx.length}일</b> <span class="mute small">${skipN ? '건너뜀 ' + skipN + '일' : ''}</span></summary>
     ${pastIdx.map(i => { const s = gstat(i), sk = !!S.skip[i]; return `<div class="exrow past"><span class="dd">${esc(D.days[i].label)}</span><span class="nm grow">${esc(D.days[i].title)}</span><span class="mute small">${s.done}/${s.tot}${sk ? ' · 건너뜀' : ''}</span><button class="rc" data-day="${i}">보기</button><button class="rc" data-skip="${i}">${sk ? '건너뜀 해제' : '건너뛰기'}</button></div>`; }).join('')}</details>` : '';
   row.insertAdjacentHTML('beforebegin', recHtml + lateHtml + pastHtml);
 }
