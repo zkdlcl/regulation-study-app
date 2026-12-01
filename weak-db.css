@@ -59,3 +59,11 @@
 @media (max-width:520px){.wk-wrow{grid-template-columns:minmax(0,1fr) 3rem auto}.wk-wrow .wk-bar{grid-column:1/-1;order:3}.wk-row{grid-template-columns:minmax(0,1fr) 3rem}.wk-row .wk-bar{grid-column:1/-1;order:3}}
 
 /* ═════ 약점 탭 끝 (weak-db.css) ═════ */
+
+/* 조문·함정 칩 → 참조 패널 링크 */
+.wk-link{font:inherit;color:inherit;background:none;border:0;padding:2px 0;cursor:pointer;display:inline-flex;align-items:center;gap:4px;text-align:left;border-bottom:1px dashed color-mix(in srgb,var(--red) 55%,transparent);border-radius:0;min-height:32px}
+.wk-link:hover{color:var(--red-d)}
+.wk-go{font-size:.8em;color:var(--red-d);font-weight:700}
+.wk-art.wk-link{font:700 .78rem var(--f-mono);color:var(--mute);min-height:28px}
+button.wk-trap{font:inherit;font-size:.85rem;color:inherit;cursor:pointer;text-align:left;min-height:32px}
+button.wk-trap:hover{border-color:var(--line2);background:var(--card)}
