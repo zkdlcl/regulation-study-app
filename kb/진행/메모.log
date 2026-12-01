@@ -150,3 +150,4 @@
 12-01 15:29 [회독UI] 오늘 탭 밀린 일 카드 제거 게시 v123, ux2 30·smoke 통과. 앱 전반 분석 보고 후 사용자 선택 대기
 12-01 15:39 [회독UI] 개선 5종 중 2번 확신도 칩(conf.js) 게시 v124, conf 12·기출 관련 10종·smoke 통과. 다음: 1번 지금 할 것 통합 큐
 12-01 15:46 [회독UI] 개선 1번 지금 할 것 통합 큐(now-queue.js) 게시 v125, now-queue 23·card·quiz·ux2·ux3·ux4·ux8·bt-fill·case·op-study·plan-gen·study-map·smoke 통과. 다음: 4번 실험실 정리
+12-01 15:49 [회독UI] 개선 4번 실험실→진단·기록(lab-diag.js) 게시 v126, lab-diag 11·card·rev·rec-io·cf-sync·smoke 통과. 다음: 5번 시험 직전 모드

@@ -8,6 +8,8 @@ const CFSYNC = (() => {
   const st = {on: false, base: 0, timer: 0, busy: false, again: false, dirty: false};
   if (window.claude && window.claude.use) return st;            /* 아티팩트는 자체 db 동기화 */
   if (!/^https?:$/.test(location.protocol)) return st;
+  /* 로컬 정적 서버(localhost:8765 테스트)에는 API 가 없어 404 가 콘솔 오류로 남는다 → 시도하지 않는다. 로컬 워커 시험은 127.0.0.1 로 연다 */
+  if (location.hostname === 'localhost'){ let f = null; try { f = localStorage.getItem('orgmaster.cfsync'); } catch (e){} if (f !== '1') return st; }
   const API = '/api/progress';
 
   async function getRemote(){
