@@ -227,10 +227,25 @@ function applyAmend(){ document.body.classList.toggle('show-amend', !!S.showAmen
 function setAmend(v){ S.showAmend = !!v; save(); updFab(); if ($('#pk') && !$('#pk').hidden) renderPeek(); }
 /* 검색 결과 미리보기에서도 개정 표시는 뺀다 */
 const stripAmend = h => String(h).replace(/<span class="amend">[\s\S]*?<\/span>/g, '');
+/* 별표·인사서식도 검색한다(여비규정 국외여비 등급표의 '수도' 같은 글이 별표에만 있다). 결과의 '원문 보기'는 참조 키(b|규정:번호)로 연다 */
+function findByeols(){
+  const out = [];
+  Object.entries(D.extra || {}).forEach(([law, html]) => {
+    String(html || '').split(/(?=<div class="chap">\[(?:별표|인사서식))/).forEach(part => {
+      const m = /^<div class="chap">(\[[^\]]+\])([^<]*)/.exec(part); if (!m) return;
+      const id = byeolIdOf(law, m[1]); if (!id) return;
+      const n = id.slice(('byeol-' + law + '-').length), t = (m[1] + m[2]).replace(/[[\]]/g, ' ').replace(/\s+/g, ' ').trim();
+      out.push({k:'law', sc:law, a:{law, no:'별표' + n}, ref:'b|' + law + ':' + n, t, h:m[2].trim(), x:plain(stripAmend(part.slice(m[0].length)))});
+    });
+  });
+  if (D.byeol && D.byeol.length) out.push({k:'law', sc:'정관', a:{law:'정관', no:'별표'}, ref:'b|정관:1', t:'별표 분사무소 설치 현황', h:'분사무소 설치 현황', x:D.byeol.map(r => r.join(' ')).join('\n')});
+  return out;
+}
 findIndex = function(){
   if (F.idx) return F.idx;
   F.idx = [].concat(
     D.articles.filter(a => a.type === 'a').map(a => ({k:'law', sc:a.law, a, t:nl(a.no) + '(' + a.title + ')', h:a.title, x:plain(stripAmend(a.html))})),
+    findByeols(),
     (D.exam || []).map(e => ({k:'exam', sc:'exam', e, t:exLabel(e), h:'', x:e.q + '\n정답 ' + e.a + '\n' + plain(e.ex || '')})),
     D.cards.map(c => ({k:'card', sc:'card', c, t:c.q, h:c.q, x:c.a + ' ' + (c.src || '') + ' ' + (c.alt || []).join(' ')}))
   );

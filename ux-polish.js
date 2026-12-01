@@ -143,7 +143,7 @@ findRun = function(){
     if (d.k === 'law'){
       const st = Math.max(0, r.first - 40), snip = r.first < 0 ? d.x.slice(0, 140) : (st > 0 ? '…' : '') + d.x.slice(st, st + 160) + (st + 160 < d.x.length ? '…' : '');
       return `<div class="fr2"><div class="fr2-h"><span class="badge">${esc(d.a.law)}</span><span class="fr2-m">${hl(d.t)}</span>
-        <button class="b-red sm" data-fgo="${esc(d.a.law + ':' + d.a.no)}">원문 보기</button></div>
+        <button class="b-red sm" ${d.ref ? `data-fref="${esc(d.ref)}"` : `data-fgo="${esc(d.a.law + ':' + d.a.no)}"`}>원문 보기</button></div>
         <div class="fr2-b">${hl(snip)}</div></div>`;
     }
     if (d.k === 'exam'){
@@ -161,3 +161,20 @@ findRun = function(){
   { const w = lawsMissingNote(); if (w) out.insertAdjacentHTML('afterbegin', w); }
 };
 $('#p-find').addEventListener('click', e => { if (e.target.closest('[data-fmore]')){ F.limit += 30; findRun(); } });
+/* 별표 결과: 회독 탭으로 가서 그 별표로 이동 */
+$('#p-find').addEventListener('click', e => {
+  const b = e.target.closest('[data-fref]'); if (!b) return;
+  const ref = b.dataset.fref, term = (F.q.split(/\s+/).filter(Boolean)[0] || '').replace(/\s+/g, '');
+  showTab('read');
+  setTimeout(() => {
+    goRef(ref);
+    /* 별표는 길어서(등급표 등) 검색어가 든 줄로 한 번 더 내려가 깜빡여 준다 */
+    setTimeout(() => {
+      const [, key] = ref.split('|'), [law, n] = key.split(':'), head = document.getElementById('byeol-' + law + '-' + n);
+      if (!head || !term) return;
+      const hit = [...document.querySelectorAll('#p-read .ln, #p-read td, #p-read li')].find(el =>
+        (head.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING || head.contains(el)) && el.textContent.replace(/\s+/g, '').includes(term));
+      if (hit){ hit.scrollIntoView({block: 'center'}); hit.classList.remove('flash'); void hit.offsetWidth; hit.classList.add('flash'); }
+    }, 350);
+  }, 60);
+});
