@@ -89,14 +89,14 @@ const NOWQ = (() => {
     st.active = k;
     if (k === 'exam'){
       X.grp = 'now'; X.mock = false; X.queue = list; X.i = 0; X.picked = null; X.shown = false; X.res = []; X.sess = true; X.done = false;
-      showTab('exam');
+      showTab('exam'); drawX();   /* ux8 은 진행 중 세션 화면을 탭 전환 때 다시 그리지 않으므로 직접 그린다 */
     } else if (k === 'card'){
       Q.study = false; Q.queue = list; Q.i = 0; Q.hist = [];
       Q.sess = {t: Date.now(), tag: '지금 할 것', n: 0, ok: 0, retryOk: 0, retry: 0, ms: 0, study: 0};
-      showTab('quiz');
+      showTab('quiz'); drawCard();
     } else if (k === 'bt'){
       BT.queue = list; BT.i = 0; BT.res = []; BT.sess = true; BT.done = false;
-      showTab('bt');
+      showTab('bt'); drawBt();
     } else if (k === 'trap'){ doneAdd('trap'); st.active = null; showTab('trap'); }
     window.scrollTo(0, 0);
   }

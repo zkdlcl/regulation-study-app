@@ -38,9 +38,9 @@ for (const [tag, w, h] of [["태블릿", 1280, 800], ["폰", 390, 844]]) {
   });
   await sleep(600);
   const c = await ev(() => ({
-    card: !!document.querySelector("#p-today .now-card"), rec: !!document.querySelector("#p-today .rec-card"),
-    rows: [...document.querySelectorAll("#p-today .now-row")].map((r) => r.querySelector(".now-t b").textContent),
-    first: !!document.querySelector("#p-today .now-card") && (document.querySelector("#p-today .td-l") || document.getElementById("p-today")).firstElementChild.classList.contains("now-card"),
+    card: !!document.querySelector("#p-today .now-card:not(.em-card)"), rec: !!document.querySelector("#p-today .rec-card"),
+    rows: [...document.querySelectorAll("#p-today .now-card:not(.em-card) .now-row")].map((r) => r.querySelector(".now-t b").textContent),
+    first: !!document.querySelector("#p-today .now-card") && [...(document.querySelector("#p-today .td-l") || document.getElementById("p-today")).children].find((c) => !c.classList.contains("em-card")).classList.contains("now-card")   /* D-3 안이면 시험 직전 카드가 그 위 */,
   }));
   ok(`${tag} 지금 할 것 카드(맨 위)·오늘 추천 대체`, c.card && c.first && !c.rec, JSON.stringify(c));
   ok(`${tag} 네 단계(기출 4·카드 2·뻥뚫 1·함정)`, c.rows.length === 4 && /기출·스터디 문제 4문제/.test(c.rows[0]) && /복습 카드 2장/.test(c.rows[1]) && /뻥뚫 약한 조문 1조/.test(c.rows[2]) && /함정 훈련/.test(c.rows[3]), c.rows.join(" | "));
@@ -63,7 +63,7 @@ for (const [tag, w, h] of [["태블릿", 1280, 800], ["폰", 390, 844]]) {
   ok(`${tag} 이어서 → 뻥뚫 세션(국제적십자규약 제3조)`, await ev(() => document.getElementById("p-bt").classList.contains("on") && BT.sess && BT.queue.length === 1 && artId(BT.queue[0]) === "국제적십자규약:3"));
   await ev(() => { BT.done = true; drawBtEnd(); }); await sleep(200);
   await ev(() => document.querySelector("#p-bt [data-nowtoday]").click()); await sleep(400);
-  const d = await ev(() => ({ done: [...document.querySelectorAll("#p-today .now-row.done")].map((r) => r.querySelector(".now-t b").textContent), rows: [...document.querySelectorAll("#p-today .now-row")].length, start: document.querySelector("#p-today .now-start")?.textContent || "" }));
+  const d = await ev(() => ({ done: [...document.querySelectorAll("#p-today .now-card:not(.em-card) .now-row.done")].map((r) => r.querySelector(".now-t b").textContent), rows: [...document.querySelectorAll("#p-today .now-card:not(.em-card) .now-row")].length, start: document.querySelector("#p-today .now-start")?.textContent || "" }));
   /* 기출은 4문제 다 맞혀 복습 시각이 뒤로 밀려 단계에서 빠진다(정상). 카드·뻥뚫은 ✓, 남은 건 함정 */
   ok(`${tag} 오늘 탭: 다 맞힌 기출은 빠지고 카드·뻥뚫 ✓, 남은 건 함정`, d.rows === 3 && d.done.length === 2 && /복습 카드/.test(d.done[0]) && /뻥뚫/.test(d.done[1]) && /함정/.test(d.start), JSON.stringify(d));
   ok(`${tag} 가로 넘침 없음`, await ev(() => document.documentElement.scrollWidth <= innerWidth + 1));

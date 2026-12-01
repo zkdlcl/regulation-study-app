@@ -121,7 +121,7 @@ const td = await page.evaluate(() => ({
   chips: [...document.querySelectorAll("#p-today [data-day]")].length,
   details: !!document.querySelector("#p-today details.card"),
   late: /밀린 일/.test(document.getElementById("p-today").textContent),
-  rec: document.querySelectorAll("#p-today .now-card").length,   /* 12-01: 오늘 추천 → 지금 할 것 */
+  rec: document.querySelectorAll("#p-today .now-card:not(.em-card)").length,   /* 12-01: 오늘 추천 → 지금 할 것 */
   pastRows: document.querySelectorAll("#p-today details .exrow").length,
 }));
 ok("오늘 탭: 지난 일정 접기 + 추천, 밀린 일 카드 없음(12-01 걷어냄)", td.details && td.pastRows > 5 && !td.late, JSON.stringify(td));
