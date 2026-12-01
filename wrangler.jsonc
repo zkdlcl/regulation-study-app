@@ -1,0 +1,10 @@
+// Cloudflare Workers(정적 자산) 배포 설정 — main 푸시마다 Workers Builds 가 빌드·배포한다
+// 빌드 명령(대시보드): python3 -X utf8 build_artifact.py → site/ 에 index.html 생성, 그 폴더를 그대로 올린다
+// 설명: docs/클라우드플레어-배포.md
+{
+  "name": "regulation-study-app",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./site"
+  }
+}
