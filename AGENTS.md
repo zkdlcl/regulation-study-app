@@ -17,6 +17,7 @@ Claude Code·Codex·Antigravity(Gemini)·그 밖의 AI 코딩 도구가 **같은
 - **TTS는 무료만 사용**한다. 기존 Edge TTS를 기본으로 하고 CLOVA 유료 API·체험 크레딧·유료 가입을 진행하지 않는다. 이 방침은 모든 작업에 상시 적용하며 프롬프트마다 반복할 필요가 없다. 유료 구현은 제외했으며 `tools/tts_clova.py`는 실행을 거부하는 안내만 남긴다. Git 이력의 유료 구현을 복구하거나 다른 유료 제공자를 추가하지 않는다.
 - **규정·문제 판단은 원문과 기출 근거 DB로만** 한다(`exam-kb` 스킬). 기억이나 추측으로 숫자·주체·기한을 말하지 않는다.
 - **형상관리는 SVN 식, 바로 푸시.** 한 단위 작업(수정→빌드→**변경 범위 테스트** `tools/rt.py`, 전체 회귀는 요청 시만)이 통과하면 묻지 말고 `git add -A` → 커밋 → `git pull --rebase` → `git push` 까지 한다. 게시를 기다리지 않는다(게시는 아래 참고). 테스트 캡처 png 는 `.gitignore` 가 거른다.
+- **푸시는 main 까지.** 세션·작업 브랜치에서 일했으면 끝에 `git push origin HEAD:main`(fast-forward)까지 한다. main 푸시 = Cloudflare Pages 자동 배포(빌드 `python3 -X utf8 build_artifact.py`, 출력 `site/`, 설명 `docs/클라우드플레어-배포.md`). 무료 빌드 월 500회, 실측 월 100회 안팎(2026-10·11)이라 푸시를 아끼지 않는다. main 이 앞서 있으면 `git pull --rebase origin main` 뒤 푸시, 강제 푸시 금지. 빌드가 깨지면 사이트 갱신이 멈추므로 main 에는 `build_artifact.py` 가 통과한 상태만 올린다.
 - 커밋 메시지 앞에 작업 줄을 붙인다: `[오답공부] …`, `[인도법해설] …` — 병렬 세션 커밋을 구분하기 위해.
 - 먼저 물을 것: 저장소 공개 여부 변경, 배포 설정 변경, 강제 push·이력 삭제처럼 되돌리기 어려운 일.
 
