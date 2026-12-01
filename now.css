@@ -28,3 +28,30 @@
 .em-res .exrow .dd{min-width:2em}
 .em-card .now-h{flex-wrap:wrap;row-gap:2px}
 .em-card .now-h b{white-space:nowrap}
+
+/* ═════ 탭 5묶음 (nav5.js) ═════ */
+.gnav{padding-bottom:0}
+.gnav .gtab{font-size:.95rem;padding:9px 14px 12px}
+.gnav .gtab .ic{width:18px;height:18px}
+.tabs.subtabs{gap:6px;padding:2px 8px 8px;align-items:center}
+.tabs.subtabs[hidden]{display:none}
+.tabs.subtabs > button{position:relative;display:inline-flex;align-items:center;gap:5px;flex:none;font:inherit;font-size:.84rem;font-weight:600;min-height:34px;padding:4px 13px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--mute);cursor:pointer;white-space:nowrap}
+.tabs.subtabs > button::before,.tabs.subtabs > button::after{display:none!important}
+.tabs.subtabs > button:hover{color:var(--ink);background:var(--soft)}
+.tabs.subtabs > .tab[aria-selected="true"]{background:var(--ink);border-color:var(--ink);color:var(--on-ink)}
+.tabs.subtabs > .tab[aria-selected="true"] .ic{color:inherit}
+.tabs.subtabs > button .ic{width:15px;height:15px;margin:0}
+.tabs.subtabs > button svg{width:15px;height:15px}
+@media (max-width:640px){
+  .gnav{justify-content:space-between}
+  .gnav .gtab{flex:1 1 0;justify-content:center;padding:8px 4px 11px;font-size:.84rem;gap:4px}
+  .tabs.subtabs > button{font-size:.8rem;padding:3px 11px;min-height:32px}
+}
+.navrow{max-width:1280px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;column-gap:10px}
+.navrow > .tabs{max-width:none;margin:0}
+.navrow > .gnav{flex:0 0 auto}
+.navrow > .subtabs{flex:1 1 0;min-width:0;padding:0 8px;overflow-x:auto}
+@media (max-width:899px){
+  .navrow > .gnav{flex:1 1 100%}
+  .navrow > .subtabs{flex:1 1 100%;padding:2px 8px 8px}
+}

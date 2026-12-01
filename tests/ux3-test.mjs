@@ -18,9 +18,10 @@ await sleep(600);
 const today = await page.evaluate(() => todayKey());
 
 /* 탭 */
-const tabs = await page.$$eval(".tab", (els) => els.map((e) => e.textContent.trim()));
+const tabs = await page.$$eval("#tabs .tab", (els) => els.map((e) => e.textContent.trim()));   /* 12-01: 위 줄 묶음(#gnav) 5개와 따로 센다 */
 ok("자음퀴즈 탭 제거", !tabs.some((t) => t.includes("자음")), tabs.join(" | "));
 ok("탭 12개(함정 훈련·약점 추가)", tabs.length === 12);
+ok("묶음 5개(오늘·읽기·풀기·약점·자료)", (await page.$$eval("#gnav .gtab", (els) => els.length)) === 5);
 await page.evaluate(() => showTab("cho")); await sleep(200);
 ok("옛 #cho 주소로 와도 오늘 탭으로", await page.evaluate(() => document.getElementById("p-today").classList.contains("on")));
 
