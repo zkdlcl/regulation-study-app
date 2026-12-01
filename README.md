@@ -186,6 +186,7 @@ Artifact 도구로 `orgmaster.html` 을 같은 URL에 게시하고, `data/laws/*
 > 2026-11-29(v112) 조·항·호·a) 참조 링크 확장, 참조 패널(`.pk-art`) a)/b) 계층 표시(`ux4.js`, `ux-polish.js`, `ui7.css`, `convert_regs.py`: `a)` 줄을 `ln it2`로). 규정 data `covenant.json` 갱신.
 > 2026-11-30(v113) 빈칸 어절 분리(split3) 개선: 파생동사([명사]+접사·어미) 분리, 서술어·기능어 빈칸 제외(ux2.js, 953b20f).
 > 2026-12-01(v116) 학습 기록 옮기기(`rec-io.js`): 실험실 탭 '데이터 백업'을 칩으로(💾 저장·📂 합치기·📋 복사·📥 붙여넣기·♻ 덮어쓰기·🗑 초기화). 합치기는 항목별(시각 있으면 새것, 횟수는 큰 값, 로그는 합집합)이라 아티팩트 밖에서 폰↔태블릿을 파일로 양방향 이동 가능. 아티팩트는 capability `downloads` 추가. 테스트 `tests/rec-io-test.mjs`.
+> 2026-12-01(v117) 아티팩트 밖용: 머리줄 백업 배지(`💾!` 미백업·`💾N` N일 경과, 7일 기준, 누르면 저장), `navigator.storage.persist()` 요청·상태 표시(`rec-io.js`). Cloudflare Pages 배포 안내 `docs/클라우드플레어-배포.md`(출력 `site`, 빌드 `python3 -X utf8 build_artifact.py`).
 
 > 2026-11-07(v76) 국제인도법 이해 층 3차: 26절·비교쌍 10(국내적 소요·긴장 사태/무력충돌, ICRC 비공개 항의/공개 비난 추가).
 

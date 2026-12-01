@@ -68,6 +68,19 @@ const after = await ev(() => JSON.parse(localStorage.getItem("orgmaster.v1")).re
 ok("붙여넣기는 덮지 않고 합침(새로고침 뒤)", after["조직법:1"] === 1 && after["정관:9"] === 2, JSON.stringify(after));
 const wide = await ev(() => document.documentElement.scrollWidth <= innerWidth + 1);
 ok("가로 넘침 없음", wide);
+/* 4) 백업 배지(아티팩트 밖): 기록 있고 백업 없음 → 표시, 저장하면 사라짐, 8일 지나면 다시 */
+await ev(() => { localStorage.removeItem("orgmaster.bk"); RECIO.bkBadge(); }); await sleep(100);
+const b1 = await ev(() => { const b = document.getElementById("rio-bk"); return b ? b.textContent : null; });
+ok("미백업 배지(폰은 💾!)", b1 === "💾!", String(b1));
+const wide2 = await ev(() => document.documentElement.scrollWidth <= innerWidth + 1);
+ok("배지 있어도 가로 넘침 없음(폰)", wide2);
+await ev(() => RECIO.markBk()); await sleep(100);
+ok("백업하면 배지 사라짐", await ev(() => !document.getElementById("rio-bk")));
+await ev(() => { localStorage.setItem("orgmaster.bk", String(Date.now() - 8 * 864e5)); RECIO.bkBadge(); }); await sleep(100);
+const b2 = await ev(() => { const b = document.getElementById("rio-bk"); return b ? b.textContent : null; });
+ok("8일 지나면 배지 다시", b2 === "💾8", String(b2));
+await ev(() => showTab("lab")); await sleep(300);
+ok("실험실에 보관·백업 상태 표시", await ev(() => /마지막 백업: 8일 전/.test(document.getElementById("p-lab").textContent)));
 ok("페이지 오류 없음", errors.length === 0, errors.join(" | "));
 
 console.log(res.join("\n"));

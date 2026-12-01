@@ -3,6 +3,7 @@
    - 💾 파일 저장: {upd, json} 형식(아티팩트 DB state/progress, backup/progress.json 과 같은 모양)
    - 📂 파일 합치기: 덮어쓰지 않고 항목별로 합친다. 기록마다 시각(t·at·d·day)이 있으면 새것, 횟수는 큰 값, 목록은 합집합
    - 실험실 탭 '데이터 백업' 카드의 버튼을 칩으로 바꾼다. 붙여넣기 복원도 합치기가 기본, 덮어쓰기는 따로
+   - 아티팩트 밖: 머리줄에 '💾 N일' 배지(백업 7일 경과·미백업), navigator.storage.persist() 요청
    한계: 지운 것(✕ 회독 제외 해제 등)은 합치면 다시 살아난다(삭제 표시를 따로 두지 않음). */
 const RECIO = (() => {
   const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
@@ -65,25 +66,59 @@ const RECIO = (() => {
     return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`; };
   const payload = () => JSON.stringify({upd: S.upd || Date.now(), json: JSON.stringify(S)});
 
+  /* ── 기기별 백업 시각·보관 고정 (아티팩트 밖에서만 의미: 거기선 서버 동기화가 있다) ── */
+  const BK = 'orgmaster.bk', BK_DAYS = 7, inArt = () => !!(window.claude && window.claude.use);
+  const lsGet = k => { try { return localStorage.getItem(k); } catch(e){ return null; } };
+  const bkAge = () => { const t = +lsGet(BK) || 0; return t ? Math.floor((Date.now() - t) / 864e5) : null; };
+  const hasRec = () => Object.keys(S.reads || {}).length + Object.keys(S.cards || {}).length + (S.log || []).length > 0;
+  function markBk(){ try { localStorage.setItem(BK, String(Date.now())); } catch(e){} bkBadge(); }
+  /* 머리줄 ☁ 표시 옆: 백업한 지 7일이 넘었거나 한 번도 안 했으면 💾 배지(누르면 바로 저장) */
+  function bkBadge(){
+    let b = document.getElementById('rio-bk');
+    const age = bkAge(), need = !inArt() && hasRec() && (age === null || age >= BK_DAYS);
+    if (!need){ if (b){ b.remove(); const dd = document.getElementById('dday'); if (dd) dd.style.maxWidth = ''; } return; }
+    if (!b){
+      const sync = document.getElementById('sync'); if (!sync) return;
+      b = document.createElement('button'); b.id = 'rio-bk'; b.type = 'button';
+      b.style.cssText = 'flex:none;font:inherit;font-size:.74rem;font-weight:700;min-height:32px;padding:2px 10px;border-radius:999px;border:1px solid var(--warn);background:var(--warn-bg);color:var(--warn);cursor:pointer;white-space:nowrap';
+      b.addEventListener('click', exportFile);
+      sync.insertAdjacentElement('afterend', b);
+    }
+    const narrow = matchMedia('(max-width:640px)').matches;   /* 폰: 머리줄이 꽉 차므로 아이콘+숫자만 */
+    b.textContent = age === null ? (narrow ? '💾!' : '💾 백업') : (narrow ? `💾${age}` : `💾 ${age}일`);
+    b.style.padding = narrow ? '2px 7px' : '2px 10px';
+    /* 머리줄이 넘치면 D-day 칸을 그만큼 줄인다(D-day 폭은 다른 조각이 화면 폭 비율로 정함) */
+    requestAnimationFrame(() => { const hd = b.parentElement, dd = document.getElementById('dday');
+      if (!hd || !dd) return; const over = hd.scrollWidth - hd.clientWidth;
+      if (over > 0) dd.style.maxWidth = Math.max(40, dd.getBoundingClientRect().width - over - 2) + 'px'; });
+    b.title = age === null ? '아직 백업 안 함 · 눌러서 파일로 저장' : `마지막 백업 ${age}일 전 · 눌러서 파일로 저장`;
+    b.setAttribute('aria-label', b.title);
+  }
+  /* 브라우저가 저장 공간이 부족할 때 이 사이트 기록을 지우지 않도록 요청(크롬은 홈 화면 추가·자주 방문 시 허용) */
+  let persisted = null;
+  async function askPersist(){
+    try { if (navigator.storage && navigator.storage.persist){ persisted = await navigator.storage.persisted() || await navigator.storage.persist(); } } catch(e){}
+  }
+
   async function exportFile(){
     const txt = payload(), name = `orgmaster-기록-${stampName()}-${dev()}.json`;
     if (window.claude && window.claude.use){   /* 아티팩트 뷰어는 페이지 직접 다운로드를 막는다 → downloads 기능(확인 창 뒤 저장) */
       const dl = await window.claude.use('downloads').catch(() => null);
       if (dl){
-        try { await dl.save({filename: name, data: txt}); toast('파일로 저장했습니다.'); }
+        try { await dl.save({filename: name, data: txt}); markBk(); toast('파일로 저장했습니다.'); }
         catch(e){ if (!e || e.code !== 'declined') copyText(txt, '파일 저장이 안 되어 JSON을 복사했습니다.'); }
         return;
       }
     }
     try {   /* 폰·태블릿: 공유 시트(카카오톡 나에게·드라이브·파일 앱)가 되면 그쪽이 옮기기 편하다 */
       const f = new File([txt], name, {type: 'application/json'});
-      if (navigator.canShare && navigator.canShare({files: [f]})){ await navigator.share({files: [f], title: name}); return; }
+      if (navigator.canShare && navigator.canShare({files: [f]})){ await navigator.share({files: [f], title: name}); markBk(); return; }
     } catch(e){ if (e && e.name === 'AbortError') return; }
     try {
       const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], {type: 'application/json'}));
       a.download = name; document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('파일로 저장했습니다: ' + name);
-    } catch(e){ copyText(txt, '파일 저장이 막혀 JSON을 복사했습니다.'); }
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('파일로 저장했습니다: ' + name); markBk();
+    } catch(e){ copyText(txt, '파일 저장이 막혀 JSON을 복사했습니다.'); markBk(); }
   }
   function apply(o, mode){
     if (mode === 'replace'){ S = Object.assign({checks:{}, reads:{}, cards:{}, log:[], sessions:[], papers:[], theme:''}, o); save(); toast('덮어써서 복원했습니다.'); }
@@ -116,6 +151,7 @@ const RECIO = (() => {
     const card = exp.closest('.card'); if (!card) return;
     card.classList.add('rio');
     card.innerHTML = `<b>학습 기록 옮기기</b>
+      ${inArt() ? '' : `<p class="small mute" style="margin:4px 0">기록 보관: <b>${persisted ? '고정됨' : persisted === false ? '고정 안 됨(홈 화면에 추가하면 고정될 수 있음)' : '확인 중'}</b> · 마지막 백업: <b>${bkAge() === null ? '없음' : bkAge() + '일 전'}</b></p>`}
       <p class="small mute" style="margin:4px 0">${window.claude && window.claude.use ? '여기(아티팩트)는 기기 간 자동 동기화됩니다. 파일은 백업·다른 곳으로 옮길 때 씁니다.' : '이 브라우저에만 저장됩니다. 다른 기기로는 파일로 옮기고, 받은 쪽에서 <b>합치기</b>를 누르세요. 양쪽에서 공부해도 합치면 둘 다 남습니다.'}</p>
       <div class="rio-chips" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">
         <button class="chip" id="rio-save" aria-label="파일로 저장" title="파일로 저장">💾 저장</button>
@@ -132,6 +168,9 @@ const RECIO = (() => {
     else if (id === 'rio-open') importFile();
     else if (id === 'rio-paste') pasteDlg();
     else if (id === 'rio-replace') replaceDlg();
+    else if (id === 'lab-exp') markBk();
   });
-  return {merge: mergeInto, parse, payload, exportFile, importFile};
+  addEventListener('resize', () => { if (document.getElementById('rio-bk')) bkBadge(); });
+  setTimeout(() => { bkBadge(); if (!inArt()) askPersist(); }, 1500);   /* 아티팩트 여부(window.claude)가 정해진 뒤 */
+  return {merge: mergeInto, parse, payload, exportFile, importFile, bkBadge, markBk};
 })();
