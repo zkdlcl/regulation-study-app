@@ -86,6 +86,59 @@
   const derived = q => { const want = q.stemX ? 'x' : 'o', hit = q.marks.map((m, i) => m === want ? i : -1).filter(i => i >= 0); return q.marks.every(Boolean) && hit.length === 1 ? hit[0] : -1; };
   const truth = r => r.o ? 'o' : 'x';
   const ref = r => { const [l, n] = r.a.split(':'); return `${l} ${/^\d/.test(n) ? nl(n) : n}`; };
+  /* 해설의 '규정 제N조'·별표·인도법 절: 회독과 같은 참조 링크(.xr → 패널). 키를 못 찾으면 평문 */
+  function refSpec(r){
+    const [l, n] = String(r.a || '').split(':');
+    if (!l || n == null || n === '') return '';
+    const law = (typeof LAW_ALIAS !== 'undefined' && LAW_ALIAS.get(l.replace(/\s+/g, ''))) || l;
+    const art = law + ':' + n;
+    if (typeof XA !== 'undefined' && XA.has(art)) return 'a|' + art;
+    const bm = /^(별표|인사서식)(\d+(?:의\d+)?)$/.exec(n);
+    if (bm && typeof XB !== 'undefined'){
+      const bk = law + ':' + (bm[1] === '인사서식' ? '서' : '') + bm[2];
+      if (XB.has(bk)) return 'b|' + bk;
+    }
+    return '';
+  }
+  function refHtml(r){
+    const label = ref(r), spec = refSpec(r);
+    if (!spec) return esc(label);
+    return `<span class="xr" data-x="${esc(spec)}" title="누르면 팝업으로 열기">${esc(label)}</span>`;
+  }
+  /* '운영규정 제N조'는 회독 링크 규칙(lawFromPre)이 직원·보수·감사 운영규정만 가른다.
+     해설에 짧은 이름만 있으면 여기서 운영규정으로 고정하고, 나머지는 linkifyNodes 에 맡긴다. */
+  function linkOpName(el){
+    if (typeof XRE2 === 'undefined' || typeof XA === 'undefined') return;
+    const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), nodes = [];
+    while (w.nextNode()){ const n = w.currentNode; if (n.parentElement && !n.parentElement.closest('.xr, .b')) nodes.push(n); }
+    nodes.forEach(n => {
+      const t = n.nodeValue, re = /(?:^|[^가-힣])운영규정\s+/g;
+      let hit, last = 0, out = null;
+      while ((hit = re.exec(t))){
+        const pre = t.slice(Math.max(0, hit.index - 8), hit.index + hit[0].length);
+        if (/(?:직원|보수|감사)\s*운영규정\s+$/.test(pre)) continue;
+        const at = hit.index + hit[0].length;
+        XRE2.lastIndex = at;
+        const m = XRE2.exec(t);
+        if (!m || m.index !== at || !m[4]) continue;
+        const key = '운영규정:' + m[4] + (m[5] ? '의' + m[5] : '');
+        if (!XA.has(key)) continue;
+        if (!out) out = document.createDocumentFragment();
+        out.appendChild(document.createTextNode(t.slice(last, m.index)));
+        const sp = document.createElement('span');
+        sp.className = 'xr'; sp.dataset.x = 'a|' + key; sp.title = '누르면 팝업으로 열기'; sp.textContent = m[0];
+        const tail = m[0].replace(/^제\s*\d+\s*조(?:\s*의\s*\d+)?\s*/, '');
+        if (tail) sp.dataset.sub = tail;
+        out.appendChild(sp); last = m.index + m[0].length; re.lastIndex = last;
+      }
+      if (out){ out.appendChild(document.createTextNode(t.slice(last))); n.parentNode.replaceChild(out, n); }
+    });
+  }
+  function linkTrapEx(){
+    const roots = [...P.querySelectorAll('.td-fb, .td-wl li')];
+    roots.forEach(linkOpName);
+    if (typeof linkifyNodes === 'function' && roots.length) linkifyNodes(roots, el => el.dataset.law || '');
+  }
   const hl = (s, w) => { const e = esc(s); if (!w) return e; const ew = esc(w), i = e.indexOf(ew); return i < 0 ? e : e.slice(0, i) + `<mark>${ew}</mark>` + e.slice(i + ew.length); };
 
   function submit(conf){
@@ -125,7 +178,7 @@
       let fb = '';
       if (q.done){
         const good = q.marks[i] === truth(r);
-        fb = `<div class="td-fb ${good ? 'good' : 'bad'}"><b>${r.o ? '◯ 원문 그대로' : '✕ 원문 낱말 바꿈'}</b> · 내 표시 ${q.marks[i] === 'o' ? '◯' : '✕'} ${good ? '맞음' : '<b>틀림</b>'} <span class="mute">· ${esc(ref(r))}${r.y === 'Claude' ? ' · Claude 출제' : r.y ? ' · ' + esc(r.y) + ' 기출' : ''}</span>`
+        fb = `<div class="td-fb ${good ? 'good' : 'bad'}" data-law="${esc(lawOf(r))}"><b>${r.o ? '◯ 원문 그대로' : '✕ 원문 낱말 바꿈'}</b> · 내 표시 ${q.marks[i] === 'o' ? '◯' : '✕'} ${good ? '맞음' : '<b>틀림</b>'} <span class="mute">· ${refHtml(r)}${r.y === 'Claude' ? ' · Claude 출제' : r.y ? ' · ' + esc(r.y) + ' 기출' : ''}</span>`
           + (r.o ? '' : `<div class="td-orig">원문: ${hl(r.q, r.t[0])}</div><div class="td-chg"><span class="td-k">${esc(r.k)}</span> '${esc(r.t[0] || '—')}' → '${esc(r.t[1])}'${r.w ? ` · ${esc(r.w)}` : ''}</div>`)
           + (!good ? `<div class="td-tip">💡 ${esc(TIP[r.o ? 'O' : r.k] || '')}</div>` : '') + '</div>';
       }
@@ -148,6 +201,7 @@
       <div class="card td-q"><p class="td-stem">${esc(law)}에 관한 사항이다. <span class="td-tail">${tail}</span></p>${oneCtx ? `<p class="td-ctx">주제: ${esc(oneCtx)}</p>` : ''}
         <div class="td-step"><span class="mute small">① 발문 끝은?</span><div class="cs">${[['o', '◯ 옳은 것 찾기'], ['x', '✕ 옳지 않은 것 찾기']].map(([v, l]) => `<button type="button" data-tdstem="${v}" aria-pressed="${q.stem === v}" ${q.done ? 'disabled' : ''}>${l}</button>`).join('')}</div></div>
         <ol class="td-opts${open ? '' : ' locked'}">${q.opts.map(optRow).join('')}</ol>${foot}</div>`;
+    if (q.done) linkTrapEx();
     timer();
   }
 
@@ -160,12 +214,13 @@
     P.innerHTML = `<h2>⚡ 회차 끝 — 첫 시도 ${X.first} / ${X.n}${X.twins ? ` · 쌍둥이 ${X.twins}문항까지 모두 맞힘` : ' · 만점'}</h2>
       <div class="card"><p>걸린 시간 ${fmtT(secs)}${lim ? ` (목표 ${fmtT(lim)}${secs > lim ? ', <b>넘음</b>' : ''})` : ''}</p>
       ${Object.keys(misC).length ? `<p>흔들린 이유: ${Object.entries(misC).map(([k, v]) => `<b>${esc(k)}</b> ${v}`).join(' · ')}</p>` : ''}
-      ${wrong.length ? `<p class="mute small">다시 볼 문장 (다음 회차에 먼저 나옵니다)</p><ul class="td-wl">${wrong.map(r => `<li>${r.o ? '◯' : '✕'} ${esc(r.s)}<br><span class="mute small">${esc(ref(r))}${r.o ? '' : ` · '${esc(r.t[0] || '—')}' → '${esc(r.t[1])}'`}</span></li>`).join('')}</ul>` : ''}
+      ${wrong.length ? `<p class="mute small">다시 볼 문장 (다음 회차에 먼저 나옵니다)</p><ul class="td-wl">${wrong.map(r => `<li data-law="${esc(lawOf(r))}">${r.o ? '◯' : '✕'} ${esc(r.s)}<br><span class="mute small">${refHtml(r)}${r.o ? '' : ` · '${esc(r.t[0] || '—')}' → '${esc(r.t[1])}'`}</span></li>`).join('')}</ul>` : ''}
       <div class="td-next"><button type="button" class="b-red" data-tdgo>다음 5문제</button> <button type="button" data-tdcopy>결과 복사 (Claude에게)</button> <button type="button" data-tdhome>처음으로</button></div></div>`;
     X.summary = [`[함정 훈련 결과] 첫 시도 ${X.first}/${X.n}, 쌍둥이 ${X.twins}문항, ${fmtT(secs)}${lim ? `(목표 ${fmtT(lim)})` : ''}`,
       Object.keys(misC).length ? '흔들린 이유: ' + Object.entries(misC).map(([k, v]) => `${k} ${v}`).join(', ') : '',
       ...wrong.map(r => `- ${r.o ? 'O' : 'X'} ${r.s} (${ref(r)}${r.o ? '' : `, 원문 '${r.t[0]}' → '${r.t[1]}'`})`),
       '위 문장들의 함정 패턴으로 쌍둥이 문제를 내 주고, 왜 낚였는지 짚어 줘. 근거는 원문만.'].filter(Boolean).join('\n');
+    linkTrapEx();
   }
 
   function drawHome(){
@@ -223,7 +278,13 @@
     else return;
     e.stopPropagation(); save(); draw();
   });
-  window.TD = {BANK, makeQ, compose, get X(){ return X; }, start, submit};
+  function showSolved(q){
+    q.done = true; q.conf = '확실'; q.pick = q.ans; q.ok = true; q.stem = q.stemX ? 'x' : 'o';
+    q.marks = q.opts.map(r => r.o ? 'o' : 'x');
+    X = {qs: [q], i: 0, first: 1, n: 1, t0: Date.now(), twins: 0, wrongIds: []};
+    draw();
+  }
+  window.TD = {BANK, makeQ, compose, get X(){ return X; }, start, submit, showSolved, refSpec};
 })();
 
 /* ═════ 함정 훈련 끝 (trap-drill.js) ═════ */
