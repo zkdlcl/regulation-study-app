@@ -50,24 +50,31 @@ await page.screenshot({ path: "/opt/cursor/artifacts/blank-read.png" }).catch(()
 await page.evaluate(() => { showTab("bt"); BT.law = "조직법"; BT.topic = "0"; BT.lv = 2; BT.max = 5; BT.md = "type"; BT.cnt = 1; BT.ord = "num"; BT.ch = 0; BT.shuf = 0; const q = btPick(); BT.queue = q; BT.i = 0; BT.res = []; BT.sess = true; BT.done = false; drawBt(); });
 await sleep(300);
 const typed = await page.evaluate(() => {
+  document.documentElement.dataset.theme = "dark";
   const ins = [...document.querySelectorAll("#bt-art .bt-in")];
   return ins.slice(0, 8).map((i) => {
-    const ans = i.dataset.ans, ph = i.placeholder, side = (i.parentElement.querySelector(".slot-n") || {}).textContent || "";
-    return { ans, ph, side, ok: ph === blankMark(ans) && side === ph && !/[가-힣0-9A-Za-z]/.test(ph) && i.getAttribute("aria-label").includes(blankSlots(ans) + "칸") };
+    const ans = i.dataset.ans, ph = i.placeholder;
+    const boxes = [...i.parentElement.querySelectorAll(".slot-box")];
+    const gaps = i.parentElement.querySelectorAll(".slot-sp").length;
+    const border = boxes[0] ? getComputedStyle(boxes[0]).borderTopColor : "";
+    const shown = boxes[0] ? getComputedStyle(boxes[0]).display !== "none" : false;
+    const light = border.startsWith("rgb(250") || border === "rgb(255, 255, 255)";
+    return { ans, ph, n: boxes.length, gaps, border, ok: ph === blankMark(ans) && boxes.length === blankSlots(ans) && shown && light && gaps === (blankMark(ans).match(/ /g) || []).length && i.getAttribute("aria-label").includes(blankSlots(ans) + "칸") };
   });
 });
-ok("뻥뚫 직접 쓰기: 자리표시와 옆 □ 가 정답 칸 수", typed.length > 0 && typed.every((x) => x.ok), JSON.stringify(typed.slice(0, 3)));
+ok("뻥뚫 직접 쓰기: 다크에서도 칸 수만큼 흰 상자", typed.length > 0 && typed.every((x) => x.ok), JSON.stringify(typed.slice(0, 3)));
 const spaced = await page.evaluate(() => {
   const root = document.createElement("div");
   const inp = document.createElement("input");
   inp.className = "bt-in"; inp.dataset.ans = "각 기관장";
   root.appendChild(inp); document.body.appendChild(root);
   stampBlanks(root);
-  const side = inp.parentElement.querySelector(".slot-n").textContent;
+  const boxes = inp.parentElement.querySelectorAll(".slot-box").length;
+  const gaps = inp.parentElement.querySelectorAll(".slot-sp").length;
   root.remove();
-  return { ph: inp.placeholder, side };
+  return { ph: inp.placeholder, boxes, gaps };
 });
-ok("띄어쓰기 있는 답은 □□ 사이에 간격", spaced.ph === "□ □□□" && spaced.side === "□ □□□", JSON.stringify(spaced));
+ok("띄어쓰기 있는 답은 상자 사이에 간격", spaced.ph === "□ □□□" && spaced.boxes === 4 && spaced.gaps === 1, JSON.stringify(spaced));
 await page.screenshot({ path: "/opt/cursor/artifacts/blank-bt.png" }).catch(() => {});
 
 await page.evaluate(() => { showTab("quiz"); const c = D.cards.find((x) => /\(\s*\?\s*\)|\(\u00a0\?\u00a0\)/.test(x.q) && x.a); Q.queue = [c]; Q.i = 0; Q.hist = []; Q.sess = { t: Date.now(), tag: "t", n: 0, ok: 0, retryOk: 0, retry: 0, ms: 0, study: 0 }; Q.study = false; drawCard(); });

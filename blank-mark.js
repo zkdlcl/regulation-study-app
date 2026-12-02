@@ -38,23 +38,34 @@ function armTextBlank(el){
   while (el.firstChild) real.appendChild(el.firstChild);
   el.appendChild(real);
 }
+/* 모바일 크롬 다크 모드에서는 입력칸 자리표시(□)가 안 그려진다.
+   칸 수는 테두리 상자로 항상 보여 주고, 자리표시 문자열은 채점·테스트용으로만 둔다. */
+function slotGuide(mark){
+  const g = document.createElement('span');
+  g.className = 'slot-guide';
+  g.setAttribute('aria-hidden', 'true');
+  for (const ch of mark){
+    const s = document.createElement('span');
+    s.className = ch === ' ' ? 'slot-sp' : 'slot-box';
+    g.appendChild(s);
+  }
+  return g;
+}
 function armSlotInput(inp){
   if (inp.dataset.slotArm === '1' || (inp.parentElement && inp.parentElement.classList.contains('slot-field'))) return;
   const ans = inp.dataset.ans || '';
+  const ph = inp.placeholder || '';
+  const isCho = !!(ph && !/^[□\s]*$/.test(ph));
   let mark = '';
   if (ans){
     mark = blankMark(ans);
-    const ph = inp.placeholder || '';
-    if (!ph || /^[□\s]*$/.test(ph)) inp.placeholder = mark;   /* 초성 힌트는 그대로 둔다 */
-  } else if (/^[□\s]+$/.test(inp.placeholder || '') && (inp.placeholder || '').includes('□')){
-    mark = inp.placeholder;
+    if (!isCho) inp.placeholder = mark;
+  } else if (/^[□\s]+$/.test(ph) && ph.includes('□')){
+    mark = ph;
   } else return;
   if (!mark.includes('□')) return;
   inp.dataset.slotArm = '1';
   const slots = (mark.match(/□/g) || []).length;
-  if (ans && /^[□\s]*$/.test(inp.placeholder || '')){
-    inp.style.width = Math.max(3.6, [...ans].length * 1.22 + 1.5) + 'em';
-  }
   if (inp.classList.contains('bl-in')){
     inp.size = Math.max(inp.size || 0, [...mark].length + 1);
     const m = (inp.getAttribute('aria-label') || '').match(/^빈칸 (\d+)$/);
@@ -64,15 +75,22 @@ function armSlotInput(inp){
     if (!cur || cur === '빈칸') inp.setAttribute('aria-label', '빈칸 ' + slots + '칸');
   }
   const wrap = document.createElement('span');
-  wrap.className = 'slot-field';
+  wrap.className = 'slot-field' + (isCho ? ' slot-cho' : '');
   inp.parentNode.insertBefore(wrap, inp);
+  wrap.appendChild(slotGuide(mark));
   wrap.appendChild(inp);
-  const g = document.createElement('span');
-  g.className = 'slot-n';
-  g.setAttribute('aria-hidden', 'true');
-  g.textContent = mark;
-  inp.after(g);
 }
+/* 초성 힌트는 상자 대신 초성 자리표시를 보여 준다 */
+document.addEventListener('click', e => {
+  const b = e.target && e.target.closest && e.target.closest('#bt-hint');
+  if (!b) return;
+  setTimeout(() => {
+    document.querySelectorAll('#bt-art .slot-field').forEach(field => {
+      const inp = field.querySelector('.bt-in');
+      if (inp && inp.placeholder && !/^[□\s]*$/.test(inp.placeholder)) field.classList.add('slot-cho');
+    });
+  }, 0);
+}, true);
 function armWage(btn){
   if (btn.dataset.blank) return;
   const t = (btn.querySelector('.wg-a') || btn).textContent;

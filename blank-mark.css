@@ -48,15 +48,19 @@ body #pk[data-pkrd="3"] .b:not(.rev)[data-blank]::after,
   max-width:100%;
 }
 
-/* 직접 쓰는 칸: 비어 있을 때는 자리표시 □, 포커스·입력 중에는 옆의 □ 가 칸 수를 유지한다 */
-.slot-field{display:inline-block;max-width:100%;vertical-align:baseline}
-.slot-n{display:none;margin-left:.28em;font-weight:800;letter-spacing:.06em;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere}
-.slot-field:focus-within .slot-n,
-.slot-field:has(.bt-in:not(:placeholder-shown)) .slot-n,
-.slot-field:has(.bl-in:not(:placeholder-shown)) .slot-n{display:inline}
-.slot-field:focus-within :is(.bt-in,.bl-in)::placeholder{opacity:0}
-.slot-field:has(:is(.bt-in,.bl-in):disabled) .slot-n{display:none}
-.bt-in::placeholder,.bl-in::placeholder{opacity:1;font-weight:700;letter-spacing:.06em}
+/* 직접 쓰는 칸: 글자 수만큼 테두리 상자. 자리표시 글리프는 모바일 다크에서 안 보이므로 쓰지 않는다.
+   비어 있을 때·포커스 중에도 상자가 보이고, 글을 치면 답이 그 위를 덮는다. */
+.slot-field{position:relative;display:inline-flex;vertical-align:middle;max-width:100%;margin:1px 2px}
+.slot-guide{display:inline-flex;flex-wrap:wrap;align-items:center;gap:3px;max-width:100%;box-sizing:border-box;padding:5px 7px;border:1px solid var(--line2);border-radius:10px;background:var(--card);min-height:40px}
+.slot-box{width:1.05em;height:1.05em;box-sizing:border-box;border:2px solid var(--ink);border-radius:2px;flex:none;background:transparent}
+.slot-sp{width:.42em;height:1px;flex:none}
+.slot-field :is(.bt-in,.bl-in){position:absolute;inset:0;width:100% !important;height:100%;max-width:none;margin:0;padding:4px 6px;background:transparent !important;border-color:transparent !important;box-shadow:none !important;color:var(--ink);caret-color:var(--ink)}
+.slot-field :is(.bt-in,.bl-in):focus{outline:none;border-color:transparent !important;box-shadow:none !important}
+.slot-field:focus-within .slot-guide{border-color:var(--ink);box-shadow:0 0 0 3px color-mix(in srgb,var(--ink) 18%,transparent)}
+.slot-field:has(:is(.bt-in,.bl-in):not(:placeholder-shown)) .slot-box{border-color:transparent}
+.slot-field:not(.slot-cho) :is(.bt-in,.bl-in)::placeholder{color:transparent;-webkit-text-fill-color:transparent;opacity:1}
+.slot-cho .slot-box{border-color:transparent}
+.slot-cho :is(.bt-in,.bl-in)::placeholder{color:var(--ink);-webkit-text-fill-color:var(--ink);opacity:1;font-weight:700}
 
 /* 카드·검색의 ( ? ) / [[…]] */
 .q-blank{display:inline;font-weight:800;letter-spacing:.06em;color:var(--ink);background:var(--blank);border-bottom:2px solid var(--blank-line);border-radius:4px;padding:0 3px;white-space:pre-wrap;overflow-wrap:anywhere}

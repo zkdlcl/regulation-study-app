@@ -102,7 +102,7 @@ Codex 는 `.agents/skills`, Antigravity 는 `.agent/skills` 링크로 같은 원
 클릭(캡처 단계)은 화면을 바꾸지 않고 `openPeek` → `#pk` 참조 패널. 폭 1024px 이상은 오른쪽 나란히(`pk-split`), 좁으면 아래를 덮는다. Esc·✕ 로 닫고, 패널 안 링크는 스택. 패널을 연 직후 가리기 모드는 원문(`0`). 회독 탭으로 스크롤하는 `goRef` 는 그대로 있고, 아직 안 불러온 규정은 `loadLaw` 뒤에 이동한다. 국제인도법 용어는 `ihl-terms.js` 가 `t|id`·`a|국제인도법:절` 로 같은 패널을 연다. 근거 칩은 `kb-ui.js` `kbPeekKey`. 함정 훈련은 채점 해설·회차 끝에만 조문·별표·절을 `.xr` 로 만들고, 채점 전 보기에는 넣지 않는다(`trap-drill.js`).
 
 ### □ 한 칸 = 한 글자
-`blank-mark.js` `blankMark`: 공백이 아닌 글자마다 □ 하나, 공백은 칸 사이 간격이다(□□ □□□). 답 글자는 DOM 에 남기고(채점·검색·다시 그리기) 보이는 글자만 □ 로 바꾼다. 회독·참조 패널·개정·대조표의 `.b`, 뻥뚫(눌러 확인 `.bt-tap`·직접 쓰기 `.bt-in`), 사례 입력 `.bl-in`, 임금 가리기 `.wg-ans` 에 붙인다. 카드 질문의 `( ? )` 가 한 곳이면 정답 글자 수만큼 □(`paintCardBlank`). 검색·약점에 그대로 나오는 `[[정답]]` 은 `paintBracketBlanks` 가 □ 만 보여 준다. 초성 placeholder 는 바꾸지 않는다.
+`blank-mark.js` `blankMark`: 공백이 아닌 글자마다 한 칸, 공백은 칸 사이 간격이다(□□ □□□). 답 글자는 DOM 에 남기고(채점·검색·다시 그리기) 화면에는 칸 수만 보여 준다. 회독·참조 패널·개정·대조표의 `.b`, 뻥뚫 눌러 확인 `.bt-tap`, 카드 `( ? )`(`paintCardBlank`), 검색·약점 `[[정답]]`(`paintBracketBlanks`), 임금 가리기 `.wg-ans` 는 글자 □ 다. 직접 쓰기(`.bt-in`·사례 `.bl-in`)는 모바일 다크 크롬이 자리표시 □를 그리지 않아, 칸마다 테두리 상자(`.slot-box`)를 입력 전부터 보여 준다. 초성 placeholder 는 바꾸지 않는다(그때는 상자를 숨긴다).
 사례 빈칸(`case-bl.js`)의 `pat()` 도 같은 `blankMark` 를 쓴다. 채점은 공백만 무시하고 원문 낱말과 같아야 한다(동의어 오답). 틀리면 그 항·호·목 원문(`e.clause`)을 보여 준다.
 `convert_regs.py` `blanks()` 가 숫자·주체·기관을 `<span class="b b1">`, 동사류를 `b2` 로 고르는 규칙(어떤 낱말을 가릴지)은 그대로다. □ 는 그 낱말의 글자 수를 보여 주는 표시다.
 기출·스터디 발문에 사람이 적어 둔 □ 도 한 칸이 한 글자다.
@@ -116,7 +116,7 @@ python -X utf8 build_artifact.py    # kb·스터디 답지 검사가 실패하�
 브라우저 테스트는 `tests/*-test.mjs`(Puppeteer, `http://localhost:8765/index.html`). 대부분 Chrome 경로가 `C:/Program Files/Google/Chrome/Application/chrome.exe` 로 고정이고, 일부만 `CHROME_PATH` 를 본다. 파이썬 검사는 `tests/*_test.py`(하네스는 `ctx_guard_test.py`·`agents_link_test.py`·`harness_test.py`). 구조도 전용 브라우저는 `python -X utf8 tools/study_harness.py validate`.
 
 ## 고칠 때 자주 깨지는 것
-- **채점 전에 정답을 보여 주지 않는다.** 대화로 문제를 낼 때는 사용자가 답하기 전에 해설·정답·근거를 말하지 않는다(`exam-kb`). 앱에서도 카드는 `reveal` 다음, 사례 빈칸은 채점 다음, 기출 근거 상자(`.kbx`)는 정답 공개 뒤(`kb-ui.js`)다. 시험 직전 모의고사(`exam-mode.js`)는 제출 전까지 `.xres`·`.xex`·`.kbx`·`.xconf` 를 지운다. 함정 훈련은 발문 O/X 를 고르기 전에는 보기가 잠기고, 해설 링크도 채점 뒤에만 붙는다. `blank-mark.js` 는 채점용으로 답 글자를 DOM 에 남기고(투명 `.b-real`, `data-ans`) 화면에는 □ 만 그린다. 그 글자를 지우면 채점이 깨지고, □ 문자열에 답을 넣으면 채점 전에 답이 보인다.
+- **채점 전에 정답을 보여 주지 않는다.** 대화로 문제를 낼 때는 사용자가 답하기 전에 해설·정답·근거를 말하지 않는다(`exam-kb`). 앱에서도 카드는 `reveal` 다음, 사례 빈칸은 채점 다음, 기출 근거 상자(`.kbx`)는 정답 공개 뒤(`kb-ui.js`)다. 시험 직전 모의고사(`exam-mode.js`)는 제출 전까지 `.xres`·`.xex`·`.kbx`·`.xconf` 를 지운다. 함정 훈련은 발문 O/X 를 고르기 전에는 보기가 잠기고, 해설 링크도 채점 뒤에만 붙는다. `blank-mark.js` 는 채점용으로 답 글자를 DOM 에 남기고(투명 `.b-real`, `data-ans`) 화면에는 □ 또는 테두리 상자만 그린다. 그 글자를 지우면 채점이 깨지고, □ 문자열에 답을 넣으면 채점 전에 답이 보인다.
 - 학습 기록(`state/progress`, `backup/progress.json`)은 읽기만. 빈 기록이 서버를 덮지 않게 첫 동기화 전 `save()` 는 `SYNC_WAIT` 로 `upd` 를 올리지 않는다(`build_artifact.py`).
 - 큰 DB(`kb/exam_kb.json`, `kb/annot/*.json`, `regs.json`, `quiz/dump.json`, `site/data/**`, `orgmaster*.html`, `dist/`, `base/*.html`)는 통째로 읽지 않는다.
 - 카드 id·사례 id·조문 줄 위치를 바꾸면 기존 학습 기록과 어긋난다.
