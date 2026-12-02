@@ -153,3 +153,4 @@
 12-01 15:49 [회독UI] 개선 4번 실험실→진단·기록(lab-diag.js) 게시 v126, lab-diag 11·card·rev·rec-io·cf-sync·smoke 통과. 다음: 5번 시험 직전 모드
 12-01 15:59 [회독UI] 개선 5번 시험 직전 모드·실제 기출 모의고사(exam-mode.js) 게시 v127, exam-mode 14·now-queue 21·ux2·ux3·quiz·kb·bt-fill·bt-preset·conf·lab-diag·weak-db·smoke 통과. 다음: 3번 탭 5묶음
 12-01 16:11 [회독UI] 개선 3번 탭 5묶음(nav5.js) 게시 v128 — 5종 전부 완료(v124 확신도·v125 지금 할 것·v126 진단·기록·v127 시험 직전 모드·v128 5묶음). nav5 23·rc-keep·read-focus·ux3·ux4·ux8·ui7·st6·smoke 등 통과, 학습 기록 백업(아티팩트 version 3103)
+12-02 14:30 [함정조문링크] 해설 조문·별표·절을 참조 링크로 연결. 테스트 통과. 다음: 게시 필요(PR).
