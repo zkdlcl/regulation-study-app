@@ -149,12 +149,12 @@ findRun = function(){
     if (d.k === 'exam'){
       const e = d.e;
       return `<div class="fr2"><div class="fr2-h"><span class="badge t">문제</span><span class="fr2-m">${esc(d.t)}</span></div>
-        <div class="fr2-q">${hl(e.q)}</div>
+        <div class="fr2-q">${paintBracketBlanks(hl(e.q))}</div>
         <details><summary>정답·해설 보기</summary><div class="fr2-a"><b>정답</b> ${esc(e.a)}${e.ex ? '<div style="margin-top:6px">' + e.ex + '</div>' : ''}</div></details></div>`;
     }
     const c = d.c;
     return `<div class="fr2"><div class="fr2-h"><span class="badge t">카드</span><span class="fr2-m">${esc(D.topics[c.t] || '')}</span></div>
-      <div class="fr2-q">${hl(c.q)}</div>
+      <div class="fr2-q">${paintCardBlank(hl(c.q), c.a)}</div>
       <details><summary>정답 보기</summary><div class="fr2-a"><b>정답</b> ${esc(c.a)}<span class="mute small"> ${esc(c.src || '')}</span></div></details></div>`;
   }).join('') + '</div>' + (res.length > shown.length ? `<div style="text-align:center;margin:10px 0"><button class="b-line" data-fmore="1">더 보기 (${res.length - shown.length}건 남음)</button></div>` : '');
   F.res = res;

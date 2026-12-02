@@ -1,0 +1,110 @@
+/* 빈칸 칸 수: 가려진 글자는 한 글자당 □ 하나. 공백은 칸 사이 간격으로 남긴다(□□ □□□).
+   답 글자는 그대로 두고(채점·다시 그리기·검색), 보이는 것만 □ 로 바꾼다.
+   회독·참조 패널·개정·대조표·뻥뚫(눌러 확인/직접 쓰기)·사례 빈칸·카드 ( ? )·임금 가리고 풀기. */
+function blankMark(s){
+  return [...String(s == null ? '' : s)].map(ch => /\s/u.test(ch) ? ' ' : '□').join('');
+}
+function blankSlots(s){ return (blankMark(s).match(/□/g) || []).length; }
+/* innerHTML 은 줄바꿈 없는 공백을 &nbsp; 로 돌려준다 */
+function cardQMarkRe(){ return /\(\u00a0\?\u00a0\)|\(&nbsp;\?&nbsp;\)|\(\s*\?\s*\)/g; }
+
+/* 카드 질문의 ( ? ) 한 곳을 정답 글자 수만큼 □ 로. 표식이 하나가 아니면 손대지 않는다. */
+function paintCardBlank(html, ans){
+  const src = String(html == null ? '' : html);
+  const n = (src.match(cardQMarkRe()) || []).length;
+  if (n !== 1 || ans == null || ans === '') return src;
+  const mark = blankMark(ans), slots = (mark.match(/□/g) || []).length;
+  if (!slots) return src;
+  return src.replace(cardQMarkRe(), `<span class="q-blank" aria-label="${slots}칸">${mark}</span>`);
+}
+/* 검색·약점에 그대로 나오는 [[정답]] 은 답을 드러낸다. □ 로만 보여 준다. */
+function paintBracketBlanks(html){
+  return String(html == null ? '' : html).replace(/\[\[([^[\]]*)\]\]/g, (_, w) => {
+    const text = w.replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&#39;/g, "'").replace(/&quot;/g, '"');
+    const mark = blankMark(text), slots = (mark.match(/□/g) || []).length;
+    if (!slots) return _;
+    return `<span class="q-blank" aria-label="${slots}칸">${mark}</span>`;
+  });
+}
+
+function armTextBlank(el){
+  if (el.dataset.blank) return;
+  const t = el.textContent;
+  if (!t || !/\S/.test(t)) return;
+  el.dataset.blank = blankMark(t);
+  if (el.querySelector(':scope > .b-real')) return;
+  const real = document.createElement('span');
+  real.className = 'b-real';
+  while (el.firstChild) real.appendChild(el.firstChild);
+  el.appendChild(real);
+}
+function armSlotInput(inp){
+  if (inp.dataset.slotArm === '1' || (inp.parentElement && inp.parentElement.classList.contains('slot-field'))) return;
+  const ans = inp.dataset.ans || '';
+  let mark = '';
+  if (ans){
+    mark = blankMark(ans);
+    const ph = inp.placeholder || '';
+    if (!ph || /^[□\s]*$/.test(ph)) inp.placeholder = mark;   /* 초성 힌트는 그대로 둔다 */
+  } else if (/^[□\s]+$/.test(inp.placeholder || '') && (inp.placeholder || '').includes('□')){
+    mark = inp.placeholder;
+  } else return;
+  if (!mark.includes('□')) return;
+  inp.dataset.slotArm = '1';
+  const slots = (mark.match(/□/g) || []).length;
+  if (ans && /^[□\s]*$/.test(inp.placeholder || '')){
+    inp.style.width = Math.max(3.6, [...ans].length * 1.22 + 1.5) + 'em';
+  }
+  if (inp.classList.contains('bl-in')){
+    inp.size = Math.max(inp.size || 0, [...mark].length + 1);
+    const m = (inp.getAttribute('aria-label') || '').match(/^빈칸 (\d+)$/);
+    inp.setAttribute('aria-label', (m ? '빈칸 ' + m[1] + ', ' : '빈칸 ') + slots + '칸');
+  } else {
+    const cur = inp.getAttribute('aria-label') || '';
+    if (!cur || cur === '빈칸') inp.setAttribute('aria-label', '빈칸 ' + slots + '칸');
+  }
+  const wrap = document.createElement('span');
+  wrap.className = 'slot-field';
+  inp.parentNode.insertBefore(wrap, inp);
+  wrap.appendChild(inp);
+  const g = document.createElement('span');
+  g.className = 'slot-n';
+  g.setAttribute('aria-hidden', 'true');
+  g.textContent = mark;
+  inp.after(g);
+}
+function armWage(btn){
+  if (btn.dataset.blank) return;
+  const t = (btn.querySelector('.wg-a') || btn).textContent;
+  const mark = blankMark(t);
+  if (!mark.includes('□')) return;
+  btn.dataset.blank = mark;
+  btn.style.setProperty('--slot-ch', String((mark.match(/□/g) || []).length));
+}
+const BLANK_SEL = '.b, .bk, .bt-tap, .rv-add, .wg-ans, .bt-in, .bl-in';
+function armBlank(el){
+  if (el.matches('.bt-in, .bl-in')) armSlotInput(el);
+  else if (el.matches('.wg-ans')) armWage(el);
+  else if (el.matches('.b, .bk, .bt-tap, .rv-add')) armTextBlank(el);
+}
+function stampBlanks(node){
+  if (!node || node.nodeType !== 1) return;
+  const list = [];
+  if (node.matches && node.matches(BLANK_SEL)) list.push(node);
+  if (node.querySelectorAll) node.querySelectorAll(BLANK_SEL).forEach(el => list.push(el));
+  list.forEach(armBlank);
+}
+new MutationObserver(recs => {
+  for (const rec of recs) for (const n of rec.addedNodes) stampBlanks(n);
+}).observe(document.body, {childList: true, subtree: true});
+stampBlanks(document.body);
+
+const _drawCardSlots = drawCard;
+drawCard = function(){
+  const r = _drawCardSlots.apply(this, arguments);
+  try {
+    const c = Q.queue && Q.queue[Q.i], q = document.querySelector('#p-quiz .card .q');
+    if (c && q && c.a) q.innerHTML = paintCardBlank(q.innerHTML, c.a);
+  } catch (e) { console.warn(e); }
+  return r;
+};

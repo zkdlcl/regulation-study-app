@@ -32,7 +32,7 @@
 #p-table .wg-vs{margin:6px 0;padding-left:20px;line-height:1.7}
 #p-table .wg-ans{font:inherit;min-width:120px;min-height:40px;border:1px dashed var(--line2);border-radius:8px;background:var(--soft);cursor:pointer;color:inherit;padding:4px 10px}
 #p-table .wg-ans[aria-expanded=false] .wg-a{visibility:hidden}
-#p-table .wg-ans[aria-expanded=false]::after{content:'?';position:absolute;left:0;right:0;text-align:center}
+#p-table .wg-ans[aria-expanded=false]::after{content:'?';position:absolute;left:0;right:0;text-align:center}/* □ 칸 수는 blank-mark.css 가 덮어쓴다 */
 #p-table .wg-ans{position:relative}
 #p-table .wg-ans[aria-expanded=true]{border-style:solid;font-weight:700}
 #p-table .wg-oxs{padding-left:0;list-style:none}

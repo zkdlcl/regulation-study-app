@@ -1,0 +1,97 @@
+import puppeteer from "puppeteer-core";
+
+/* 빈칸은 답 글자 수만큼 □. 공백은 간격. 답 글자 자체는 빈칸에 보이지 않는다. */
+const URL = process.env.TEST_URL || "http://localhost:8765/index.html";
+const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH || "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: "new", args: ["--no-sandbox", "--disable-dev-shm-usage"] });
+const res = [], errors = [];
+const ok = (n, c, x = "") => res.push(`${c ? "PASS" : "FAIL"}  ${n} ${x}`);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const page = await browser.newPage();
+page.on("pageerror", (e) => errors.push(e.message));
+await page.setViewport({ width: 900, height: 900 });
+await page.goto(URL, { waitUntil: "load" });
+await page.evaluate(() => localStorage.clear());
+await page.reload({ waitUntil: "load" });
+await sleep(600);
+
+const unit = await page.evaluate(() => ({
+  a: blankMark("회장"),
+  b: blankMark("각 기관장"),
+  c: blankMark("80퍼센트"),
+  d: blankMark("1일부터 말일까지"),
+  e: blankMark("강등-정직"),
+  f: blankMark("15일 이전"),
+  n: blankSlots("각 기관장"),
+}));
+ok("□ 는 한 글자, 공백은 간격, 기호는 가림", unit.a === "□□" && unit.b === "□ □□□" && unit.c === "□□□□□" && unit.d === "□□□□ □□□□" && unit.e === "□□□□□" && unit.f === "□□□ □□" && unit.n === 4, JSON.stringify(unit));
+
+await page.evaluate(() => { showTab("read"); R.law = "조직법"; R.topic = "0"; R.mode = "1"; document.body.dataset.rd = "1"; drawRead(true); });
+await sleep(400);
+const read = await page.evaluate(() => {
+  const b = document.querySelector('#r-body .b.b1:not(.rev)');
+  if (!b) return null;
+  const ans = b.textContent, mark = b.dataset.blank, after = getComputedStyle(b, "::after").content;
+  const shown = after.replace(/^"|"$/g, "").replace(/\\"/g, '"');
+  return { ans, mark, shown, hangul: /[가-힣]/.test(shown), same: mark === blankMark(ans), slots: blankSlots(ans), real: !!b.querySelector(".b-real") };
+});
+ok("회독 ①: 빈칸 □ 가 답 글자 수와 같고 답은 □ 안에 없음", !!read && read.same && read.shown === read.mark && !read.hangul && read.real && read.slots === [...read.mark].filter((ch) => ch === "□").length, JSON.stringify(read));
+await page.evaluate(() => { const b = document.querySelector("#r-body .b.b1"); b.click(); });
+await sleep(100);
+const opened = await page.evaluate(() => {
+  const b = document.querySelector("#r-body .b.b1.rev");
+  if (!b) return null;
+  const after = getComputedStyle(b, "::after").content;
+  const color = getComputedStyle(b.querySelector(".b-real")).color;
+  return { after, hidden: color === "rgba(0, 0, 0, 0)" || color === "transparent", text: b.textContent.slice(0, 12) };
+});
+ok("빈칸을 누르면 원문(□ 꺼짐)", !!opened && (opened.after === "none" || opened.after === "normal") && !opened.hidden && /[가-힣]/.test(opened.text), JSON.stringify(opened));
+await page.screenshot({ path: "/opt/cursor/artifacts/blank-read.png" }).catch(() => {});
+
+await page.evaluate(() => { showTab("bt"); BT.law = "조직법"; BT.topic = "0"; BT.lv = 2; BT.max = 5; BT.md = "type"; BT.cnt = 1; BT.ord = "num"; BT.ch = 0; BT.shuf = 0; const q = btPick(); BT.queue = q; BT.i = 0; BT.res = []; BT.sess = true; BT.done = false; drawBt(); });
+await sleep(300);
+const typed = await page.evaluate(() => {
+  const ins = [...document.querySelectorAll("#bt-art .bt-in")];
+  return ins.slice(0, 8).map((i) => {
+    const ans = i.dataset.ans, ph = i.placeholder, side = (i.parentElement.querySelector(".slot-n") || {}).textContent || "";
+    return { ans, ph, side, ok: ph === blankMark(ans) && side === ph && !/[가-힣0-9A-Za-z]/.test(ph) && i.getAttribute("aria-label").includes(blankSlots(ans) + "칸") };
+  });
+});
+ok("뻥뚫 직접 쓰기: 자리표시와 옆 □ 가 정답 칸 수", typed.length > 0 && typed.every((x) => x.ok), JSON.stringify(typed.slice(0, 3)));
+const spaced = await page.evaluate(() => {
+  const root = document.createElement("div");
+  const inp = document.createElement("input");
+  inp.className = "bt-in"; inp.dataset.ans = "각 기관장";
+  root.appendChild(inp); document.body.appendChild(root);
+  stampBlanks(root);
+  const side = inp.parentElement.querySelector(".slot-n").textContent;
+  root.remove();
+  return { ph: inp.placeholder, side };
+});
+ok("띄어쓰기 있는 답은 □□ 사이에 간격", spaced.ph === "□ □□□" && spaced.side === "□ □□□", JSON.stringify(spaced));
+await page.screenshot({ path: "/opt/cursor/artifacts/blank-bt.png" }).catch(() => {});
+
+await page.evaluate(() => { showTab("quiz"); const c = D.cards.find((x) => /\(\s*\?\s*\)|\(\u00a0\?\u00a0\)/.test(x.q) && x.a); Q.queue = [c]; Q.i = 0; Q.hist = []; Q.sess = { t: Date.now(), tag: "t", n: 0, ok: 0, retryOk: 0, retry: 0, ms: 0, study: 0 }; Q.study = false; drawCard(); });
+await sleep(200);
+const card = await page.evaluate(() => {
+  const el = document.querySelector("#p-quiz .q-blank");
+  const c = Q.queue[0];
+  return { t: el && el.textContent, label: el && el.getAttribute("aria-label"), a: c.a, mark: blankMark(c.a), leak: el && el.textContent.includes(c.a.replace(/\s/g, "")[0] === undefined) };
+});
+ok("복습 카드 ( ? ) 가 정답 칸 수의 □", !!card.t && card.t === card.mark && card.label === ((card.mark.match(/□/g) || []).length + "칸") && !/[가-힣0-9]/.test(card.t), JSON.stringify(card));
+await page.screenshot({ path: "/opt/cursor/artifacts/blank-card.png" }).catch(() => {});
+
+await page.evaluate(() => { showTab("table"); document.getElementById("p-table").classList.add("hideall"); });
+await sleep(200);
+const bk = await page.evaluate(() => {
+  const all = [...document.querySelectorAll("#p-table .bk")];
+  const sp = all.find((b) => /\s/.test(b.textContent) && b.textContent.trim().length > 3);
+  const one = all[0];
+  const vis = (b) => { const c = getComputedStyle(b, "::after").content.replace(/^"|"$/g, ""); return { ans: b.textContent, mark: b.dataset.blank, shown: c, same: b.dataset.blank === blankMark(b.textContent) }; };
+  return { one: one && vis(one), sp: sp && vis(sp) };
+});
+ok("대조표 가리기: □ 와 공백 간격, 본문 글자는 유지", !!bk.one && bk.one.same && bk.one.shown === bk.one.mark && !!bk.sp && bk.sp.same && bk.sp.mark.includes(" ") && bk.sp.shown === bk.sp.mark && !/[가-힣]/.test(bk.sp.shown), JSON.stringify(bk));
+
+ok("브라우저 오류 없음", errors.length === 0, errors.slice(0, 3).join(" | "));
+await browser.close();
+console.log(res.join("\n"));
+process.exit(res.some((r) => r.startsWith("FAIL")) || errors.length ? 1 : 0);

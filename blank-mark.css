@@ -1,0 +1,72 @@
+/* 가려진 빈칸: 답 글자(투명)와 □ 를 한 칸에 겹친다. 칸 너비는 더 넓은 쪽에 맞춘다.
+   모드 0·정답 공개(.rev)에서는 □ 를 꺼서 원문이 그대로 보인다. */
+body[data-rd="1"] .b.b1:not(.rev)[data-blank],
+body[data-rd="2"] .b:not(.rev)[data-blank],
+body[data-rd="3"] .b:not(.rev)[data-blank],
+body #pk[data-pkrd="1"] .b.b1:not(.rev)[data-blank],
+body #pk[data-pkrd="2"] .b:not(.rev)[data-blank],
+body #pk[data-pkrd="3"] .b:not(.rev)[data-blank],
+.hideall .bk:not(.rev)[data-blank],
+.bt-tap:not(.rev)[data-blank],
+.rv-hide .rv-add:not(.rev)[data-blank]{
+  display:inline-grid;
+  vertical-align:baseline;
+  justify-items:center;
+  align-items:center;
+  max-width:100%;
+}
+body[data-rd="1"] .b.b1:not(.rev)[data-blank] > .b-real,
+body[data-rd="2"] .b:not(.rev)[data-blank] > .b-real,
+body[data-rd="3"] .b:not(.rev)[data-blank] > .b-real,
+body #pk[data-pkrd="1"] .b.b1:not(.rev)[data-blank] > .b-real,
+body #pk[data-pkrd="2"] .b:not(.rev)[data-blank] > .b-real,
+body #pk[data-pkrd="3"] .b:not(.rev)[data-blank] > .b-real,
+.hideall .bk:not(.rev)[data-blank] > .b-real,
+.bt-tap:not(.rev)[data-blank] > .b-real,
+.rv-hide .rv-add:not(.rev)[data-blank] > .b-real{
+  grid-area:1/1;
+  color:transparent;
+}
+body[data-rd="1"] .b.b1:not(.rev)[data-blank]::after,
+body[data-rd="2"] .b:not(.rev)[data-blank]::after,
+body[data-rd="3"] .b:not(.rev)[data-blank]::after,
+body #pk[data-pkrd="1"] .b.b1:not(.rev)[data-blank]::after,
+body #pk[data-pkrd="2"] .b:not(.rev)[data-blank]::after,
+body #pk[data-pkrd="3"] .b:not(.rev)[data-blank]::after,
+.hideall .bk:not(.rev)[data-blank]::after,
+.bt-tap:not(.rev)[data-blank]::after,
+.rv-hide .rv-add:not(.rev)[data-blank]::after{
+  content:attr(data-blank);
+  grid-area:1/1;
+  color:var(--ink);
+  font-weight:700;
+  letter-spacing:.06em;
+  line-height:1.45;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+  pointer-events:none;
+  max-width:100%;
+}
+
+/* 직접 쓰는 칸: 비어 있을 때는 자리표시 □, 포커스·입력 중에는 옆의 □ 가 칸 수를 유지한다 */
+.slot-field{display:inline-block;max-width:100%;vertical-align:baseline}
+.slot-n{display:none;margin-left:.28em;font-weight:800;letter-spacing:.06em;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere}
+.slot-field:focus-within .slot-n,
+.slot-field:has(.bt-in:not(:placeholder-shown)) .slot-n,
+.slot-field:has(.bl-in:not(:placeholder-shown)) .slot-n{display:inline}
+.slot-field:focus-within :is(.bt-in,.bl-in)::placeholder{opacity:0}
+.slot-field:has(:is(.bt-in,.bl-in):disabled) .slot-n{display:none}
+.bt-in::placeholder,.bl-in::placeholder{opacity:1;font-weight:700;letter-spacing:.06em}
+
+/* 카드·검색의 ( ? ) / [[…]] */
+.q-blank{display:inline;font-weight:800;letter-spacing:.06em;color:var(--ink);background:var(--blank);border-bottom:2px solid var(--blank-line);border-radius:4px;padding:0 3px;white-space:pre-wrap;overflow-wrap:anywhere}
+
+/* 임금 '가리고 풀기': 물음표 대신 글자 수만큼 □. 답 글자의 visibility 는 그대로 둔다 */
+#p-table .wg-ans[aria-expanded=false]{min-width:max(120px, calc(var(--slot-ch, 4) * .72em))}
+#p-table .wg-ans[aria-expanded=false]::after{
+  content:attr(data-blank);
+  position:absolute;left:4px;right:4px;top:0;bottom:0;
+  display:flex;align-items:center;justify-content:center;
+  font-weight:700;letter-spacing:.04em;color:var(--ink);
+  white-space:pre-wrap;overflow-wrap:anywhere;pointer-events:none;
+}

@@ -9,7 +9,8 @@
   }
   const BL = {id: null, vals: []};
   const parts = q => { const out = [], re = /\[\[(.+?)\]\]/g; let last = 0, m; while ((m = re.exec(q))){ out.push({t: q.slice(last, m.index)}); out.push({a: m[1]}); last = re.lastIndex; } out.push({t: q.slice(last)}); return out; };
-  const pat = a => a.replace(/[가-힣0-9A-Za-z]/g, '□');
+  /* 한 글자당 □. 공백은 간격으로 남기고, 쉼표·붙임표처럼 답이 되는 기호는 □ 로 가린다 (blank-mark.js 와 같음) */
+  const pat = a => (typeof blankMark === 'function' ? blankMark(a) : [...String(a)].map(ch => /\s/u.test(ch) ? ' ' : '□').join(''));
   const nz = s => String(s == null ? '' : s).replace(/\s+/g, '');
   const cur = () => (X.sess && !X.done && X.queue[X.i]) || null;
 

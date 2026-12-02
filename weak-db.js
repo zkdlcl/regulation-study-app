@@ -198,7 +198,7 @@
     return `<article class="wk-card ${it.ok === false ? 'bad' : 'good'}${it.real ? ' real' : ''}">
       <div class="wk-top"><span class="badge${it.real ? ' wk-real' : ''}">${it.real ? '🏛 ' : ''}${esc(it.badge)}</span>${it.k ? `<button class="wk-art wk-link" ${pk(it, it.trap && it.trap[0] ? [it.trap[0]] : [])} title="원문 보기">${esc(it.artL)}<span class="wk-go" aria-hidden="true">↗</span></button>` : ''}
         ${it.ptName ? `<span class="wk-pt">${esc(it.ptName)}</span>` : ''}</div>
-      <p class="wk-q">${esc(it.q)}</p>${opts(it, show)}
+      <p class="wk-q">${paintBracketBlanks(esc(it.q))}</p>${opts(it, show)}
       <div class="wk-ans">${ans}<i aria-hidden="true">→</i>${off}</div>
       ${show && it.trap ? `<div class="wk-tr">${trapChip(it.trap, it)}</div>` : ''}
       ${show && it.why ? `<p class="wk-why">${esc(it.why)}</p>` : ''}</article>`;
