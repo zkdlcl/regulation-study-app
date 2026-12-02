@@ -1,0 +1,9 @@
+---
+description: 승진고시 마스터 공용 규칙. 작업 전 AGENTS.md를 읽고 따른다.
+alwaysApply: true
+---
+
+# 공용 규칙
+규칙 원본은 저장소 루트 `AGENTS.md` 다. 작업 전에 그 파일을 읽고 따른다. 앱 구조·푸시 전 명령·게시 구분은 거기에만 있다. 응답·커밋 메시지는 한국어.
+이 저장소는 혼자 운영한다. 기능 브랜치와 PR을 만들지 않는다. main 에 커밋하고 `git pull --rebase origin main` 뒤 `git push origin HEAD:main` 한다.
+시작할 때 `python -X utf8 tools/ai_harness.py start`, 하네스·규칙을 고친 뒤 `python -X utf8 tools/ai_harness.py verify`, 종료 전 `python -X utf8 tools/ai_harness.py status`.

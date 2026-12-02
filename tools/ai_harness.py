@@ -21,7 +21,7 @@ def command(args):
 
 def check():
     command([sys.executable, '-X', 'utf8', 'tools/agents_link.py', '--check'])
-    for name in ('AGENTS.md', 'CLAUDE.md', 'GEMINI.md', '.agent/rules/공용규칙.md'):
+    for name in ('AGENTS.md', 'CLAUDE.md', 'GEMINI.md', '.agent/rules/공용규칙.md', '.cursor/rules/공용규칙.mdc'):
         text = (ROOT / name).read_text(encoding='utf-8-sig')
         if name != 'AGENTS.md' and 'AGENTS.md' not in text:
             raise ValueError(f'{name}: 공용 규칙 참조 없음')

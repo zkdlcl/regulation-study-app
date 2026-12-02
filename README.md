@@ -26,7 +26,7 @@
 - **조각 합성 빌드**: 기준 페이지 위에 기능 조각(JS/CSS)이 순서대로 덮어쓰는 구조이고, `build_artifact.py`가 하나의 게시용 HTML과 테스트용 사이트로 합칩니다.
 - **데이터 보호**: 시작 시 빈 기록이 서버 기록을 덮는 사고를 겪고 나서 동기화 대기(`SYNC_WAIT`)를 넣었습니다. 게시 전에는 게시본과 로컬 빌드를 비교해 다른 세션의 변경을 덮지 않게 합니다.
 - **복원 가능성**: `dist/orgmaster.html`(게시본)과 `backup/progress.json`(학습 기록)만 있으면 아티팩트가 사라져도 복원할 수 있습니다.
-- **AI 협업 하네스**: Claude Code·Codex·Antigravity 가 같은 폴더를 동시에 쓰기 위한 규칙(원본 AGENTS.md), 큰 DB 통독 차단·조회 도구(`tools/kbq.py`, `tools/ctx_guard.py`), 단계별 스킬(`.claude/skills`)을 두었습니다.
+- **AI 협업 하네스**: Claude Code·Codex·Antigravity·Cursor 가 같은 폴더를 동시에 쓰기 위한 규칙(원본 AGENTS.md), 큰 DB 통독 차단·조회 도구(`tools/kbq.py`, `tools/ctx_guard.py`), 단계별 스킬(`.claude/skills`)을 두었습니다.
 
 ## 기술 스택
 Vanilla JS · CSS(프레임워크 없는 단일 HTML) / Python 3(빌드·변환·검사) / Node + Chrome 자동화 테스트 / claude.ai Artifact(배포·DB) / Git
@@ -55,13 +55,14 @@ claude.ai 아티팩트의 소스·데이터·테스트 백업입니다.
 학습 기록은 아티팩트 DB(`state/progress`)와 브라우저에 있고, 이 저장소에는 **페이지와 데이터**만 있습니다.
 
 ## 여러 AI 도구·병렬 세션으로 같이 쓸 때 (필독)
-규칙 원본은 **`AGENTS.md` 하나**다. `CLAUDE.md`(Claude Code)·`GEMINI.md`(Gemini·Antigravity)는 `@AGENTS.md` 로 가져오고 도구 전용만 덧붙인다. Antigravity 는 `.agent/rules/공용규칙.md` 가 AGENTS.md 를 가리킨다.
+규칙 원본은 **`AGENTS.md` 하나**다. `CLAUDE.md`(Claude Code)·`GEMINI.md`(Gemini·Antigravity)는 `@AGENTS.md` 로 가져오고 도구 전용만 덧붙인다. Antigravity 는 `.agent/rules/공용규칙.md`, Cursor 는 `.cursor/rules/공용규칙.mdc` 가 AGENTS.md 를 가리킨다.
 
 | 도구 | 규칙 | 스킬 | 훅 |
 |---|---|---|---|
 | Claude Code | `CLAUDE.md` → `@AGENTS.md` | `.claude/skills` (원본) | `.claude/settings.json` |
 | Codex | `AGENTS.md` | `.agents/skills` → 링크 | `.codex/hooks.json` (처음 한 번 `/hooks` 신뢰) |
 | Antigravity·Gemini | `GEMINI.md`·`.agents/rules/` → `.agent/rules/` | `.agents/skills`·구버전 `.agent/skills` → 링크 | 공통 CLI로 인계·검증 실행 |
+| Cursor | `AGENTS.md` + `.cursor/rules/공용규칙.mdc` | `.claude/skills` 를 직접 읽음 | 없음. `tools/ai_harness.py` |
 
 스킬 링크는 git 에 넣지 않고 클론마다 `python -X utf8 tools/agents_link.py` 로 만든다(Windows 는 관리자 권한 없는 정션).
 

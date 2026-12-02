@@ -5,6 +5,7 @@
 
 원본
   규칙  AGENTS.md            (Codex·Antigravity·Cursor 등이 읽는 공용 표준. CLAUDE.md·GEMINI.md 는 @AGENTS.md 로 가져옴)
+  Cursor 진입점 .cursor/rules/공용규칙.mdc 는 git 에 있는 짧은 포인터다(링크 아님). 본문 규칙은 AGENTS.md.
   스킬  .claude/skills/       (Claude Code)
 링크 (git 에 넣지 않음 — Windows git 은 심볼릭 링크를 글자 파일로 받기 쉬워서, 클론마다 이 스크립트로 만든다)
   .agents/skills  → .claude/skills   Codex 프로젝트 스킬

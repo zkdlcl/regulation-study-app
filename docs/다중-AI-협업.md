@@ -10,6 +10,7 @@
 | `.agents/skills` → `.claude/skills` | Codex·Antigravity 신버전 스킬 |
 | `.agent/skills` → `.claude/skills` | Antigravity 구버전 스킬 |
 | `.agent/rules/공용규칙.md` | `always_on` 규칙, AGENTS.md와 공용 CLI를 가리키는 짧은 진입점 |
+| `.cursor/rules/공용규칙.mdc` | Cursor alwaysApply. AGENTS.md 를 가리키고, 브랜치·PR 을 만들지 말라고만 적는다 |
 | `.agents/rules` → `.agent/rules` | Antigravity 신버전 규칙 경로 |
 | `.claude/settings.json`·`.codex/hooks.json` | 같은 `tools/ctx_guard.py`를 호출하는 도구별 설정 |
 
@@ -41,6 +42,7 @@ python -X utf8 tools/kbq.py checkpoint --줄 멀티도구협업 "검증한 작�
 - Codex의 셸 호출은 `Bash` 또는 로컬 `exec_command` 형식에 대응하고, `apply_patch`로 공용 진행 파일을 삭제·재생성하는 호출을 차단한다. 부분 `Update File`은 허용한다. 셸 명령 검사는 제한된 정적 검사이므로 모든 명령·간접 도구 호출을 차단하는 보안 경계는 아니다.
 - Antigravity는 `trigger: always_on` 규칙과 스킬 링크를 제공한다. 실제 앱을 이 환경에서 실행한 검증은 하지 않았다. 훅과 무관하게 공용 CLI를 실행해 같은 인계를 얻는다. [Google 공식 규칙 문서](https://antigravity.google/docs/rules/), [스킬 문서](https://antigravity.google/docs/skills)
 - Gemini CLI의 스킬 자동 발견까지 검증한 것은 아니다. `GEMINI.md`에서 AGENTS.md를 읽고 필요한 `.claude/skills/<이름>/SKILL.md`를 직접 읽으면 같은 절차를 수행할 수 있다.
+- Cursor(IDE·클라우드 에이전트)는 `AGENTS.md`와 `.cursor/rules/공용규칙.mdc`를 읽는다. 훅은 없다. 시작·종료는 공용 CLI를 실행한다. 기능 브랜치와 PR을 만들지 않는다.
 - 컨텍스트 경고는 현재 가드가 지원하는 Claude `message.usage` 기록에서만 계산한다. 다른 도구의 usage 형식이나 창 크기를 확인할 수 없으면 경고를 조용히 생략한다. 파일 바이트 수로 사용률을 추측하지 않는다. 컨텍스트 알림과 파일 보호 규칙은 별개다.
 - 보호 가드의 JSON 응답·공용 명령·링크 동작은 자동 테스트하고, 각 앱이 훅을 실제로 신뢰해 호출하는지는 새 세션에서 확인한다. 테스트 통과를 앱 실행 검증으로 표시하지 않는다.
 
