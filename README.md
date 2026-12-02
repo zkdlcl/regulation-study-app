@@ -1,5 +1,7 @@
 # Regulation Study App
 
+사이트(주로 쓰는 곳): https://regulation-study-app.zkdlcl.workers.dev — Cloudflare Workers + D1 동기화, main 푸시 때 자동 배포 (`docs/클라우드플레어-배포.md`)
+
 > 공공기관 승진 시험(규정 8종 + 기출 432문항)을 **원문 근거 기반**으로 반복 학습하게 만든 태블릿 우선 학습 앱입니다.
 > 단일 HTML 아티팩트로 배포하고, 이 저장소는 그 앱의 **소스·데이터·검증 하네스·복원 절차**를 담습니다.
 
