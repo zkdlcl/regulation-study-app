@@ -34,6 +34,7 @@ function armTextBlank(el){
   if (!t || !/\S/.test(t)) return;
   const mark = blankMark(t);
   el.dataset.blank = mark;
+  el.classList.add('slot-field');
   if (!real0){
     const real = document.createElement('span');
     real.className = 'b-real';
