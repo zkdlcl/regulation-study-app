@@ -1235,10 +1235,18 @@ body #pk[data-pkrd="3"] .b[data-blank]::after,
 
 /* 직접 쓰는 칸: 글자 수만큼 테두리 상자. 자리표시 글리프는 모바일 다크에서 안 보이므로 쓰지 않는다.
    비어 있을 때·포커스 중에도 상자가 보이고, 글을 치면 답이 그 위를 덮는다. */
-/* 번호 줄(text-indent 음수) 안의 빈칸이 들여쓰기를 물려받으면 칸이 줄어 옆 글자와 겹친다 */
+/* 입력칸 틀. 번호 줄의 음수 들여쓰기를 물려받으면 칸이 줄어 옆 글자와 겹친다 */
 .slot-field{position:relative;display:inline-flex;vertical-align:middle;max-width:100%;margin:1px 2px;text-indent:0}
 .slot-field > .b-real,
 .slot-field > .slot-guide{flex:none}
+/* 아직 안 가린 낱말은 주변 글과 같은 줄높이·같은 자리. 칸 틀은 가렸을 때만 위의 규칙을 덮어 쓴다 */
+:is(.b,.bk,.bt-tap,.rv-add).slot-field{
+  display:inline;
+  margin:0;
+  padding:0;
+  vertical-align:baseline;
+  max-width:none;
+}
 .slot-guide{display:inline-flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:3px;width:fit-content;max-width:100%;box-sizing:border-box}
 .slot-field>.slot-guide{padding:5px 7px;border:1px solid var(--line2);border-radius:10px;background:var(--card);min-height:40px}
 .slot-box{width:1.05em;height:1.05em;box-sizing:border-box;border:2px solid var(--ink);border-radius:2px;flex:none;background:transparent}
