@@ -122,6 +122,46 @@ new MutationObserver(recs => {
 }).observe(document.body, {childList: true, subtree: true});
 stampBlanks(document.body);
 
+/* 가리기 단계를 바꾸면 빈칸이 칸 상자로 바뀌며 문서가 길어진다.
+   그리기 직후의 scrollY 복원은 그 전이라, 같은 픽셀이 다른 조문을 가리킨다.
+   상자까지 붙인 뒤에, 화면 맨 위 조문의 자리를 다시 맞춘다. */
+function viewAnchor(){
+  const head = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+  for (const a of document.querySelectorAll('#r-body .art[id], #r-body .chap[id]')){
+    const r = a.getBoundingClientRect();
+    if (r.bottom > head + 1) return {id: a.id, top: r.top};
+  }
+  return null;
+}
+function pinAnchor(anchor){
+  if (!anchor || !anchor.id) return;
+  const el = document.getElementById(anchor.id);
+  if (!el) return;
+  const d = el.getBoundingClientRect().top - anchor.top;
+  if (Math.abs(d) > 1) window.scrollBy(0, d);
+}
+/* data-rd 가 먼저 바뀌면 칸 상자가 펼쳐져 앵커가 다른 조문이 된다. 모드를 바꾸기 전에 잡아 둔다. */
+const _setModeSlots = setMode;
+setMode = function(){
+  const anchor = viewAnchor();
+  const ret = _setModeSlots.apply(this, arguments);
+  const body = document.getElementById('r-body');
+  if (body) stampBlanks(body);
+  pinAnchor(anchor);
+  if (anchor) requestAnimationFrame(() => pinAnchor(anchor));
+  return ret;
+};
+const _drawReadSlots = drawRead;
+drawRead = function(keepScroll){
+  const anchor = keepScroll ? viewAnchor() : null;
+  const ret = _drawReadSlots.apply(this, arguments);
+  const body = document.getElementById('r-body');
+  if (body) stampBlanks(body);
+  pinAnchor(anchor);
+  if (anchor) requestAnimationFrame(() => pinAnchor(anchor));
+  return ret;
+};
+
 const _drawCardSlots = drawCard;
 drawCard = function(){
   const r = _drawCardSlots.apply(this, arguments);
