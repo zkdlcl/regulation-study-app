@@ -28,15 +28,19 @@ function paintBracketBlanks(html){
 }
 
 function armTextBlank(el){
-  if (el.dataset.blank) return;
-  const t = el.textContent;
+  if (el.dataset.blank && el.querySelector(':scope > .slot-guide')) return;
+  const real0 = el.querySelector(':scope > .b-real');
+  const t = real0 ? real0.textContent : el.textContent;
   if (!t || !/\S/.test(t)) return;
-  el.dataset.blank = blankMark(t);
-  if (el.querySelector(':scope > .b-real')) return;
-  const real = document.createElement('span');
-  real.className = 'b-real';
-  while (el.firstChild) real.appendChild(el.firstChild);
-  el.appendChild(real);
+  const mark = blankMark(t);
+  el.dataset.blank = mark;
+  if (!real0){
+    const real = document.createElement('span');
+    real.className = 'b-real';
+    while (el.firstChild) real.appendChild(el.firstChild);
+    el.appendChild(real);
+  }
+  if (!el.querySelector(':scope > .slot-guide')) el.appendChild(slotGuide(mark));
 }
 /* 모바일 크롬 다크 모드에서는 입력칸 자리표시(□)가 안 그려진다.
    칸 수는 테두리 상자로 항상 보여 주고, 자리표시 문자열은 채점·테스트용으로만 둔다. */

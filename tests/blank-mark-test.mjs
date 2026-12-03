@@ -30,21 +30,24 @@ await sleep(400);
 const read = await page.evaluate(() => {
   const b = document.querySelector('#r-body .b.b1:not(.rev)');
   if (!b) return null;
-  const ans = b.textContent, mark = b.dataset.blank, after = getComputedStyle(b, "::after").content;
-  const shown = after.replace(/^"|"$/g, "").replace(/\\"/g, '"');
-  return { ans, mark, shown, hangul: /[가-힣]/.test(shown), same: mark === blankMark(ans), slots: blankSlots(ans), real: !!b.querySelector(".b-real") };
+  const ans = b.textContent, mark = b.dataset.blank;
+  const boxes = b.querySelectorAll(".slot-box").length;
+  const gaps = b.querySelectorAll(".slot-sp").length;
+  const after = getComputedStyle(b, "::after").content;
+  const guide = (b.querySelector(".slot-guide") || {}).textContent || "";
+  return { ans, mark, boxes, gaps, after, guide, same: mark === blankMark(ans), slots: blankSlots(ans), real: !!b.querySelector(".b-real") };
 });
-ok("회독 ①: 빈칸 □ 가 답 글자 수와 같고 답은 □ 안에 없음", !!read && read.same && read.shown === read.mark && !read.hangul && read.real && read.slots === [...read.mark].filter((ch) => ch === "□").length, JSON.stringify(read));
+ok("회독 ①: 상자만 N개, □ 글자는 없음", !!read && read.same && read.boxes === read.slots && read.gaps === (read.mark.match(/ /g) || []).length && (read.after === "none" || read.after === "normal") && !/[□가-힣]/.test(read.guide) && read.real, JSON.stringify(read));
 await page.evaluate(() => { const b = document.querySelector("#r-body .b.b1"); b.click(); });
 await sleep(100);
 const opened = await page.evaluate(() => {
   const b = document.querySelector("#r-body .b.b1.rev");
   if (!b) return null;
-  const after = getComputedStyle(b, "::after").content;
+  const guide = getComputedStyle(b.querySelector(".slot-guide")).display;
   const color = getComputedStyle(b.querySelector(".b-real")).color;
-  return { after, hidden: color === "rgba(0, 0, 0, 0)" || color === "transparent", text: b.textContent.slice(0, 12) };
+  return { guide, hidden: color === "rgba(0, 0, 0, 0)" || color === "transparent", text: b.textContent.slice(0, 12) };
 });
-ok("빈칸을 누르면 원문(□ 꺼짐)", !!opened && (opened.after === "none" || opened.after === "normal") && !opened.hidden && /[가-힣]/.test(opened.text), JSON.stringify(opened));
+ok("빈칸을 누르면 상자 대신 원문", !!opened && opened.guide === "none" && !opened.hidden && /[가-힣]/.test(opened.text), JSON.stringify(opened));
 await page.screenshot({ path: "/opt/cursor/artifacts/blank-read.png" }).catch(() => {});
 
 await page.evaluate(() => { showTab("bt"); BT.law = "조직법"; BT.topic = "0"; BT.lv = 2; BT.max = 5; BT.md = "type"; BT.cnt = 1; BT.ord = "num"; BT.ch = 0; BT.shuf = 0; const q = btPick(); BT.queue = q; BT.i = 0; BT.res = []; BT.sess = true; BT.done = false; drawBt(); });
@@ -93,10 +96,10 @@ const bk = await page.evaluate(() => {
   const all = [...document.querySelectorAll("#p-table .bk")];
   const sp = all.find((b) => /\s/.test(b.textContent) && b.textContent.trim().length > 3);
   const one = all[0];
-  const vis = (b) => { const c = getComputedStyle(b, "::after").content.replace(/^"|"$/g, ""); return { ans: b.textContent, mark: b.dataset.blank, shown: c, same: b.dataset.blank === blankMark(b.textContent) }; };
+  const vis = (b) => ({ ans: b.textContent, mark: b.dataset.blank, boxes: b.querySelectorAll(".slot-box").length, gaps: b.querySelectorAll(".slot-sp").length, same: b.dataset.blank === blankMark(b.textContent) });
   return { one: one && vis(one), sp: sp && vis(sp) };
 });
-ok("대조표 가리기: □ 와 공백 간격, 본문 글자는 유지", !!bk.one && bk.one.same && bk.one.shown === bk.one.mark && !!bk.sp && bk.sp.same && bk.sp.mark.includes(" ") && bk.sp.shown === bk.sp.mark && !/[가-힣]/.test(bk.sp.shown), JSON.stringify(bk));
+ok("대조표 가리기: 상자 수와 공백 간격, 본문 글자는 유지", !!bk.one && bk.one.same && bk.one.boxes === (bk.one.mark.match(/□/g) || []).length && !!bk.sp && bk.sp.same && bk.sp.mark.includes(" ") && bk.sp.boxes === (bk.sp.mark.match(/□/g) || []).length && bk.sp.gaps === (bk.sp.mark.match(/ /g) || []).length, JSON.stringify(bk));
 
 ok("브라우저 오류 없음", errors.length === 0, errors.slice(0, 3).join(" | "));
 await browser.close();

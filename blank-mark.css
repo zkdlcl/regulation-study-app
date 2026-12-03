@@ -1,5 +1,9 @@
-/* 가려진 빈칸: 답 글자(투명)와 □ 를 한 칸에 겹친다. 칸 너비는 더 넓은 쪽에 맞춘다.
-   모드 0·정답 공개(.rev)에서는 □ 를 꺼서 원문이 그대로 보인다. */
+/* 가려진 빈칸은 테두리 상자만 보여 준다. □ 글자와 겹치지 않게 ::after 는 끈다.
+   답 글자(.b-real)는 흐름에서 빼 두고, 칸을 누르면 상자 대신 원문이 나온다. */
+.b > .slot-guide,
+.bk > .slot-guide,
+.bt-tap > .slot-guide,
+.rv-add > .slot-guide{display:none}
 body[data-rd="1"] .b.b1:not(.rev)[data-blank],
 body[data-rd="2"] .b:not(.rev)[data-blank],
 body[data-rd="3"] .b:not(.rev)[data-blank],
@@ -9,12 +13,21 @@ body #pk[data-pkrd="3"] .b:not(.rev)[data-blank],
 .hideall .bk:not(.rev)[data-blank],
 .bt-tap:not(.rev)[data-blank],
 .rv-hide .rv-add:not(.rev)[data-blank]{
-  display:inline-grid;
-  vertical-align:baseline;
-  justify-items:center;
+  position:relative;
+  display:inline-flex;
   align-items:center;
+  vertical-align:middle;
   max-width:100%;
 }
+body[data-rd="1"] .b.b1:not(.rev)[data-blank] > .slot-guide,
+body[data-rd="2"] .b:not(.rev)[data-blank] > .slot-guide,
+body[data-rd="3"] .b:not(.rev)[data-blank] > .slot-guide,
+body #pk[data-pkrd="1"] .b.b1:not(.rev)[data-blank] > .slot-guide,
+body #pk[data-pkrd="2"] .b:not(.rev)[data-blank] > .slot-guide,
+body #pk[data-pkrd="3"] .b:not(.rev)[data-blank] > .slot-guide,
+.hideall .bk:not(.rev)[data-blank] > .slot-guide,
+.bt-tap:not(.rev)[data-blank] > .slot-guide,
+.rv-hide .rv-add:not(.rev)[data-blank] > .slot-guide{display:inline-flex}
 body[data-rd="1"] .b.b1:not(.rev)[data-blank] > .b-real,
 body[data-rd="2"] .b:not(.rev)[data-blank] > .b-real,
 body[data-rd="3"] .b:not(.rev)[data-blank] > .b-real,
@@ -24,41 +37,33 @@ body #pk[data-pkrd="3"] .b:not(.rev)[data-blank] > .b-real,
 .hideall .bk:not(.rev)[data-blank] > .b-real,
 .bt-tap:not(.rev)[data-blank] > .b-real,
 .rv-hide .rv-add:not(.rev)[data-blank] > .b-real{
-  grid-area:1/1;
-  color:transparent;
+  position:absolute;
+  width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;
+  clip-path:inset(50%);white-space:nowrap;border:0;
 }
-body[data-rd="1"] .b.b1:not(.rev)[data-blank]::after,
-body[data-rd="2"] .b:not(.rev)[data-blank]::after,
-body[data-rd="3"] .b:not(.rev)[data-blank]::after,
-body #pk[data-pkrd="1"] .b.b1:not(.rev)[data-blank]::after,
-body #pk[data-pkrd="2"] .b:not(.rev)[data-blank]::after,
-body #pk[data-pkrd="3"] .b:not(.rev)[data-blank]::after,
-.hideall .bk:not(.rev)[data-blank]::after,
-.bt-tap:not(.rev)[data-blank]::after,
-.rv-hide .rv-add:not(.rev)[data-blank]::after{
-  content:attr(data-blank);
-  grid-area:1/1;
-  color:var(--ink);
-  font-weight:700;
-  letter-spacing:.06em;
-  line-height:1.45;
-  white-space:pre-wrap;
-  overflow-wrap:anywhere;
-  pointer-events:none;
-  max-width:100%;
-}
+body[data-rd="1"] .b.b1[data-blank]::after,
+body[data-rd="2"] .b[data-blank]::after,
+body[data-rd="3"] .b[data-blank]::after,
+body #pk[data-pkrd="1"] .b.b1[data-blank]::after,
+body #pk[data-pkrd="2"] .b[data-blank]::after,
+body #pk[data-pkrd="3"] .b[data-blank]::after,
+.hideall .bk[data-blank]::after,
+.bt-tap[data-blank]::after,
+.rv-hide .rv-add[data-blank]::after{content:none}
 
 /* 직접 쓰는 칸: 글자 수만큼 테두리 상자. 자리표시 글리프는 모바일 다크에서 안 보이므로 쓰지 않는다.
    비어 있을 때·포커스 중에도 상자가 보이고, 글을 치면 답이 그 위를 덮는다. */
 .slot-field{position:relative;display:inline-flex;vertical-align:middle;max-width:100%;margin:1px 2px}
-.slot-guide{display:inline-flex;flex-wrap:wrap;align-items:center;gap:3px;max-width:100%;box-sizing:border-box;padding:5px 7px;border:1px solid var(--line2);border-radius:10px;background:var(--card);min-height:40px}
-.slot-box{width:1.05em;height:1.05em;box-sizing:border-box;border:2px solid var(--ink);border-radius:2px;flex:none;background:transparent}
+.slot-guide{display:inline-flex;flex-wrap:wrap;align-items:center;gap:2px;max-width:100%;box-sizing:border-box}
+.slot-field>.slot-guide{gap:3px;padding:5px 7px;border:1px solid var(--line2);border-radius:10px;background:var(--card);min-height:40px}
+.slot-box{width:.78em;height:.78em;box-sizing:border-box;border:1.5px solid var(--ink);border-radius:2px;flex:none;background:transparent}
+.slot-field .slot-box{width:1.05em;height:1.05em;border-width:2px}
 .slot-sp{width:.42em;height:1px;flex:none}
 .slot-field :is(.bt-in,.bl-in){position:absolute;inset:0;width:100% !important;height:100%;max-width:none;margin:0;padding:4px 6px;background:transparent !important;border-color:transparent !important;box-shadow:none !important;color:var(--ink);caret-color:var(--ink)}
 .slot-field :is(.bt-in,.bl-in):focus{outline:none;border-color:transparent !important;box-shadow:none !important}
 .slot-field:focus-within .slot-guide{border-color:var(--ink);box-shadow:0 0 0 3px color-mix(in srgb,var(--ink) 18%,transparent)}
 .slot-field:has(:is(.bt-in,.bl-in):not(:placeholder-shown)) .slot-box{border-color:transparent}
-.slot-field:not(.slot-cho) :is(.bt-in,.bl-in)::placeholder{color:transparent;-webkit-text-fill-color:transparent;opacity:1}
+.slot-field:not(.slot-cho) :is(.bt-in,.bl-in)::placeholder{color:transparent !important;-webkit-text-fill-color:transparent !important;opacity:0 !important}
 .slot-cho .slot-box{border-color:transparent}
 .slot-cho :is(.bt-in,.bl-in)::placeholder{color:var(--ink);-webkit-text-fill-color:var(--ink);opacity:1;font-weight:700}
 
