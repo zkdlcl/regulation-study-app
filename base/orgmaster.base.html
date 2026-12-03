@@ -409,7 +409,7 @@ renderers.today = function(){
     </div>
     ${weak.length ? `<p style="margin:10px 0 0">⚠️ 약한 주제: ${weak.map(([t,p]) => `<span class="badge t">${esc(D.topics[t])} ${p}%</span>`).join(' ')}</p>` : '<p class="mute small" style="margin:10px 0 0">카드를 3개 이상 푼 주제부터 약점이 표시됩니다.</p>'}
   </div>
-  <div class="row">
+  <div class="row go-row">
     <button class="b-red" data-go="quiz">🧠 카드 시작</button>
     <button class="b-line" data-go="read">📖 원문 회독</button>
     <button class="b-line" data-go="exam">🗂 기출·오답</button>

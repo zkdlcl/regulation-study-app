@@ -488,6 +488,8 @@ b,strong{font-weight:700}
 
 /* 수치 칸 */
 .kpi{padding:14px 16px;display:flex;flex-direction:column-reverse;gap:2px;justify-content:flex-end;color:var(--mute);font-size:.84rem;font-weight:500}
+/* 오늘 바로가기: 숫자 칸·아래 일정과 붙지 않게, 버튼 사이도 띄운다 */
+#p-today .go-row{gap:16px;margin:20px 0 8px}
 .kpi b{font-family:var(--f-mono);font-size:1.6rem;letter-spacing:-.04em;color:var(--ink);line-height:1.2}
 
 /* ── 버튼 ── */
@@ -1509,7 +1511,7 @@ renderers.today = function(){
     </div>
     ${weak.length ? `<p style="margin:10px 0 0">⚠️ 약한 주제: ${weak.map(([t,p]) => `<span class="badge t">${esc(D.topics[t])} ${p}%</span>`).join(' ')}</p>` : '<p class="mute small" style="margin:10px 0 0">카드를 3개 이상 푼 주제부터 약점이 표시됩니다.</p>'}
   </div>
-  <div class="row">
+  <div class="row go-row">
     <button class="b-red" data-go="quiz">🧠 카드 시작</button>
     <button class="b-line" data-go="read">📖 원문 회독</button>
     <button class="b-line" data-go="exam">🗂 기출·오답</button>
