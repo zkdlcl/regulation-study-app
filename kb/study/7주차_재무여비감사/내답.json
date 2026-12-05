@@ -1,0 +1,500 @@
+{
+  "week": 7,
+  "date": "2026-12-03",
+  "label": "재무·여비·감사",
+  "law": "재무·여비·감사",
+  "summary": {
+    "풀이": 45,
+    "정답": 26,
+    "오답": 19,
+    "표기없음": 9
+  },
+  "responses": [
+    {
+      "id": "st7-김배성-1",
+      "my": "X",
+      "official": "X",
+      "ok": true,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st7-김배성-2",
+      "my": "O",
+      "official": "O",
+      "ok": true,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st7-김배성-3",
+      "my": "O",
+      "official": "O",
+      "ok": true,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st7-김배성-4",
+      "my": "O",
+      "official": "O",
+      "ok": true,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st7-김배성-5",
+      "my": "O",
+      "official": "X",
+      "ok": false,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st7-김배성-6",
+      "my": "④",
+      "official": "④",
+      "ok": true,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st7-김배성-7",
+      "my": "④",
+      "official": "②",
+      "ok": false,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st7-구현지-1",
+      "my": "X",
+      "official": "X",
+      "ok": true,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st7-구현지-2",
+      "my": "X",
+      "official": "O",
+      "ok": false,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st7-구현지-3",
+      "my": "X",
+      "official": "X",
+      "ok": true,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st7-구현지-4",
+      "my": "O",
+      "official": "X",
+      "ok": false,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st7-구현지-5",
+      "my": "O",
+      "official": "O",
+      "ok": true,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st7-구현지-6",
+      "my": "②,③",
+      "official": "④",
+      "ok": false,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st7-구현지-7",
+      "my": "③",
+      "official": "④",
+      "ok": false,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st7-신희훈-1",
+      "my": "O",
+      "official": "O",
+      "ok": true,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st7-신희훈-2",
+      "my": "X",
+      "official": "X",
+      "ok": true,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st7-신희훈-3",
+      "my": "O",
+      "official": "X",
+      "ok": false,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st7-신희훈-4",
+      "my": "O",
+      "official": "O",
+      "ok": true,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st7-신희훈-5",
+      "my": "X",
+      "official": "X",
+      "ok": true,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st7-신희훈-6",
+      "my": "④",
+      "official": "③",
+      "ok": false,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st7-신희훈-7",
+      "my": "③",
+      "official": "③",
+      "ok": true,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st7-전권능-1",
+      "my": null,
+      "official": "X",
+      "ok": null,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st7-전권능-2",
+      "my": null,
+      "official": "O",
+      "ok": null,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st7-전권능-3",
+      "my": null,
+      "official": "O",
+      "ok": null,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st7-전권능-4",
+      "my": null,
+      "official": "X",
+      "ok": null,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st7-전권능-5",
+      "my": null,
+      "official": "X",
+      "ok": null,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st7-전권능-6",
+      "my": null,
+      "official": "④",
+      "ok": null,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st7-전권능-7",
+      "my": null,
+      "official": "④",
+      "ok": null,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st7-박준규-1",
+      "my": "O",
+      "official": "O",
+      "ok": true,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st7-박준규-2",
+      "my": "X",
+      "official": "X",
+      "ok": true,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st7-박준규-3",
+      "my": "O",
+      "official": "X",
+      "ok": false,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st7-박준규-4",
+      "my": "O",
+      "official": "X",
+      "ok": false,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st7-박준규-5",
+      "my": "X",
+      "official": "X",
+      "ok": true,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st7-박준규-6",
+      "my": "⑤",
+      "official": "⑤",
+      "ok": true,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st7-박준규-7",
+      "my": "②",
+      "official": "②",
+      "ok": true,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st7-최강락-1",
+      "my": "X",
+      "official": "X",
+      "ok": true,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st7-최강락-2",
+      "my": "O",
+      "official": "O",
+      "ok": true,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st7-최강락-3",
+      "my": "O",
+      "official": "X",
+      "ok": false,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st7-최강락-4",
+      "my": "O",
+      "official": "X",
+      "ok": false,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st7-최강락-5",
+      "my": "O",
+      "official": "X",
+      "ok": false,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st7-최강락-6",
+      "my": "③",
+      "official": "①",
+      "ok": false,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st7-최강락-7",
+      "my": "②",
+      "official": "②",
+      "ok": true,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st7-신승현-1",
+      "my": "O",
+      "official": "O",
+      "ok": true,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st7-신승현-2",
+      "my": "O",
+      "official": "X",
+      "ok": false,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st7-신승현-3",
+      "my": "O",
+      "official": "X",
+      "ok": false,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st7-신승현-4",
+      "my": "X",
+      "official": "X",
+      "ok": true,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st7-신승현-5",
+      "my": "X",
+      "official": "X",
+      "ok": true,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st7-신승현-6",
+      "my": "⑤",
+      "official": "④",
+      "ok": false,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st7-신승현-7",
+      "my": "②",
+      "official": "④",
+      "ok": false,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st7-하영진-1",
+      "my": "O",
+      "official": "O",
+      "ok": true,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st7-하영진-2",
+      "my": "X",
+      "official": "X",
+      "ok": true,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st7-하영진-4",
+      "my": null,
+      "official": "X",
+      "ok": null,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st7-하영진-5",
+      "my": "X",
+      "official": "O",
+      "ok": false,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st7-하영진-6",
+      "my": null,
+      "official": "②",
+      "ok": null,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    }
+  ]
+}

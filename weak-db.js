@@ -49,7 +49,8 @@
   /* ── ① 종이 답 문항 ── */
   const paper = (W.items || []).map(i => Object.assign({}, i, {
     src: 'paper', real: false, subj: i.law, badge: `${i.week}주 · ${i.author}-${i.no}`, mark: i.week + '주',
-    k: paperKey(i.law, i.art), artL: (i.law === '국제적십자규약' ? '규약 ' : '') + i.art,
+    k: i.artKey || paperKey(i.law, i.art),
+    artL: i.law === '국제적십자규약' ? '규약 ' + i.art : i.law === '국제인도법' ? i.art : i.law.replace(/운영규정$|규정$/, '') + ' ' + i.art,
   }));
   const PAPER_IDS = new Set(paper.filter(scored).map(i => i.id));   /* 종이 답이 있는 문항만 우선. 표기 없는 문항은 앱 풀이가 있으면 그걸 쓴다 */
 
@@ -129,12 +130,13 @@
         <b class="wk-wn">${r}%</b><span class="mute small">${l.length - w}/${l.length}</span></div>`;
     }).join('');
     const skip = srcItems.filter(i => i.src === 'paper' && !scored(i)).length;
+    const wkTxt = W.weeks && W.weeks.length ? W.weeks.map(w => w.week).join('·') : '5·6';
     return `<div class="card wk-hero">
       <div class="row wk-chips">${srcChips}</div>
       <div class="row wk-chips wk-subj">${subjChips}</div>
       <div class="wk-big"><b>${bad.length}</b><span>틀린 문항<small> / 푼 ${sc.length}문항 · 정답률 ${rate(sc.length - bad.length, sc.length)}%</small></span></div>
       ${bars}
-      <p class="small mute wk-note">스터디 5·6주차는 스터디 때 쓴 답, 나머지는 🗂 기출·오답 탭에서 푼 결과(한 번이라도 틀리면 오답)입니다.${skip ? ` 내 답 표기가 없는 ${skip}문항은 제외.` : ''}</p>
+      <p class="small mute wk-note">스터디 ${wkTxt}주차는 스터디 때 쓴 답, 나머지는 🗂 기출·오답 탭에서 푼 결과(한 번이라도 틀리면 오답)입니다.${skip ? ` 내 답 표기가 없는 ${skip}문항은 제외.` : ''}</p>
     </div>`;
   }
 
@@ -175,7 +177,7 @@
     const list = [...m.entries()].filter(([, l]) => l.length >= 2).sort((a, b) => b[1].length - a[1].length).slice(0, 8);
     if (!list.length) return '';
     return `<div class="card"><h3 class="wk-h">반복해서 틀린 조문<small>같은 조문을 2번 이상</small></h3>
-      ${list.map(([k, l]) => { const i0 = l[0], ws = l.filter(i => i.trap && i.trap[0]).map(i => i.trap[0]), nm = `${i0.subj} ${i0.artL.replace(/^규약 /, '')}`;
+      ${list.map(([k, l]) => { const i0 = l[0], ws = l.filter(i => i.trap && i.trap[0]).map(i => i.trap[0]), nm = `${i0.subj} ${i0.art || i0.artL.replace(/^규약 /, '')}`;
         return `<div class="wk-rep"><div class="wk-rk"><button class="wk-link" ${pk(i0, ws)} title="원문 보기" aria-label="${esc(nm)} 원문 보기"><b>${esc(nm)}</b><span class="wk-go" aria-hidden="true">↗</span></button><span class="wk-n">${l.length}번</span></div>
         <div class="wk-tr">${l.filter(i => i.trap).map(i => trapChip(i.trap, i)).join('') || '<span class="mute small">함정 낱말 기록 없음</span>'}</div></div>`; }).join('')}</div>`;
   }

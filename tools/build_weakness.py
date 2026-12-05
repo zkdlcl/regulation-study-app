@@ -23,10 +23,20 @@ def same(my, official):
 
 def art_label(art):
     law, _, key = art.partition(':')
-    if law == '국제적십자규약':
-        return law, ('전문' if key == '전문' else f'제{key}조'), law
-    m = re.match(r'제\d+장', key)
-    return law, key, f'{law} {m.group(0)}' if m else f'{law} 총론·표장·수단과 방법'
+    if law == '국제인도법':
+        m = re.match(r'제\d+장', key)
+        return law, key, f'{law} {m.group(0)}' if m else f'{law} 총론·표장·수단과 방법'
+    if key == '전문':
+        label = '전문'
+    elif key.startswith('별표'):
+        label = f'별표 {key[2:]}'
+    elif (m := re.fullmatch(r'(\d+)의(\d+)', key)):
+        label = f'제{m.group(1)}조의{m.group(2)}'
+    elif re.fullmatch(r'\d+', key):
+        label = f'제{key}조'
+    else:
+        label = key
+    return law, label, law
 
 
 def head(q):
@@ -65,7 +75,7 @@ def collect():
         scored = [i for i in items if i['week'] == mine['week'] and i['ok'] is not None]
         wrong = sum(1 for i in scored if not i['ok'])
         weeks.append(dict(week=mine['week'], date=mine['date'], label=mine.get('label') or ('국제인도법' if mine['week'] == 5 else ''),
-                          law=scored[0]['law'] if scored else '', total=len(mine['responses']), scored=len(scored), wrong=wrong))
+                          law=mine.get('law') or (scored[0]['law'] if scored else ''), total=len(mine['responses']), scored=len(scored), wrong=wrong))
     return weeks, items
 
 
