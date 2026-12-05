@@ -10,14 +10,20 @@
    구현: 원문 html 에 보충 칸을 핵심어 표시(b b1)로 덧붙인 사본을 원래 btBuild 에 넘긴다 → 고르기·틀린 칸 다시·입력 칸 만들기는 기존 그대로. */
 (() => {
   if (typeof btBuild !== 'function' || typeof btPick !== 'function') return;
-  const ORG = /(장관|회장|총장|기관장|위원장|위원회|총회|이사회|이사|감사|원장|본부장|본부|지사|사무처|의장|국장|부장|팀장|대표|국가|정부|체약국|당사국|당사자|국제적십자위원회|적십자사|적신월사|연맹|재판소|안전보장이사회|유엔|ICRC|IFRC)$/;
+  const ORG = typeof CK_ORG !== 'undefined' ? CK_ORG : /(장관|회장|총장|기관장|위원장|위원회|총회|이사회|이사|감사|원장|본부장|본부|지사|사무처|의장|국장|부장|팀장|대표|국가|정부|체약국|당사국|당사자|국제적십자위원회|적십자사|적신월사|연맹|재판소|안전보장이사회|유엔|ICRC|IFRC)$/;
+  const LOW = typeof CK_LOW !== 'undefined' ? CK_LOW : new Set();
   const NUM = /\d/;
-  /* 외울 거리가 아닌 낱말: 조문 번호 참조('제56조'), 기능어·부사, 활용 어미로 끝나는 서술어 */
-  const REFNO = /^제\d+(조|항|호|장|절|관)/;
-  const STOP = new Set(['등에','등의','등을','하나','어느','따로','이상','이하','이내','미만','초과','기타','모든','각각','또는','및','그밖','필요한','다른','같이','다만','각','해당하는','관련','경우에는','때에는','바에','이를','그러나','또한','이와','본','동']);
+  /* 외울 거리가 아닌 낱말: 조문 번호 참조('제56조'), 형식어·기능어·부사, 활용 어미로 끝나는 서술어 */
+  const REFNO = typeof CK_REF !== 'undefined' ? CK_REF : /^제\d+(조|항|호|장|절|관)/;
+  const STOP = new Set([
+    '등에','등의','등을','등이','등은','하나','어느','따로','이상','이하','이내','미만','초과','기타','모든','각각','또는','및','그밖','밖','밖에','외에','이외','그외',
+    '필요한','다른','같이','다만','각','해당하는','관련','경우에는','때에는','바에','이를','그러나','또한','이와','본','동',
+    '사항','내용','사실','부분','상황','규정','별표','조항','항목','전항','전호','당해','각종','이유','때문','형태','이들','특히','이란','사람들','하기','하게','중인','둔다'
+  ]);
   const VERB_END = typeof CK_VERB !== 'undefined' ? CK_VERB : /(할|한|된|될|하지|받지|되지|아야|어야|으며|이며|하는|되는|있는|없는|하여|되어|하고|되고|하면|되면|한다|된다|있다|없다|이다|할수|해야|여야|받아|받은|받는)$/;
   const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
-  const cls = w => NUM.test(w) ? 0 : ORG.test(w) ? 1 : 2;           /* 0 숫자 · 1 기관·직위 · 2 일반 낱말 */
+  /* 0 숫자 · 1 기관·직위 · 2 3자 이상 핵심명사 · 3 2자 구체명사 · 4 범용 일반어 */
+  const cls = w => NUM.test(w) ? 0 : ORG.test(w) ? 1 : LOW.has(w) ? 4 : (w.length >= 3 ? 2 : 3);
   /* 보충할 수 있는 낱말 자리: [텍스트 노드, 시작, 낱말, 부류] — 표 칸·별표 머리·이미 가린 칸·참조 링크·개정 표시는 뺀다 */
   function spots(root, lv){
     const out = [];
@@ -32,20 +38,23 @@
           if (/^\d+$/.test(m[0]) && /^[-.)]/.test(t.slice(re.lastIndex, re.lastIndex + 1))) continue;   /* '1.'·'2)'·'2-a.' 같은 번호 */
           if (/^\d+$/.test(m[0]) && /제\s*$/.test(t.slice(Math.max(0, m.index - 2), m.index))) continue;   /* '제3조'의 3 */
           const sp = split3(m[0]); if (!sp || !sp[0] || CK_KEEP.has(sp[0])) continue;
-          const c = cls(sp[0]); if (lv === 1 && c === 2) continue;
+          const c = cls(sp[0]); if (lv === 1 && c >= 2) continue;
           if (REFNO.test(sp[0])) continue;
-          if (c === 2 && (sp[0].length < 2 || STOP.has(sp[0]) || VERB_END.test(sp[0]))) continue;
+          if (c >= 2 && (sp[0].length < 2 || STOP.has(sp[0]) || VERB_END.test(sp[0]))) continue;
           out.push([n, m.index, sp[0], c]);
         }
       });
     });
     return out;
   }
-  /* 원문 사본에 보충 칸을 더한 html. need 칸을 부류 순(숫자 → 기관·직위 → 일반) + 무작위로 고른다 */
+  /* 원문 사본에 보충 칸을 더한 html. 기존 핵심어와 겹치지 않는 서로 다른 핵심 낱말부터 부류 순(숫자 → 기관·직위 → 3자+ → 2자 → 범용)으로 고른다 */
   function fill(a, lv, need, salt){
     const root = document.createElement('div'); root.innerHTML = a.html;
     const sp = spots(root, lv); if (!sp.length) return null;
-    const pick = sp.map((x, k) => [x, x[3], hash(x[2] + '|' + k + '|' + salt)]).sort((p, q) => p[1] - q[1] || p[2] - q[2]).slice(0, need).map(p => p[0]);
+    const seen = new Set([...root.querySelectorAll('.b')].map(b => b.textContent.trim()).filter(Boolean));
+    const scored = sp.map((x, k) => ({x, c: x[3], h: hash(x[2] + '|' + k + '|' + salt)})).sort((p, q) => p.c - q.c || p.h - q.h);
+    scored.forEach(o => { const w = o.x[2]; o.dup = seen.has(w) ? 1 : 0; seen.add(w); });
+    const pick = scored.sort((p, q) => p.dup - q.dup || p.c - q.c || p.h - q.h).slice(0, need).map(p => p.x);
     /* 같은 텍스트 노드 안에서는 뒤에서부터 잘라야 앞 위치가 어긋나지 않는다 */
     const byNode = new Map(); pick.forEach(p => { if (!byNode.has(p[0])) byNode.set(p[0], []); byNode.get(p[0]).push(p); });
     byNode.forEach((ps, n) => {

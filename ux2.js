@@ -76,7 +76,10 @@ const CK_KEEP = new Set([
   '이러','그러','저러','어떠','아니','관련','필요','불필요','가능','불가능','용이','부득이','의거',
   '내지','항상','마찬가지','반면','적어도','라고','해서','하되','크게','같이','없이',
   '모든','각각','기타','따로','어느','하나','이를','이에','이와','그러나','또한','본','동',
-  '이상','이하','이내','미만','초과','최대','최소','정도','바와','안에','앞서','심지어'
+  '이상','이하','이내','미만','초과','최대','최소','정도','바와','안에','앞서','심지어',
+  '사항','내용','사실','부분','상황','이유','때문','형태','항목','조항','전항','전호','당해','각종','별표','규정',
+  '다만','이들','특히','등에','등의','등을','등이','등은','이란','그밖','밖','밖에','외에','이외','그외','서로','매우','가장','이미','다시',
+  '사람들','각','및','또는','해당하는','필요한','경우에는','때에는','바에','하기','하게','중인','둔다'
 ]);
 const CK_JOSA = /^(?:으로서|으로써|으로부터|에게서|이라고|라고|에서는|에서도|에서의|에서만|으로는|으로도|까지는|부터는|까지의|으로의|로부터의|에게로의|에게는|에서|에게|으로|로서|로써|로부터|까지|부터|보다|마다|조차|에는|에도|에의|와의|과의|에만)$/;
 const PA2_EX = /(로서|로써|로부터|으로서|으로써|으로부터|에게서|이라고|라고|에서는|에서도|에서의|에서만|으로는|으로도|까지는|부터는|까지의|으로의|로부터의|에게로의|에게는|에서|에게|으로|까지|부터|보다|마다|조차|이나|이고|이며|이라|에는|에도|에의|와의|과의|에만|이란)$/;
@@ -115,6 +118,12 @@ split3 = function(t){
   return [t, ''];
 };
 const CZ_RATE = {2: 30, 3: 65};
+const CK_REF = /^제\d+(?:조|항|호|장|절|관)/;
+const CK_ORG = /(장관|회장|총장|기관장|위원장|위원회|총회|이사회|이사|감사|원장|본부장|본부|지사|사무처|의장|국장|부장|팀장|대표|국가|정부|체약국|당사국|당사자|국제적십자위원회|적십자사|적신월사|연맹|재판소|안전보장이사회|유엔|ICRC|IFRC)$/;
+const CK_LOW = new Set([
+  '포함','수행','적용','발생','사용','인정','제공','실시','구분','운영','처리','진행','유지','확보','요구',
+  '행위','행동','사람','일부','특정','일반','조치','사유','대상','범위','기준','절차','목적','관계'
+]);
 let CZ_SALT = '';   /* 뻥뚫 🔴: 조문마다 세션 단위로 바뀌는 값 — 비어 있으면 늘 같은 자리 */
 function czHash(str){ str += CZ_SALT; let h = 2166136261; for (let i = 0; i < str.length; i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0) % 100; }
 function czSpan(txt){ const b = document.createElement('span'); b.className = 'b b3'; b.textContent = txt; return b; }
@@ -137,11 +146,12 @@ function clozeIn(root, lv){
     });
   });
   /* 본문 줄: 낱말 단위 */
+  let k = 0;
+  const seen = new Map();
   $$('.ln', root).forEach(el => {
     if (el.closest('.chap') || /^\s*\[(별표|인사서식|비고)/.test(el.textContent)) return;
     const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), nodes = [];
     while (w.nextNode()){ const n = w.currentNode; if (!n.parentElement.closest('.b, .xr, .amend, td, .lno')) nodes.push(n); }
-    let k = 0;
     nodes.forEach(n => {
       const t = n.nodeValue, re = /「[^」]+」|[가-힣A-Za-z0-9]+/g; let m, last = 0, hit = false; const out = document.createDocumentFragment();
       while ((m = re.exec(t))){
@@ -153,11 +163,21 @@ function clozeIn(root, lv){
         }
         if (CK_JOSA.test(m[0])) continue;   /* 에서·으로 같은 조사만 따로 떨어진 것은 가리지 않는다 */
         if (/^\d+$/.test(m[0]) && /^[-.)]/.test(t.slice(re.lastIndex, re.lastIndex + 1))) continue;
-        const sp = split3(m[0]); if (!sp || !sp[0] || CK_KEEP.has(sp[0])) continue;
-        const num = /\d/.test(sp[0]);
-        if (!num && (sp[0].length < 2 || CK_VERB.test(sp[0]) || czHash(sp[0] + '|' + (k++)) >= rate)) continue;
+        const sp = split3(m[0]); if (!sp || !sp[0] || CK_KEEP.has(sp[0]) || CK_REF.test(sp[0])) continue;
+        const wd = sp[0], num = /\d/.test(wd);
+        if (!num && (wd.length < 2 || CK_VERB.test(wd))) continue;
+        const dup = seen.get(wd) || 0;
+        if (!num && dup >= 2) continue;
+        const wRate = num ? 100
+          : CK_ORG.test(wd) ? (lv === 2 ? 75 : 90)
+          : CK_LOW.has(wd) ? (lv === 2 ? 0 : 20)
+          : wd.length >= 3 ? (lv === 2 ? 55 : 80)
+          : (lv === 2 ? 35 : 65);
+        const effRate = num ? 100 : (dup ? Math.round(wRate * 0.4) : wRate);
+        if (!num && czHash(wd + '|' + (k++)) >= effRate) continue;
+        seen.set(wd, dup + 1);
         out.appendChild(document.createTextNode(t.slice(last, m.index)));
-        out.appendChild(czSpan(sp[0]));
+        out.appendChild(czSpan(wd));
         if (sp[1]) out.appendChild(document.createTextNode(sp[1]));
         last = re.lastIndex; hit = true;
       }
