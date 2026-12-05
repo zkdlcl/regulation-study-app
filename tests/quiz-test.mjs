@@ -33,8 +33,8 @@ const h = await page.evaluate(() => ({
 }));
 ok("섹션 구성(오답노트·법령별·기출 2종)", h.hs.length === 4, h.hs.join(" | "));
 ok("법령별 모아 풀기 11개(유관법령 등 문제 없는 것은 비활성)", h.law === 11, `비활성: ${h.lawDis.join(",")}`);
-ok("스터디 묶음 98개", h.sen === 98 && h.qi === 110, `${h.sen}/${h.qi}`);
-ok("원문 복원본 8묶음(스터디 1~6주차 + 사례형 + 2026) 유지", h.local === 8, String(h.local));
+ok("스터디 묶음 101개", h.sen === 101 && h.qi === 113, `${h.sen}/${h.qi}`);
+ok("원문 복원본 9묶음(스터디 1~7주차 + 사례형 + 2026) 유지", h.local === 9, String(h.local));
 ok("모아 풀기 문제 수 칩", h.chips.length === 4, h.chips.join(","));
 ok("처음엔 문제 파일 요청 없음", reqs.length === 0);
 ok("가로 스크롤 없음", await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
@@ -107,7 +107,14 @@ await click('[data-xmode="order"]'); await click('[data-xlim="20"]');
 await page.evaluate(() => { document.getElementById("x-sen").open = true; });
 await click('[data-xsf="2025"]');
 const yf = await page.evaluate(() => ({ n: document.querySelectorAll("#x-sen .pk").length, open: document.getElementById("x-sen").open, ok: [...document.querySelectorAll("#x-sen .pk b")].every((b) => b.textContent.startsWith("2025년")) }));
-ok("연도 필터(2025) + 펼침 유지", yf.n > 0 && yf.n < 98 && yf.open && yf.ok, JSON.stringify(yf));
+ok("연도 필터(2025) + 펼침 유지", yf.n > 0 && yf.n < 101 && yf.open && yf.ok, JSON.stringify(yf));
+await click('[data-xsf="2026"]');
+const yf26 = await page.evaluate(async () => {
+  const btns = [...document.querySelectorAll("#x-sen [data-xstart]")].map((b) => b.dataset.xstart);
+  const loaded = await Promise.all(["sen-099", "sen-100", "sen-101"].map((id) => loadQuizGroup(id).then((items) => items.length)));
+  return { btns, loaded };
+});
+ok("2026년 묶음 3개(sen-099~101) 필터 및 각 10문항 로딩", ["sen-099", "sen-100", "sen-101"].every((id) => yf26.btns.includes(id)) && yf26.btns.length === 3 && yf26.loaded.every((n) => n === 10), JSON.stringify(yf26));
 // ⑥ 보기 문제 찾기
 const six = await page.evaluate(async () => { for (const g of QINDEX.filter((x) => x.kind === "senior")) { const items = await loadQuizGroup(g.id); const q = items.find((i) => i.kind === "mc" && /^⑥ /m.test(i.q)); if (q) return q.id; } return null; });
 if (six) {
