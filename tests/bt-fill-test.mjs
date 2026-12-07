@@ -12,7 +12,7 @@ await page.goto(URL, { waitUntil: "load" });
 await page.evaluate(() => localStorage.clear()); await page.reload({ waitUntil: "load" });
 await new Promise((r) => setTimeout(r, 800));
 const r = await page.evaluate(async () => {
-  for (const l of ["운영규정", "국제인도법"]) if (!lawReady(l)) await loadLaw(l);
+  for (const l of ["운영규정", "국제인도법", "재무규정", "인사관리시행규칙"]) if (!lawReady(l)) await loadLaw(l);
   const as = D.articles.filter((a) => a.type === "a" && a.law === "운영규정").slice(10, 16);
   const run = (lv, max, shuf) => { Object.assign(BT, { law: "운영규정", topic: "0", lv, max, shuf }); BT.salts = {}; BT.keeps = {}; BT.only = null; return as.map((a) => [...btBuild(a).querySelectorAll("[data-ans]")].map((x) => x.dataset.ans)); };
   const marked = (lv) => as.map((a) => BTFILL.marked(a, lv));
@@ -34,7 +34,26 @@ const r = await page.evaluate(async () => {
   Object.assign(BT, { law: "조직법", topic: "0", lv: 2, max: 10, shuf: 1 }); BT.salts = {}; BT.keeps = {}; BT.only = null;
   const org5Bt = [...btBuild(org5).querySelectorAll("[data-ans]")].map((x) => x.dataset.ans);
   const org5Counts = org5Bt.reduce((m, w) => ((m[w] = (m[w] || 0) + 1), m), {});
-  return { m20: m20.map((x) => x.length), keyIn, diff: m20.some((x, k) => x.join() !== m20b[k].join()), fixed: f1.every((x, k) => x.join() === f2[k].join()), e20: e20.map((x) => x.length), all: all.map((x) => x.length), mk1: marked(1), m5: m5.map((x) => x.length), same, ih1, ih0, weak, easyNoise: easyNoise.filter((w) => !as.some((a) => a.html.includes(`class="b b1">${w}<`))), refNo: m20.flat().some((w) => /^제\d+조/.test(w) && !as.some((a) => a.html.includes(`>${w}<`))), m20Noise, cz2, cz3, org5Bt, org5MaxDup: Math.max(0, ...Object.values(org5Counts)) };
+  const art = (law, no) => D.articles.find((a) => a.type === "a" && a.law === law && a.no === no);
+  const lnBlanks = (a, idx, lv) => { const d = document.createElement("div"); d.innerHTML = a.html; clozeIn(d, lv); const ln = d.querySelectorAll(".ln")[idx]; return ln ? [...ln.querySelectorAll(".b")].map((b) => b.textContent) : ["MISSING"]; };
+  const btBlanks = (a, lv, idx = null) => {
+    Object.assign(BT, { law: a.law, topic: "0", lv, max: 20, shuf: 1 }); BT.salts = {}; BT.keeps = {}; BT.only = null;
+    const d = btBuild(a);
+    const scope = idx === null ? d : d.querySelectorAll(".ln")[idx];
+    return scope ? [...scope.querySelectorAll("[data-ans]")].map((x) => x.dataset.ans) : ["MISSING"];
+  };
+  const ch42 = art("정관", "42"), op18 = art("운영규정", "18"), fin10 = art("재무규정", "10"), per23 = art("인사관리시행규칙", "23");
+  const ch42Cz = [2, 3].map((lv) => lnBlanks(ch42, 1, lv));
+  const ch42Bt = [1, 2, 3].map((lv) => ({ ln2: btBlanks(ch42, lv, 1), all: btBlanks(ch42, lv) }));
+  const op18Ln = lnBlanks(op18, 1, 3);
+  const op18Bt = [1, 2, 3].map((lv) => btBlanks(op18, lv, 1));
+  const fin10Idx = (() => { const d = document.createElement("div"); d.innerHTML = fin10.html; return [...d.querySelectorAll(".ln")].findIndex((el) => /본조개정/.test(el.textContent)); })();
+  const fin10Cz = lnBlanks(fin10, fin10Idx, 3);
+  const fin10Bt = [1, 2, 3].map((lv) => btBlanks(fin10, lv, fin10Idx));
+  const per23Idx = (() => { const d = document.createElement("div"); d.innerHTML = per23.html; return [...d.querySelectorAll(".ln")].findIndex((el) => /본조개정/.test(el.textContent)); })();
+  const per23Cz = lnBlanks(per23, per23Idx, 3);
+  const per23Bt = [1, 2, 3].map((lv) => btBlanks(per23, lv, per23Idx));
+  return { m20: m20.map((x) => x.length), keyIn, diff: m20.some((x, k) => x.join() !== m20b[k].join()), fixed: f1.every((x, k) => x.join() === f2[k].join()), e20: e20.map((x) => x.length), all: all.map((x) => x.length), mk1: marked(1), m5: m5.map((x) => x.length), same, ih1, ih0, weak, easyNoise: easyNoise.filter((w) => !as.some((a) => a.html.includes(`class="b b1">${w}<`))), refNo: m20.flat().some((w) => /^제\d+조/.test(w) && !as.some((a) => a.html.includes(`>${w}<`))), m20Noise, cz2, cz3, org5Bt, org5MaxDup: Math.max(0, ...Object.values(org5Counts)), ch42Cz, ch42Bt, op18Ln, op18Bt, fin10Cz, fin10Bt, per23Cz, per23Bt };
 });
 ok("보통 20개: 핵심어+보충으로 조문마다 최대 20칸(낱말이 모자란 조문만 적게)", r.m20.filter((n) => n === 20).length >= 4 && r.m20.every((n) => n <= 20), JSON.stringify(r.m20));
 ok("핵심어는 빠짐없이 가림", r.keyIn);
@@ -50,6 +69,10 @@ ok("'약한 것 먼저' 안 푼 조문끼리 섞임", new Set(r.weak).size > 1, 
 ok("운영규정 뻥뚫 보통에서 형식어(사항·내용·사실·규정·다만) 제외", r.m20Noise.length === 0, r.m20Noise.join(","));
 ok("조직법 제5조 회독 가리기 ②·③: '사항'·'제9조' 미가림 + 핵심 명사 포함", ![...r.cz2, ...r.cz3].some((w) => w === "사항" || w === "제9조") && ["전국대의원총회", "중앙위원회", "운영위원회", "사무소", "소재지", "재산"].some((w) => r.cz3.includes(w)), JSON.stringify({ cz2: r.cz2, cz3: r.cz3 }));
 ok("조직법 제5조 뻥뚫 보통(10칸): '사항' 제외 + 같은 낱말 3회 이상 도배 없음", !r.org5Bt.includes("사항") && r.org5MaxDup <= 2 && r.org5Bt.length === 10, JSON.stringify(r.org5Bt));
+ok("정관 제42조 ②삭제<2002.12.2> 회독 가리기 ②·③ 및 뻥뚫 1~3단계 빈칸 제외", r.ch42Cz.every((x) => x.length === 0) && r.ch42Bt.every((x) => x.ln2.length === 0 && !x.all.includes("2")), JSON.stringify({ cz: r.ch42Cz, bt: r.ch42Bt }));
+ok("운영규정 제18조 [본조개정 1994.1.7] (단서 삭제) 줄 빈칸 제외", r.op18Ln.length === 0 && r.op18Bt.every((x) => x.length === 0), JSON.stringify({ cz: r.op18Ln, bt: r.op18Bt }));
+ok("재무규정 제10조 [본조개정 2018.1.1] 줄 빈칸 제외", r.fin10Cz.length === 0 && r.fin10Bt.every((x) => x.length === 0), JSON.stringify({ cz: r.fin10Cz, bt: r.fin10Bt }));
+ok("인사관리시행규칙 제23조③ [본조개정 2019.1.1] 이력 토큰 빈칸 제외", ![...r.per23Cz, ...r.per23Bt.flat()].some((w) => w === "본조개정" || w === "2019" || w === "1"), JSON.stringify({ cz: r.per23Cz, bt: r.per23Bt }));
 ok("페이지 오류 없음", errors.length === 0, errors.join(" / "));
 console.log(res.join("\n"));
 await browser.close();

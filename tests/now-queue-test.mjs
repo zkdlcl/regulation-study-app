@@ -1,4 +1,5 @@
 import puppeteer from "puppeteer-core";
+import { freezeDate } from "./fixed-date.mjs";
 
 /* 지금 할 것(now-queue.js): 확신도·복습 시각·시험 범위로 고른 단계, 단계 끝 → 이어서, 오늘 탭 ✓ */
 const URL = "http://localhost:8765/index.html";
@@ -9,6 +10,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 for (const [tag, w, h] of [["태블릿", 1280, 800], ["폰", 390, 844]]) {
   const page = await browser.newPage();
+  await page.evaluateOnNewDocument(freezeDate("2026-12-01"));
   page.on("pageerror", (e) => errors.push(e.message));
   await page.setViewport({ width: w, height: h });
   await page.goto(URL, { waitUntil: "load" });

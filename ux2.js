@@ -124,6 +124,7 @@ const CK_LOW = new Set([
   '포함','수행','적용','발생','사용','인정','제공','실시','구분','운영','처리','진행','유지','확보','요구',
   '행위','행동','사람','일부','특정','일반','조치','사유','대상','범위','기준','절차','목적','관계'
 ]);
+const CK_SKIP_LINE = /^\s*(?:\[(?:별표|인사서식|비고|(?:본조|제목|전문|일부)?(?:개정|신설|삭제|폐지|종전|이동))|(?:[①-⑳]|\d+(?:-[A-Za-z0-9]+|의\d+)?\.|[가-하]\.)?\s*<?삭제>?(?:\s*(?:<[^>]*>|\[[^\]]*\]|\([^)]*\)))*\s*$)/;
 let CZ_SALT = '';   /* 뻥뚫 🔴: 조문마다 세션 단위로 바뀌는 값 — 비어 있으면 늘 같은 자리 */
 function czHash(str){ str += CZ_SALT; let h = 2166136261; for (let i = 0; i < str.length; i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0) % 100; }
 function czSpan(txt){ const b = document.createElement('span'); b.className = 'b b3'; b.textContent = txt; return b; }
@@ -136,7 +137,7 @@ function clozeIn(root, lv){
     const w = document.createTreeWalker(td, NodeFilter.SHOW_TEXT), nodes = [];
     while (w.nextNode()){ const n = w.currentNode; if (!n.parentElement.closest('.b, .xr, .amend')) nodes.push(n); }
     nodes.forEach((n, k) => {
-      const m = n.nodeValue.match(/^(\s*(?:\d+\.\s*|[가-하]\.\s*)?)(.*?)(\s*)$/s); if (!m || !/[가-힣0-9]/.test(m[2]) || /^삭제$/.test(m[2])) return;
+      const m = n.nodeValue.match(/^(\s*(?:\d+\.\s*|[가-하]\.\s*)?)(.*?)(\s*)$/s); if (!m || !/[가-힣0-9]/.test(m[2]) || /^<?삭제>?(?:\s*<[^>]*>)?$/.test(m[2])) return;
       const num = /\d/.test(m[2]);
       if (!(num && lv === 3) && czHash(m[2] + '|' + k) >= (lv === 3 ? 75 : 40)) return;
       const f = document.createDocumentFragment();
@@ -149,12 +150,13 @@ function clozeIn(root, lv){
   let k = 0;
   const seen = new Map();
   $$('.ln', root).forEach(el => {
-    if (el.closest('.chap') || /^\s*\[(별표|인사서식|비고)/.test(el.textContent)) return;
+    if (el.closest('.chap') || CK_SKIP_LINE.test(el.textContent)) return;
     const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), nodes = [];
     while (w.nextNode()){ const n = w.currentNode; if (!n.parentElement.closest('.b, .xr, .amend, td, .lno')) nodes.push(n); }
     nodes.forEach(n => {
-      const t = n.nodeValue, re = /「[^」]+」|[가-힣A-Za-z0-9]+/g; let m, last = 0, hit = false; const out = document.createDocumentFragment();
+      const t = n.nodeValue, re = /<(?:(?:본조|제목|전문|일부)?(?:개정|신설|삭제|폐지|종전|이동)[^<>]*|\d{4}\.\s*\d{1,2}[^<>]*)>|\[(?:본조|제목|전문|일부)?(?:개정|신설|삭제|폐지|종전|이동)[^\]]*\]|\d{4}\.\s*\d{1,2}\.\s*\d{1,2}\.?|「[^」]+」|[가-힣A-Za-z0-9]+/g; let m, last = 0, hit = false; const out = document.createDocumentFragment();
       while ((m = re.exec(t))){
+        if (m[0][0] === '<' || m[0][0] === '[' || /^\d{4}\.\s*\d{1,2}\./.test(m[0])) continue;
         if (m[0][0] === '「'){   /* 법령 이름은 「 」 안 전체가 한 낱말 (직원 운영규정) */
           const nm = m[0].slice(1, -1);
           if (czHash(nm + '|' + (k++)) >= rate) continue;
