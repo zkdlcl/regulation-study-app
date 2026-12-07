@@ -50,7 +50,7 @@ function linkifyNodes(els, lawOf){
   });
 }
 function byeolHtml(law, n){
-  if (law === '정관') return '<div class="chap">[별표] 분사무소 설치 현황 (제3조의2 관련)</div><div class="tw"><table><tr><th>명칭</th><th>소재지</th></tr>' + D.byeol.map(r => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('') + '</table></div>';
+  if (law === '정관') return '<div class="chap">[별표] 분사무소 설치 현황 (제3조의2 관련)</div><div class="tw" data-nocloze="1"><table><tr><th>명칭</th><th>소재지</th></tr>' + D.byeol.map(r => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('') + '</table></div>';
   const parts = ((D.extra && D.extra[law]) || '').split(/(?=<div class="chap">\[(?:별표|인사서식))/), head = '<div class="chap">[' + byeolLabel(n) + ']';
   return parts.find(p => p.startsWith(head)) || '';
 }
