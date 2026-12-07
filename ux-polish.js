@@ -165,6 +165,7 @@ $('#p-find').addEventListener('click', e => { if (e.target.closest('[data-fmore]
 $('#p-find').addEventListener('click', e => {
   const b = e.target.closest('[data-fref]'); if (!b) return;
   const ref = b.dataset.fref, term = (F.q.split(/\s+/).filter(Boolean)[0] || '').replace(/\s+/g, '');
+  if (/^b\|인사관리시행규칙:서/.test(ref)){ openPeek(ref); return; }
   showTab('read');
   setTimeout(() => {
     goRef(ref);

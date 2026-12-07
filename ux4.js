@@ -394,6 +394,11 @@ linkRefs = function(){
     }
   });
   $$('#r-body .chap').forEach(c => {
+    if (R.law === '인사관리시행규칙' && c.textContent.startsWith('[인사서식')){
+      for (let x = c.nextElementSibling; x && !x.matches('.chap, .art, .ch-h, .sc-h'); ){ const nx = x.nextElementSibling; x.remove(); x = nx; }
+      c.remove();
+      return;
+    }
     const id = byeolIdOf(R.law, c.textContent); if (!id) return;
     c.id = id;
     const key = byeolDomKey(id), k = esc(key), n = S.reads[key] || 0;

@@ -29,7 +29,7 @@ const r23 = await refs("23");
 ok("제23조 '인사서식 제16호' 링크", r23.some((s) => s === "인사서식 제16호→b|인사관리시행규칙:서16"), JSON.stringify(r23));
 
 const toc = await page.evaluate(() => ({ forms: [...document.querySelectorAll("#r-body .chap")].filter((c) => c.textContent.startsWith("[인사서식")).length, ids: [...document.querySelectorAll('#r-body .chap[id^="byeol-"]')].length, tocForm: document.querySelectorAll('#r-toc .toc-a[data-tj^="byeol-인사관리시행규칙-서"]').length }));
-ok("인사서식 37개 제목·id·목차", toc.forms === 37 && toc.ids >= 48 && toc.tocForm === 37, JSON.stringify(toc));
+ok("인사서식 회독·목차에서 숨김, 별표 11개만 유지", toc.forms === 0 && toc.ids === 11 && toc.tocForm === 0, JSON.stringify(toc));
 
 for (const [no, n] of [["서11", 1], ["서12", 1], ["서16", 1]]) {
   await page.evaluate((no) => openPeek("b|인사관리시행규칙:" + no, false), no); await sleep(400);
