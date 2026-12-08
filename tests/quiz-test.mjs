@@ -33,7 +33,7 @@ const h = await page.evaluate(() => ({
 }));
 ok("섹션 구성(오답노트·법령별·기출 2종)", h.hs.length === 4, h.hs.join(" | "));
 ok("법령별 모아 풀기 11개(유관법령 등 문제 없는 것은 비활성)", h.law === 11, `비활성: ${h.lawDis.join(",")}`);
-ok("스터디 묶음 101개", h.sen === 101 && h.qi === 113, `${h.sen}/${h.qi}`);
+ok("스터디 묶음 102개", h.sen === 102 && h.qi === 114, `${h.sen}/${h.qi}`);
 ok("원문 복원본 9묶음(스터디 1~7주차 + 사례형 + 2026) 유지", h.local === 9, String(h.local));
 ok("모아 풀기 문제 수 칩", h.chips.length === 4, h.chips.join(","));
 ok("처음엔 문제 파일 요청 없음", reqs.length === 0);
@@ -111,10 +111,26 @@ ok("연도 필터(2025) + 펼침 유지", yf.n > 0 && yf.n < 101 && yf.open && y
 await click('[data-xsf="2026"]');
 const yf26 = await page.evaluate(async () => {
   const btns = [...document.querySelectorAll("#x-sen [data-xstart]")].map((b) => b.dataset.xstart);
-  const loaded = await Promise.all(["sen-099", "sen-100", "sen-101"].map((id) => loadQuizGroup(id).then((items) => items.length)));
-  return { btns, loaded };
+  const ids = ["sen-099", "sen-100", "sen-101", "sen-102"];
+  const loaded = await Promise.all(ids.map((id) => loadQuizGroup(id).then((items) => items.length)));
+  const sheet = await loadQuizGroup("sen-102");
+  const boxes = (q) => {
+    const runs = (q.match(/□+/g) || []).map((s) => s.length);
+    return (q.includes("□에 들어갈") && runs[0] === 1) ? runs.slice(1) : runs;
+  };
+  return {
+    btns, loaded,
+    a: sheet.map((i) => i.a).join("|"),
+    kinds: sheet.map((i) => i.kind).join(""),
+    b3: boxes(sheet[2].q).join(","),
+    b4: boxes(sheet[3].q).join(","),
+    b5: boxes(sheet[4].q).join(","),
+    prov: sheet.every((i) => i.ex.includes("[잠정]")),
+    noMine: sheet.every((i) => i.my == null),
+  };
 });
-ok("2026년 묶음 3개(sen-099~101) 필터 및 각 10문항 로딩", ["sen-099", "sen-100", "sen-101"].every((id) => yf26.btns.includes(id)) && yf26.btns.length === 3 && yf26.loaded.every((n) => n === 10), JSON.stringify(yf26));
+ok("2026년 묶음 4개(sen-099~102) 필터 및 각 10문항 로딩", ["sen-099", "sen-100", "sen-101", "sen-102"].every((id) => yf26.btns.includes(id)) && yf26.btns.length === 4 && yf26.loaded.every((n) => n === 10), JSON.stringify({ btns: yf26.btns, loaded: yf26.loaded }));
+ok("sen-102 정답·빈칸 칸 수·잠정 표시", yf26.kinds === "mcmcsasasaoxoxoxoxox" && yf26.a === "③|④|명칭, 임원, 재산, 인가|명예지사회장, 명예지부회장, 혈액, 청소년적십자, 남북적십자교류|취득, 양도, 교환, 담보, 인가, 7|X|X|O|O|O" && yf26.b3 === "2,2,2,2" && yf26.b4 === "6,6,2,6,7" && yf26.b5 === "2,2,2,2,2,1" && yf26.prov && yf26.noMine, JSON.stringify(yf26));
 // ⑥ 보기 문제 찾기
 const six = await page.evaluate(async () => { for (const g of QINDEX.filter((x) => x.kind === "senior")) { const items = await loadQuizGroup(g.id); const q = items.find((i) => i.kind === "mc" && /^⑥ /m.test(i.q)); if (q) return q.id; } return null; });
 if (six) {
