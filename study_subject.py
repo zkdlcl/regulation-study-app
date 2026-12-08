@@ -80,7 +80,40 @@ SUBJ_NO = {'보수운영규정': 15, '재무규정': 16, '감사운영규정': 1
 SUBJ_TITLE = {'보수운영규정': '누가 하나 (보수운영규정)', '재무규정': '누가 승인·의결하나 (재무규정)', '감사운영규정': '누가 하나 (감사운영규정)'}
 # 표 번호 → 칩 분류 (subj = 주체 표, all = 어느 칩에서나 보임)
 CATS = {1: 'org', 2: 'org subj', 3: 'org', 4: 'org', 5: 'org', 6: 'op', 7: 'op', 8: 'op subj', 9: 'op', 10: 'op', 11: 'op',
-        12: 'op', 13: 'op', 14: 'all', 15: 'pay subj', 16: 'fin subj', 17: 'aud subj', 18: 'pay'}
+        12: 'op', 13: 'op', 14: 'all', 15: 'pay subj', 16: 'fin subj', 17: 'aud subj', 18: 'pay', 19: 'org'}
+# (조문 표시, 규정, 조문 키, 맡긴 사항, 원문 조각, 헷갈리는 곳 규정, 조문 키, 설명, 그 원문 조각)
+# 원문 조각은 빌드 때 조문 본문에 없으면 멈춘다. 「이 운영규정」이라고 자기를 부르는 보수·재무·감사·여비 문장은 위임이 아니라 넣지 않는다.
+OPS = [
+    ('제17조⑦', '정관', '17', '임원 및 고문의 처우',
+     '임원 및 고문의 처우에 관한 사항은 운영규정으로 정한다.',
+     '정관', '17', '같은 조 ⑥ 상근 임원·고문의 보수는 중앙위원회.',
+     '상근 임원 및 고문의 보수에 관한 사항은 중앙위원회에서 정한다.'),
+    ('제24조⑤', '정관', '24', '정원, 직원의 근무·보수',
+     '정원, 직원의 근무, 보수 등에 관하여는 이를 운영규정으로 정한다.',
+     '운영규정', '24', '운영규정은 직원 보수를 다시 보수운영규정으로 넘긴다.',
+     '따로 「직원 보수 운영규정」으로 정한다.'),
+    ('제25조④', '정관', '25', '지사관하 지부의 운영',
+     '그 운영에 관한 사항은 운영규정으로 정한다.',
+     '정관', '32', '지사 사무국 운영(제32조③)은 시행규칙. 이 항에는 시행규칙이 없다.',
+     '이의 운영에 필요한 사항은 회장이 시행규칙으로 정한다.'),
+    ('제32조②', '정관', '32', '지사운영의 기타 사항',
+     '지사운영에 관한 기타 사항은 본사 운영위원회가 이를 운영규정으로 정한다.',
+     '정관', '32', '같은 조 ③ 사무국 운영은 회장이 시행규칙으로 정한다.',
+     '지사에 사무국을 두고 이의 운영에 필요한 사항은 회장이 시행규칙으로 정한다.'),
+    ('제33조', '정관', '33', '사업기관 등의 설치·운영',
+     '사업기관 등의 설치 및 운영에 관한 사항은 운영규정 또는 시행규칙으로 정한다.',
+     '정관', '34', '바로 다음 자문위원회 설치는 시행규칙만. 이 조 접속은 「또는」.',
+     '그 설치에 필요한 사항은 회장이 이를 시행규칙으로 정한다.'),
+    ('제40조', '정관', '40', '일반회계와 특별회계',
+     '이에 관하여는 운영위원회가 이를 운영규정으로 정한다.',
+     '정관', '44', '재무사무(제44조)는 「운영규정과 시행규칙」. 이 조 주체는 운영위원회.',
+     '운영규정과 시행규칙으로 정한다.'),
+    ('제44조', '정관', '44', '재무사무',
+     '재무사무 및 그에 관련되는 사항에 대하여는 운영규정과 시행규칙으로 정한다.',
+     '정관', '33', '사업기관(제33조)은 「운영규정 또는 시행규칙」. 이 조 접속은 「과」.',
+     '운영규정 또는 시행규칙으로 정한다.'),
+]
+OPS_NOTE = '회장은 적십자사 운영에 필요한 시행규칙을 정관 및 운영규정의 위임에 따라 제정 시행한다'
 CHIPS = [('all', '전체'), ('subj', '👤 주체'), ('org', '조직법·정관'), ('op', '운영규정'), ('pay', '보수'), ('fin', '재무'), ('aud', '감사')]
 MNEMO = os.path.join('docs', 'mnemonic', '보수_지급기준액.webp')
 
@@ -100,6 +133,43 @@ def _blank(quote, subs):
             raise ValueError(f'주체 낱말 없음: {s} / {quote}')
         out = out[:i] + '[[' + e + ']]' + out[i + len(e):]
     return out
+
+
+def _must(arts, law, no, quote):
+    a = arts.get(f'{law}:{no}')
+    if not a or _norm(quote) not in _norm(a['text']):
+        raise ValueError(f'운영규정 위임 표 원문 불일치: {law} 제{no}조 / {quote}')
+
+
+def ops_table(arts):
+    """정관이 운영규정에 맡긴 사항. 조직법에는 그 문구가 없다."""
+    if any('운영규정으로' in a['text'] for a in arts.values() if a['law'] == '조직법'):
+        raise ValueError('조직법에 운영규정 위임이 생겼다. OPS 를 다시 맞춘다.')
+    _must(arts, '정관', '20', OPS_NOTE)
+    _must(arts, '정관', '11', '운영규정의 제정 또는 개정')
+    trs = []
+    for label, law, no, matter, quote, tl, tn, note, tquote in OPS:
+        _must(arts, law, no, quote)
+        _must(arts, tl, tn, tquote)
+        trs.append(
+            '<tr>'
+            f'<td>{html.escape(law, quote=False)} {html.escape(label, quote=False)}</td>'
+            f'<td>{html.escape(matter, quote=False)}</td>'
+            f'<td>“{html.escape(quote, quote=False)}”</td>'
+            f'<td><span class="ops-else">헷갈리는 것</span><br>{html.escape(note, quote=False)}'
+            f'<br><small class="mute">“{html.escape(tquote, quote=False)}”</small></td>'
+            '</tr>'
+        )
+    return (
+        '<h3>19. 운영규정이 정하는 사항</h3>\n'
+        '<p class="mute small">정관이 「운영규정으로 정한다」고 맡긴 문장이다. '
+        '조직법에는 이 문구가 없다. 보수·재무·감사·여비 규정이 자기를 「이 운영규정」이라고 부르는 문장은 위임이 아니라 빼 두었다. '
+        '운영규정을 제정·개정하는 곳은 정관 제11조 제3호 운영위원회다.</p>\n'
+        '<div class="tw"><table class="ops">\n'
+        '<tr><th>조문</th><th>맡긴 사항</th><th>원문</th><th>헷갈리는 것</th></tr>\n'
+        + '\n'.join(trs) + '\n</table></div>\n'
+        '<p class="mute small">방향이 반대: 정관 제20조② “' + html.escape(OPS_NOTE, quote=False) + '.”</p>\n'
+    )
 
 
 def subject_table(law, arts):
@@ -134,6 +204,7 @@ def extend(table, arts, root):
     for law, n in SUBJ_NO.items():
         by[n] = anchor(subject_table(law, arts))
     by[18] = anchor(mnemonic(root) + study_wage.section(arts))
+    by[19] = anchor(ops_table(arts))
     by[14] = by[14].replace('>14. 백지 복원<', '>✍ 백지 복원<', 1)
     order = [n for n in sorted(by) if n != 14] + [14]
     chips = ''.join(f'<button class="chip{" on" if k == "all" else ""}" data-tcat="{k}" aria-pressed="{str(k == "all").lower()}">{t}</button>' for k, t in CHIPS)

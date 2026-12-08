@@ -19,7 +19,15 @@ try {
 
   await ev(() => showTab("table")); await sleep(300);
   ok("칩 7개", (await ev(() => document.querySelectorAll("#p-table .tchips [data-tcat]").length)) === 7);
-  ok("기본 전체 18개 표", (await shown()).length === 18);
+  ok("기본 전체 19개 표", (await shown()).length === 19);
+  ok("운영규정 위임 표", await ev(() => {
+    const h = document.getElementById("table-19");
+    const t = h && h.closest(".tsec").innerText;
+    const rows = document.querySelectorAll("#p-table .ops tr").length;
+    return h && rows === 8 && /운영규정이 정하는 사항/.test(t) && /제32조②/.test(t) && /시행규칙/.test(t) && /직원 보수 운영규정/.test(t);
+  }));
+  await ev(() => document.getElementById("table-19").scrollIntoView());
+  await page.screenshot({ path: "tests/ops-desktop.png" });
   ok("백지 복원 맨 끝", (await shown()).at(-1) === "table-14");
 
   await ev(() => document.querySelector('[data-tcat="subj"]').click());
@@ -91,11 +99,19 @@ try {
     ok(`${n} 가로 넘침 없음`, await ev(() => document.documentElement.scrollWidth <= innerWidth + 1));
     await ev(() => document.getElementById("table-16").scrollIntoView());
     await page.screenshot({ path: `tests/table-cat-fin-${n}.png` });
+    await ev(() => { document.querySelector('[data-tcat="org"]').click(); document.getElementById("table-19").scrollIntoView(); });
+    await sleep(200);
+    ok(`${n} 운영규정 위임 표 보임`, await ev(() => !document.getElementById("table-19").closest(".tsec").hidden));
+    await page.screenshot({ path: `tests/ops-${n}.png` });
   }
   await page.emulateMediaFeatures([{ name: "prefers-color-scheme", value: "dark" }]);
   await ev(() => document.querySelector('[data-tcat="aud"]').click()); await sleep(200);
   await ev(() => document.getElementById("table-17").scrollIntoView());
   await page.screenshot({ path: "tests/table-cat-aud-dark.png" });
+  await page.setViewport({ width: 1180, height: 820 });
+  await ev(() => { document.querySelector('[data-tcat="org"]').click(); document.getElementById("table-19").scrollIntoView(); });
+  await sleep(200);
+  await page.screenshot({ path: "tests/ops-dark.png" });
 
   ok("학습 기록 그대로", (await ev(() => JSON.stringify(S))) === snapshot);
   ok("페이지 오류 없음", errors.length === 0, errors.join(" | "));

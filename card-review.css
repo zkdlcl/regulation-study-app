@@ -10,6 +10,16 @@ body #pk[data-pkrd="1"] .b.b1:not(.rev), body #pk[data-pkrd="2"] .b:not(.rev), b
   color:transparent;background:var(--blank);border-bottom:2px solid var(--blank-line);cursor:pointer;user-select:none}
 body #pk[data-pkrd="1"] .b.b1.rev, body #pk[data-pkrd="2"] .b.rev, body #pk[data-pkrd="3"] .b.rev{background:var(--ok-bg);color:var(--ok);cursor:pointer}/* 대조·숫자 규정별 칩 (table-cat.js) */
 #p-table .tchips{flex-wrap:wrap;gap:6px;margin:8px 0 4px}
+#p-table .ops{min-width:42rem}
+#p-table .ops th:nth-child(1),#p-table .ops td:nth-child(1){white-space:nowrap}
+#p-table .ops-else{display:block;color:var(--warn);font-weight:650;font-size:.78rem}
+@media (max-width:720px){
+  #p-table .ops{min-width:0}
+  #p-table .ops tr:first-child{display:none}
+  #p-table .ops tr{display:block;margin:0 0 10px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--card)}
+  #p-table .ops td{display:block;border:0;padding:2px 0;white-space:normal}
+  #p-table .ops td:nth-child(1){font-weight:700}
+}
 #p-table .tsec[hidden]{display:none}
 #p-table .mnemo summary{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;border:1px solid var(--line2);border-radius:10px;cursor:pointer;font-size:20px;list-style:none}
 #p-table .mnemo summary::-webkit-details-marker{display:none}

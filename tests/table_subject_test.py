@@ -25,9 +25,9 @@ class SubjectTableTests(unittest.TestCase):
 
     def test_sections_and_chips(self):
         ids = [int(x) for x in re.findall(r'id="table-(\d+)"', self.html)]
-        self.assertEqual(sorted(ids), list(range(1, 19)))
+        self.assertEqual(sorted(ids), list(range(1, 20)))
         self.assertEqual(ids[-1], 14, '백지 복원은 맨 끝')
-        self.assertEqual(self.html.count('<section class="tsec"'), 18)
+        self.assertEqual(self.html.count('<section class="tsec"'), 19)
         for k, _ in s.CHIPS:
             self.assertIn(f'data-tcat="{k}"', self.html)
         self.assertEqual(len(re.findall(r'data-cat="[^"]*subj', self.html)), 5)
@@ -38,6 +38,13 @@ class SubjectTableTests(unittest.TestCase):
         self.assertIn('[[각 기관장 및 소속기관장]]은 예산이 정한 각 목', self.html)
         self.assertIn('[[감사반장]]은 감사실시 당일 감사대상기관의 장에게', self.html)
         self.assertIn('data:image/webp;base64,', self.html)
+        self.assertIn('운영규정이 정하는 사항', self.html)
+        self.assertIn('임원 및 고문의 처우에 관한 사항은 운영규정으로 정한다.', self.html)
+        self.assertIn('운영규정 또는 시행규칙으로 정한다.', self.html)
+        self.assertIn('운영규정과 시행규칙으로 정한다.', self.html)
+        self.assertIn('따로 「직원 보수 운영규정」으로 정한다.', self.html)
+        self.assertIn('정관 및 운영규정의 위임에 따라 제정 시행한다', self.html)
+        self.assertEqual(self.html.count('class="ops-else"'), 7)
 
     def test_changed_source_fails(self):
         arts = copy.deepcopy(ARTS)
