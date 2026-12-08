@@ -24,6 +24,34 @@ ok("빈칸 경계: [지사부회장], [면허]가", bl.jisa && bl.myun);
 
 // ── 헤더 검색
 ok("탭 목록에 검색 없음", await ev(() => getComputedStyle(document.querySelector('.tab[data-id="find"]')).display === "none"));
+ok("검색 힌트 Ctrl K", await ev(() => { const k = document.querySelector(".gs-k"); const s = k && getComputedStyle(k); return k && k.textContent === "Ctrl K" && s.display !== "none"; }));
+await page.screenshot({ path: "tests/ux8-search-hint.png" });
+await ev(() => showTab("today"));
+const keys = await ev(() => {
+  const fire = (key, extra) => { const e = new KeyboardEvent("keydown", Object.assign({ key, bubbles: true, cancelable: true }, extra)); document.dispatchEvent(e); return e.defaultPrevented; };
+  const k = fire("k", { ctrlKey: true });
+  const onFind = document.getElementById("p-find").classList.contains("on") && document.activeElement === document.getElementById("gsearch");
+  document.getElementById("gsearch").value = "기존";
+  fire("k", { metaKey: true });
+  const sel = document.activeElement === document.getElementById("gsearch") && document.getElementById("gsearch").selectionStart === 0 && document.getElementById("gsearch").selectionEnd === 2;
+  const f = fire("f", { ctrlKey: true });
+  document.getElementById("gsearch").blur();
+  showTab("read");
+  const slash = fire("/");
+  const slashOk = document.getElementById("p-find").classList.contains("on") && document.activeElement === document.getElementById("gsearch");
+  const box = document.createElement("input"); document.body.appendChild(box); box.focus();
+  const slashIn = fire("/");
+  box.remove();
+  return { k, onFind, sel, f, slash, slashOk, slashIn };
+});
+ok("Ctrl+K·Cmd+K 는 통합검색, Ctrl+F 는 그대로", keys.k && keys.onFind && keys.sel && keys.f === false, JSON.stringify(keys));
+ok("/ 는 입력칸 밖에서만 검색", keys.slash && keys.slashOk && keys.slashIn === false, JSON.stringify(keys));
+await page.keyboard.press("Escape");
+ok("검색창 Esc 는 포커스만 푼다", await ev(() => document.activeElement !== document.getElementById("gsearch") && document.getElementById("p-find").classList.contains("on")));
+await page.setViewport({ width: 390, height: 844 });
+ok("좁은 화면에서는 Ctrl K 힌트를 숨김", await ev(() => getComputedStyle(document.querySelector(".gs-k")).display === "none"));
+await page.setViewport({ width: 1180, height: 820 });
+await ev(() => { const i = document.getElementById("gsearch"); i.value = ""; i.dispatchEvent(new Event("input", { bubbles: true })); i.blur(); showTab("today"); });
 await page.click(".gs"); await page.keyboard.type("서면의결"); await sleep(500);
 ok("헤더 검색 → 결과", await ev(() => document.getElementById("p-find").classList.contains("on") && document.querySelectorAll("#f-out .fr, #f-out .fr2").length > 0));
 await page.screenshot({ path: "ux8-search.png" });

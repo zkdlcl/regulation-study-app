@@ -236,7 +236,7 @@ drawX = function(){
 (function(){
   const hd = $('.hd'); if (!hd || $('#gsearch')) return;
   const wrap = document.createElement('label'); wrap.className = 'gs';
-  wrap.innerHTML = '<span class="gs-ic" aria-hidden="true">🔍</span><input id="gsearch" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="통합검색" aria-label="통합 검색">';
+  wrap.innerHTML = '<span class="gs-ic" aria-hidden="true">🔍</span><input id="gsearch" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="통합검색" aria-label="통합 검색"><kbd class="gs-k">Ctrl K</kbd>';
   hd.querySelector('h1').after(wrap);
   const inp = $('#gsearch'); let tm = 0;
   const run = () => {
@@ -245,12 +245,27 @@ drawX = function(){
     const fq = $('#f-q'); if (fq) fq.value = F.q;
     clearTimeout(tm); tm = setTimeout(findRun, 150);
   };
+  const openSearch = () => {
+    if (curTab() !== 'find') showTab('find');
+    inp.focus();
+    inp.select();
+  };
   inp.addEventListener('input', run);
   inp.addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); run(); } else if (e.key === 'Escape') inp.blur(); });
   document.addEventListener('keydown', e => {
-    if (e.key !== '/' || e.ctrlKey || e.metaKey || (e.target.closest && e.target.closest('input,textarea,select,[contenteditable]'))) return;
-    e.preventDefault(); inp.focus(); inp.select();
-  });
+    if (e.isComposing) return;
+    const el = e.target && e.target.nodeType === 1 ? e.target : document.activeElement;
+    const box = el && el.closest && el.closest('input,textarea,select,[contenteditable]');
+    const typing = !!(box && box.getAttribute('contenteditable') !== 'false');
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (e.key === 'k' || e.key === 'K')){
+      e.preventDefault();
+      openSearch();
+      return;
+    }
+    if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || typing) return;
+    e.preventDefault();
+    openSearch();
+  }, true);
 })();
 const _rFind8 = renderers.find;
 renderers.find = function(){ const g = $('#gsearch'); if (g && g.value !== F.q) g.value = F.q; _rFind8(); };
