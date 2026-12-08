@@ -293,8 +293,9 @@ function syncToc(){
     wrap = document.createElement('div'); wrap.className = 'rd-wrap';
     const aside = document.createElement('aside'); aside.id = 'r-toc'; aside.setAttribute('aria-label', '목차');
     const main = document.createElement('div'); main.className = 'rd-main';
-    body.parentNode.insertBefore(wrap, $('#r-crumb'));
-    main.appendChild($('#r-crumb')); main.appendChild(body); wrap.append(aside, main);
+    /* 현재 위치 막대(#r-crumb)는 머리줄 바로 아래에 두고, 목차·본문만 묶는다 */
+    body.parentNode.insertBefore(wrap, body);
+    main.appendChild(body); wrap.append(aside, main);
     aside.addEventListener('click', e => { const b = e.target.closest('[data-tj]'); if (!b) return; const j = $('#r-jump'); j.value = b.dataset.tj; j.dispatchEvent(new Event('change')); });
   }
   const jump = $('#r-jump'); let h = '';

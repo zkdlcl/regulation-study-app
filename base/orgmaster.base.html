@@ -536,6 +536,7 @@ renderers.read = function(){
   if (!p.dataset.init){
     p.dataset.init = 1;
     p.innerHTML = `
+    <div id="r-crumb" hidden></div>
     <div class="note" id="r-note">✅ 중앙위원회 당연직 장관: 조직법 제11조(2026. 1. 2.~)와 정관 제7조(2026. 4. 1. 개정)가 모두 <b>재정경제부장관</b>으로 일치합니다. 구 명칭 <b>기획재정부장관</b>은 오답 함정으로 나올 수 있으니 주의하세요.</div>
     <div class="toolbar">
       <div class="seg" id="r-law">${[['조직법','조직법'],['정관','정관'],['운영규정','운영규정']].map(l => `<button data-law="${l[0]}">${l[1]}</button>`).join('')}</div>
@@ -551,7 +552,6 @@ renderers.read = function(){
       <span class="mute small" id="r-prog" style="width:100%"></span>
       <span class="mute small" style="width:100%">🏷 표시 안내: <b>1주차·운2</b> = 운영규정 1주차(10/9~15, 1~5장)의 주제 2번, <b>2주차·운7</b> = 2주차(10/16~22, 6~7장)의 주제 7번. 운1~운6은 1주차, 운7~운9는 2주차입니다.</span>
     </div>
-    <div id="r-crumb" hidden></div>
     <div id="r-body"></div>`;
     const fb = document.createElement('div'); fb.className = 'fabs'; fb.id = 'fabs';
     fb.innerHTML = '<button id="fab-back" hidden>↩ 돌아가기</button><button id="fab-resume">▶ 이어 읽기</button><button class="up" id="fab-top" aria-label="맨 위로">↑</button>';
@@ -613,8 +613,8 @@ function drawRead(keepScroll){
       const f = hInfo[i]; if (!f) return;
       const [no, tt] = hm(a.text), meta = `${rng(f.as)} · ${f.as.length}개 조 · 1회독 ${f.read}/${f.as.length}`;
       html += a.lv === 1
-        ? `<div class="ch-h" id="h-${i}" data-hl="1" data-t="${esc(a.text)}"><div class="ch-no">${esc(no)}</div><div class="ch-tt">${esc(tt)}</div><div class="ch-meta">${meta}</div><div class="ch-bar"><i style="width:${pct(f.read, f.as.length)}%"></i></div></div>`
-        : `<div class="sc-h" id="h-${i}" data-hl="2" data-t="${esc(a.text)}"><span class="sc-no">${esc(no)}</span><span class="sc-tt">${esc(tt)}</span><span class="sc-meta">${meta}</span></div>`;
+        ? `<div class="ch-h" id="h-${i}" data-hl="${a.lv}" data-law="${esc(a.law || R.law)}" data-t="${esc(a.text)}"><div class="ch-no">${esc(no)}</div><div class="ch-tt">${esc(tt)}</div><div class="ch-meta">${meta}</div><div class="ch-bar"><i style="width:${pct(f.read, f.as.length)}%"></i></div></div>`
+        : `<div class="sc-h" id="h-${i}" data-hl="${a.lv}" data-law="${esc(a.law || R.law)}" data-t="${esc(a.text)}"><span class="sc-no">${esc(no)}</span><span class="sc-tt">${esc(tt)}</span><span class="sc-meta">${meta}</span></div>`;
       return;
     }
     const n = S.reads[artId(a)] || 0;
