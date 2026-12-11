@@ -2,9 +2,9 @@
    별도 뷰어 없이 브라우저 기본 인쇄(PDF로 저장)로 회독·개정 집중 화면을 A4에 맞게 출력한다.
    사용자 요청: 깔끔한 A4 1단, 개정 이력(.amend) 숨김. */
 .print-head{display:none}
-.btn-print{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-width:34px;height:32px;padding:0 9px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;font-size:.85rem;line-height:1}
-.btn-print:hover{border-color:var(--red);color:var(--red-d)}
-.btn-print svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.btn-print{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-width:34px;height:32px;padding:0 11px;border-radius:99px;border:1px solid var(--line2);background:var(--card);color:var(--ink);cursor:pointer;font-size:.82rem;font-weight:700;line-height:1;white-space:nowrap}
+.btn-print:hover{border-color:var(--red);color:var(--red-d);background:var(--red-bg)}
+.btn-print svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 
 @page{size:A4 portrait;margin:13mm 12mm 14mm 12mm}
 

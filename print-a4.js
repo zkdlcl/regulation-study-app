@@ -45,18 +45,18 @@
   }
 
   function injectReadBtn(){
-    const prog = document.getElementById('r-prog');
-    if (!prog || document.getElementById('btn-print-read')) return;
+    const todayBtn = document.getElementById('r-today');
+    const host = (todayBtn && todayBtn.parentElement) || (document.getElementById('r-prog') && document.getElementById('r-prog').parentElement);
+    if (!host || document.getElementById('btn-print-read')) return;
     const b = document.createElement('button');
     b.type = 'button';
     b.id = 'btn-print-read';
     b.className = 'btn-print';
     b.dataset.printBtn = 'read';
-    b.title = 'A4 PDF 인쇄 (개정 이력 숨김)';
+    b.title = '현재 규정 A4 PDF 인쇄 (개정 이력 숨김)';
     b.setAttribute('aria-label', 'A4 PDF 인쇄');
-    b.innerHTML = ICON;
-    const bar = prog.parentElement;
-    if (bar) bar.appendChild(b);
+    b.innerHTML = ICON + '<span>A4 PDF</span>';
+    host.appendChild(b);
   }
 
   function injectRevBtn(){
@@ -68,7 +68,7 @@
     b.dataset.printBtn = 'rev';
     b.title = '2027 개정 요약 A4 PDF 인쇄';
     b.setAttribute('aria-label', 'A4 PDF 인쇄');
-    b.innerHTML = ICON;
+    b.innerHTML = ICON + '<span>A4 PDF</span>';
     ban.appendChild(b);
   }
 
