@@ -1,0 +1,96 @@
+/* ───────── A4 PDF 인쇄 전용 (print-a4.css) ─────────
+   별도 뷰어 없이 브라우저 기본 인쇄(PDF로 저장)로 회독·개정 집중 화면을 A4에 맞게 출력한다.
+   사용자 요청: 깔끔한 A4 1단, 개정 이력(.amend) 숨김. */
+.print-head{display:none}
+.btn-print{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-width:34px;height:32px;padding:0 9px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;font-size:.85rem;line-height:1}
+.btn-print:hover{border-color:var(--red);color:var(--red-d)}
+.btn-print svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+@page{size:A4 portrait;margin:13mm 12mm 14mm 12mm}
+
+@media print{
+  :root,html,body,[data-theme="dark"]{
+    color-scheme:light !important;
+    --bg:#fff !important;--card:#fff !important;--ink:#111 !important;
+    --mute:#555 !important;--line:#d4d4d8 !important;--line2:#a1a1aa !important;
+    --red:#b91c1c !important;--red-d:#991b1b !important;--red-bg:#fef2f2 !important;
+    --ok:#15803d !important;--ok-bg:#f0fdf4 !important;
+    --warn:#b45309 !important;--warn-bg:#fffbeb !important;
+    --shadow:none !important;
+  }
+  html,body{
+    background:#fff !important;color:#111 !important;
+    font-size:9.8pt !important;line-height:1.58 !important;
+    margin:0 !important;padding:0 !important;
+    -webkit-print-color-adjust:exact;print-color-adjust:exact;
+  }
+  /* 앱 크롬·컨트롤·패널·개정 이력 전부 숨김 */
+  header,nav,.tabs,#tabs,.sub-tabs,#sub-tabs,.nav5-sub,.toolbar,#r-crumb,#r-toc,#r-note,#r-chips,
+  .fabs,.fab,.fab-mode,#pk,.pk,.pk-bg,.toast,.dlg,.modal,
+  .rc,.rc-x,.chap-rc,.art-acts,.kb-bar,.kbx,.tts-bar,.tts-mini,.om-global,
+  #rv-sub,.fsc,.bar,.btn-print,[data-print-btn],.print-hide,
+  .amend{display:none !important}
+
+  /* 활성 탭만 풀폭으로 출력 */
+  main,.wrap,.pane.on{max-width:none !important;width:100% !important;margin:0 !important;padding:0 !important;border:0 !important;box-shadow:none !important}
+  .pane:not(.on){display:none !important}
+
+  /* 인쇄 전용 상단 제목 */
+  .print-head{
+    display:flex !important;align-items:baseline;justify-content:space-between;gap:10px;
+    border-bottom:1.5pt solid #111;padding:0 0 5pt;margin:0 0 10pt;
+  }
+  .print-head .ph-title{font-size:13.5pt;font-weight:800;color:#111;letter-spacing:-.02em}
+  .print-head .ph-meta{font-size:8.5pt;color:#555;white-space:nowrap}
+
+  /* ── 회독 탭(#p-read) ── */
+  #p-read .r-wrap,#p-read .read-grid,#r-body{display:block !important;width:100% !important;max-width:none !important;margin:0 !important;padding:0 !important}
+  #r-body .chap,#r-body h2,#r-body h3{
+    background:none !important;border:0 !important;border-bottom:1pt solid #333 !important;
+    border-radius:0 !important;padding:6pt 0 3pt !important;margin:12pt 0 6pt !important;
+    font-size:11.2pt !important;font-weight:800 !important;color:#111 !important;
+    break-after:avoid;page-break-after:avoid;
+  }
+  #r-body .art{
+    background:#fff !important;border:0 !important;border-bottom:.5pt solid #e4e4e7 !important;
+    border-radius:0 !important;padding:5pt 0 7pt !important;margin:0 0 4pt !important;
+    box-shadow:none !important;
+  }
+  #r-body .art-h{
+    margin:0 0 3pt !important;padding:0 !important;
+    break-after:avoid;page-break-after:avoid;
+  }
+  #r-body .art-h .no{font-size:10.4pt !important;font-weight:800 !important;color:#111 !important}
+  #r-body .art-h .tt{font-size:10pt !important;font-weight:700 !important;color:#222 !important}
+  #r-body .art-h .badge,#r-body .art-h button{display:none !important}
+  #r-body .ln{line-height:1.56 !important;padding:1pt 0 !important}
+  #r-body .xr{color:inherit !important;text-decoration:none !important;border-bottom:0 !important}
+
+  /* 표(별표 포함): 스크롤 잘림 제거 + 행 단위 끊김 방지 */
+  .tw{overflow:visible !important;margin:5pt 0 !important;border:0 !important}
+  .tw table{width:100% !important;border-collapse:collapse !important;font-size:8.6pt !important;line-height:1.42 !important}
+  .tw th,.tw td{border:.5pt solid #999 !important;padding:3pt 5pt !important;vertical-align:top !important;background:#fff !important;color:#111 !important}
+  .tw th{background:#f4f4f5 !important;font-weight:700 !important}
+  .tw thead{display:table-header-group}
+  .tw tr{break-inside:avoid;page-break-inside:avoid}
+
+  /* ── 개정 탭(#p-rev) ── */
+  #p-rev > h2,#p-rev > p.small,#p-rev .rv-hot-banner button,
+  #p-rev .row:has(#rv-hide),#p-rev .rv-item .row:has([data-seen]),
+  #p-rev .rv-item .row:has([data-goart]){display:none !important}
+  #p-rev .rv-hot-banner{
+    background:#fffbeb !important;border:.8pt solid #d97706 !important;
+    border-radius:6pt !important;padding:6pt 9pt !important;margin:0 0 8pt !important;
+  }
+  #p-rev .rv-item{
+    background:#fff !important;border:.6pt solid #bbb !important;border-left:3pt solid #b91c1c !important;
+    border-radius:6pt !important;padding:7pt 9pt !important;margin:0 0 7pt !important;
+    break-inside:avoid;page-break-inside:avoid;
+  }
+  #p-rev .rv-cmp{display:grid !important;grid-template-columns:1fr 1fr !important;gap:7pt !important;margin-top:5pt !important}
+  #p-rev .rv-col{border:.5pt solid #d4d4d8 !important;border-radius:4pt !important;padding:5pt 7pt !important;background:#fafafa !important;font-size:9pt !important}
+  #p-rev .rv-col h4{font-size:8pt !important;margin:0 0 3pt !important}
+  #p-rev .rv-point{margin:5pt 0 0 !important;padding:4pt 7pt !important;font-size:8.6pt !important;background:#fffbeb !important}
+  #p-rev del.rv-del{color:#b91c1c !important;background:#fef2f2 !important}
+  #p-rev .rv-add{color:#15803d !important;background:#f0fdf4 !important}
+}
