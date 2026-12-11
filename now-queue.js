@@ -126,9 +126,13 @@ const NOWQ = (() => {
     try { const items = amendItems(), maxY = +items[0].latest.slice(0, 4), seen = S.revSeen || {};
       return items.filter(it => +it.latest.slice(0, 4) >= maxY - 1 && !seen[revKey(it)]).length; } catch (e){ return 0; }
   }
+  function revHotLeft(){
+    try { const hot = ((D.revBuiltin && D.revBuiltin.changes) || []).filter(c => c.exam !== false), seen = S.revSeen || {};
+      return {left: hot.filter(c => !seen[revHotKey(c)]).length, tot: hot.length}; } catch (e){ return {left: 0, tot: 0}; }
+  }
   function card(){
     const {sc, steps} = plan(), done = doneGet(), next = steps.find(s => !done.has(s.k));
-    const tot = steps.filter(s => !done.has(s.k)).reduce((a, s) => a + s.min, 0), rv = revNew();
+    const tot = steps.filter(s => !done.has(s.k)).reduce((a, s) => a + s.min, 0), rv = revNew(), rh = revHotLeft();
     const scopeTxt = sc.nx ? `다음 시험(${esc(sc.nx.k)}) 범위 먼저` : '';
     return `<div class="card now-card">
       <div class="now-h"><b class="grow">▶ 지금 할 것</b>${tot ? `<span class="mute small">약 ${tot}분</span>` : ''}</div>
@@ -139,6 +143,7 @@ const NOWQ = (() => {
           <button class="rc" data-nowgo="${s.k}">${done.has(s.k) ? '다시' : '시작'}</button></div>`).join('')
         : '<p class="small now-empty">지금 복습할 것이 없습니다. 다음 시험 범위를 📖 회독하거나 🗂 기출의 안 푼 문제를 풀어 보세요.</p>'}
       ${next ? `<button class="b-red now-start" data-nowgo="${next.k}">▶ ${done.size ? '이어서' : '시작'} · ${next.ic} ${esc(next.label)}</button>` : ''}
+      ${rh.left ? `<div class="now-foot"><span class="grow small"><b>🔥 출제 1순위 · 2027 개정 미확인 ${rh.left}/${rh.tot}건</b></span><button class="rc" data-nowrev="hot">바로 보기</button></div>` : ''}
       ${rv ? `<div class="now-foot"><span class="grow small mute">🆕 확인 안 한 최근 개정 ${rv}건</span><button class="rc" data-go="rev">보기</button></div>` : ''}
     </div>`;
   }
@@ -155,6 +160,7 @@ const NOWQ = (() => {
   };
   document.addEventListener('click', e => {
     const g = e.target.closest('[data-nowgo]'); if (g){ go(g.dataset.nowgo); return; }
+    const nr = e.target.closest('[data-nowrev]'); if (nr){ RV.sub = nr.dataset.nowrev; RV.law = '전체'; showTab('rev'); return; }
     if (e.target.closest('[data-nowtoday]')) showTab('today');
   });
   return {plan, scope, go, start, examItems, btItems};

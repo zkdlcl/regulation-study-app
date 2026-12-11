@@ -1,5 +1,5 @@
 /* ───────── 개정 (시행된 최근 개정 + 개정 전·후 비교) ───────── */
-const RV = {sub:'recent', law:'전체', year:'recent', hide:false};
+const RV = {sub:'recent', law:'전체', year:'recent', hide:false, showRef:false};
 const AMEND_RE = /<span class="amend">&lt;([^<]*?)&gt;<\/span>/g;
 function parseMarks(txt){
   const out = []; let kind = '개정', m;
@@ -116,20 +116,72 @@ const REV_PROMPT = `아래는 [규정명]의 개정 내용입니다(신구조문
 [여기에 개정 내용을 붙여 넣기]`;
 
 function revList(){ return ((S.rev && S.rev.changes) || []); }
+function revHotList(){ return ((D.revBuiltin && D.revBuiltin.changes) || []); }
+function revHotKey(c){ return 'hot:' + (c.id || (c.law + ':' + c.no)); }
 renderers.rev = function(){
-  const items = amendItems(), chg = revList();
+  const items = amendItems(), chg = revList(), hotAll = revHotList();
+  const hotExam = hotAll.filter(c => c.exam !== false), hotRef = hotAll.filter(c => c.exam === false);
   const seen = S.revSeen || {};
+  const hotDone = hotExam.filter(c => seen[revHotKey(c)]).length;
   let html = `<h2>개정 내용</h2>
   <div class="seg" id="rv-sub">
     <button data-sub="recent" aria-pressed="${RV.sub === 'recent'}">시행된 최근 개정 (${items.length})</button>
+    ${hotAll.length ? `<button data-sub="hot" aria-pressed="${RV.sub === 'hot'}">🔥 2027 개정 집중 (${hotExam.length})</button>` : ''}
     <button data-sub="cmp" aria-pressed="${RV.sub === 'cmp'}">개정 전·후 비교 (${chg.length})</button>
   </div>`;
-  if (RV.sub === 'recent'){
+  if (RV.sub === 'hot'){
+    const pool = RV.showRef ? hotRef : hotExam;
+    const laws = ['전체', ...new Set(pool.map(c => c.law))];
+    if (!laws.includes(RV.law)) RV.law = '전체';
+    const list = pool.filter(c => RV.law === '전체' || c.law === RV.law);
+    const done = list.filter(c => seen[revHotKey(c)]).length;
+    html += `<div class="rv-hot-banner">
+      <div><b>🔥 출제 1순위 · ${esc((D.revBuiltin && D.revBuiltin.title) || '2027 개정')}</b>
+        <div class="small mute">${esc((D.revBuiltin && D.revBuiltin.source) || '')} · 확인 ${hotDone}/${hotExam.length}</div></div>
+      <div class="row" style="gap:6px">
+        <button class="b-red" data-hottrap="1">⚡ 개정 함정 훈련</button>
+      </div>
+    </div>
+    <div class="fsc">
+      <button data-hotscope="exam" aria-pressed="${!RV.showRef}">시험범위 1순위 (${hotExam.length})</button>
+      ${hotRef.length ? `<button data-hotscope="ref" aria-pressed="${RV.showRef}">참고 · 비시험범위 (${hotRef.length})</button>` : ''}
+    </div>
+    <div class="fsc">${laws.map(l => `<button data-law="${esc(l)}" aria-pressed="${RV.law === l}">${esc(l)}</button>`).join('')}</div>
+    <div class="row" style="margin:6px 0">
+      <label class="small grow"><input type="checkbox" id="rv-hide" ${RV.hide ? 'checked' : ''}> 바뀐 부분 가리고 떠올리기 (눌러서 확인)</label>
+      <span class="small mute">${list.length}건 · 확인 ${done}/${list.length}</span>
+    </div>
+    <div class="bar"><i style="width:${pct(done, list.length)}%"></i></div>`;
+    html += list.map(c => {
+      const d = rvBody(c), key = revHotKey(c), ok = !!seen[key];
+      return `<div class="rv-item rv-hot ${ok ? 'seen' : ''}">
+        <div class="rv-h">
+          ${c.exam !== false ? '<span class="rv-p1">1순위</span>' : '<span class="rv-ref">참고</span>'}
+          <span class="law">${esc(c.law)}</span><span class="no">${esc(nl(c.no))}</span><span class="tt">${esc(c.title || '')}</span>
+          <span class="rv-date">${esc(c.type || '개정')}${c.effective ? ' · ' + esc(c.effective) : ''}</span>
+        </div>
+        <div class="rv-cmp ${RV.hide ? 'rv-hide' : ''}" style="margin-top:8px">
+          <div class="rv-col"><h4>개정 전</h4>${d.b}</div>
+          <div class="rv-col"><h4>개정 후</h4>${d.a}</div>
+        </div>
+        ${c.note ? `<div class="note rv-point" style="margin:8px 0 0">${esc(c.note)}</div>` : ''}
+        <div class="row" style="margin-top:8px">
+          <button class="rc ${ok ? 'has' : ''}" data-seen="${esc(key)}">${ok ? '✓ 확인함' : '확인'}</button>
+          ${c.ref ? `<button class="rc" data-goart="${esc(c.ref)}">원문에서 보기</button>` : ''}
+        </div>
+      </div>`;
+    }).join('');
+  } else if (RV.sub === 'recent'){
     const maxY = +items[0].latest.slice(0, 4);
     const years = {}; items.forEach(i => { const y = i.latest.slice(0, 4); years[y] = (years[y] || 0) + 1; });
     const inYear = i => RV.year === 'all' || (RV.year === 'recent' ? +i.latest.slice(0, 4) >= maxY - 1 : i.latest.slice(0, 4) === RV.year);
     const list = items.filter(i => inYear(i) && (RV.law === '전체' || i.law === RV.law));
     const done = list.filter(i => seen[revKey(i)]).length;
+    html += hotExam.length ? `<div class="rv-hot-banner" style="margin-top:10px">
+      <div><b>🔥 출제 1순위 · 2027 개정 집중 (${hotExam.length}건)</b>
+        <div class="small mute">정관·운영규정·보수·재무·여비 전·후 비교 + 출제 포인트 · 확인 ${hotDone}/${hotExam.length}</div></div>
+      <button class="b-red" data-sub="hot">바로 보기 ▶</button>
+    </div>` : '';
     html += `<p class="small mute" style="margin:10px 0 0">조문 끝의 &lt;개정 …&gt; 표시를 모아 가장 최근 개정일 순으로 보여 줍니다. 개정된 조문은 시험에 다시 나올 가능성이 높습니다.</p>
     <div class="fsc">${['전체'].concat(LAW_LIST).map(l => `<button data-law="${l}" aria-pressed="${RV.law === l}">${l}</button>`).join('')}</div>
     <div class="fsc">
@@ -211,7 +263,9 @@ $('#p-rev').addEventListener('click', e => {
   const law = t.closest('[data-law]'); if (law){ RV.law = law.dataset.law; renderers.rev(); return; }
   const yr = t.closest('[data-year]'); if (yr){ RV.year = yr.dataset.year; renderers.rev(); return; }
   const sn = t.closest('[data-seen]'); if (sn){ S.revSeen = S.revSeen || {}; const k = sn.dataset.seen; if (S.revSeen[k]) delete S.revSeen[k]; else S.revSeen[k] = 1; save(); renderers.rev(); return; }
-  const ga = t.closest('[data-goart]'); if (ga){ showTab('read'); setTimeout(() => goRef('a|' + ga.dataset.goart), 60); return; }
+  const hs = t.closest('[data-hotscope]'); if (hs){ RV.showRef = hs.dataset.hotscope === 'ref'; RV.law = '전체'; renderers.rev(); return; }
+  if (t.closest('[data-hottrap]')){ S.trap = S.trap || {}; S.trap.p = Object.assign({law:'', kind:'', sec:60}, S.trap.p || {}, {law:'@rev'}); save(); showTab('trap'); return; }
+  const ga = t.closest('[data-goart]'); if (ga){ const spec = ga.dataset.goart.includes('|') ? ga.dataset.goart : 'a|' + ga.dataset.goart; showTab('read'); setTimeout(() => goRef(spec), 60); return; }
   const bk = t.closest('.rv-add'); if (bk && bk.closest('.rv-hide')){ bk.classList.toggle('rev'); return; }
   if (t.closest('[data-prompt]')){ copyText(REV_PROMPT, '프롬프트를 복사했습니다. AI에 붙여 넣고 개정 내용을 이어 붙이세요.'); return; }
   if (t.closest('[data-import]')){

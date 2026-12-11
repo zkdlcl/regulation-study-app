@@ -15,4 +15,9 @@ del.rv-del{color:var(--red);text-decoration:line-through;background:var(--red-bg
 .rv-add{background:var(--ok-bg);color:var(--ok);font-weight:700;border-radius:3px;padding:0 2px}
 .rv-hide .rv-add:not(.rev){color:transparent;background:var(--blank);border-bottom:2px solid var(--blank-line);cursor:pointer;user-select:none}
 .rv-hide .rv-add.rev{cursor:pointer}
+.rv-hot-banner{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--warn-bg);border:1px solid var(--warn);border-radius:12px;padding:10px 14px;margin:10px 0}
+.rv-hot{border-left:5px solid var(--red)}
+.rv-p1{font-size:.72rem;font-weight:800;color:#fff;background:var(--red);padding:1px 7px;border-radius:99px}
+.rv-ref{font-size:.72rem;font-weight:700;color:var(--mute);background:var(--bg);border:1px solid var(--line);padding:1px 7px;border-radius:99px}
+.rv-point{border-left:3px solid var(--warn);font-size:.9rem}
 @media (max-width:640px){.rv-cmp{grid-template-columns:1fr}}

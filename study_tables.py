@@ -2,10 +2,11 @@
 import html
 import re
 
-LEAVE_QUOTE = '임신 중인 직원이 모성을 보호하거나 만 8세 이하 또는 초등학교 2학년 이하 자녀(입양한 자녀를 포함한다)를 양육하기 위하여 필요한 때'
+LEAVE_QUOTE = '만 8세 이하 또는 초등학교 2학년 이하 자녀(입양한 자녀를 포함한다)를 양육하기 위하여 필요한 경우'
 REDUCED_QUOTE = '만 12세 이하 또는 초등학교 6학년 이하의 자녀'
 SERVICE_QUOTE = '휴직을 신청하는 직원의 계속근로기간이 6개월 미만(육아휴직 시작일을 기준으로 한다)인 경우 제외한다.'
 ADDITIONAL_QUOTE = '다음의 어느 하나에 해당하는 직원의 경우 6개월 이내에서 추가로 육아휴직을 사용할 수 있으며'
+SHORT_LEAVE_QUOTE = '단기 육아휴직은 1년에 1회 1주 또는 2주 단위로 사용할 수 있고, 근속기간에 포함되는 휴직에서 차감한다.'
 
 
 def text(value):
@@ -47,16 +48,18 @@ def target_for_goal(value, title):
 
 def enrich(data):
     articles = {a.get('no'): a for a in data['articles'] if a['law'] == '운영규정' and a['type'] == 'a'}
-    for no, quote in (('53', LEAVE_QUOTE), ('53', SERVICE_QUOTE), ('54', ADDITIONAL_QUOTE), ('54의2', REDUCED_QUOTE)):
+    for no, quote in (('53', LEAVE_QUOTE), ('53', SERVICE_QUOTE), ('54', ADDITIONAL_QUOTE), ('54', SHORT_LEAVE_QUOTE), ('54의2', REDUCED_QUOTE)):
         if norm(quote) not in norm(articles[no]['html']):
             raise ValueError(f'표 보완 근거 원문 변경: 운영규정 {no} / {quote}')
     table = data['tableHtml']
     old = '<tr><td>육아휴직</td><td>'
     assert table.count(old) == 1, '육아휴직 표 행 확인 필요'
-    target = LEAVE_QUOTE.replace('8세', '[[8세]]').replace('2학년', '[[2학년]]')
+    target = '임신 중 모성보호 · ' + LEAVE_QUOTE.replace('8세', '[[8세]]').replace('2학년', '[[2학년]]') + ' · 남성 직원(유산·조산 위험 임신 배우자 돌봄) · 단기 육아휴직(휴원·휴교·방학·질병 등)'
     service = SERVICE_QUOTE.replace('6개월', '[[6개월]]')
+    short_txt = ' · <b>단기(2027 개정):</b> 연 [[1회]] [[1주]] 또는 [[2주]] 단위, 근속 포함 휴직에서 차감(분할 횟수 제외)'
     table = table.replace(old, '<tr><td>육아휴직<br><small>제53조②4호·제54조7호</small></td><td><b>대상:</b> ' + target + '.<br>' + service + '<br><b>기간·근속:</b> ', 1)
     table = table.replace('· 추가 [[6개월]] · 근속 포함', '· 해당 요건 충족 시 추가 [[6개월]] · 근속 포함', 1)
+    table = table.replace('(셋째부터 전체)</td></tr>', '(셋째부터 전체)' + short_txt + '</td></tr>', 1)
     old_target = '만 [[12세]] 이하(초6 이하)'
     assert table.count(old_target) == 1
     table = table.replace(old_target, '만 [[12세]] 이하 또는 초등학교 [[6학년]] 이하', 1)

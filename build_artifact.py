@@ -45,6 +45,8 @@ D['weak'] = json.load(open(P(os.path.join('kb', 'study', '약점DB.json')), enco
 # 함정 훈련(trap-drill.js): 문장 은행·오답 메모. 모바일 세션에서 게시본에 직접 들어갔던 것을 2026-11-29 게시본에서 소스로 복원(kb/drill.json·kb/wrongNote.json)
 D['drill'] = json.load(open(P(os.path.join('kb', 'drill.json')), encoding='utf8'))
 D['wrongNote'] = json.load(open(P(os.path.join('kb', 'wrongNote.json')), encoding='utf8'))
+# 2026.11.25 의결·2027 개정 전·후 비교 내장 데이터 (rev-tab.js 출제 1순위 개정 집중)
+D['revBuiltin'] = json.load(open(P(os.path.join('kb', 'rev_builtin.json')), encoding='utf8'))
 _ids = {e['id'] for e in D['exam']}
 _wbad = [i['id'] for i in D['weak']['items'] if i['id'] not in _ids]
 if _wbad: sys.exit(f'빌드 멈춤: 약점 DB 문항이 앱에 없음 {_wbad[:5]} (tools/build_weakness.py 를 다시 돌린다)')

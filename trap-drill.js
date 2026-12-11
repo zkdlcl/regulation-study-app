@@ -42,7 +42,7 @@
   const shuffle = a => { for (let i = a.length - 1; i > 0; i--){ const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   /* 약한 것 먼저: 틀린 횟수가 맞힌 횟수보다 많을수록, 처음 보는 문장, 정답률 낮은 갈래 */
   const kdRate = k => { const x = T.kd[k]; return x && x.c + x.w >= 3 ? x.w / (x.c + x.w) : 0.3; };
-  const weight = r => { const s = T.st[r.id]; return 1 + (s ? Math.max(0, s.w - s.c) * 4 : 1.5) + (r.o ? kdRate('O') : kdRate(r.k)) * 3 + (WART.has(r.a) ? 3 : 0); };
+  const weight = r => { const s = T.st[r.id]; return 1 + (s ? Math.max(0, s.w - s.c) * 4 : 1.5) + (r.o ? kdRate('O') : kdRate(r.k)) * 3 + (WART.has(r.a) ? 3 : 0) + (r.rev ? 3 : 0); };
   function pickW(list){ let tot = 0; const w = list.map(r => (tot += weight(r))); const x = Math.random() * tot; return list[w.findIndex(v => v >= x)] || list[0]; }
 
   function compose(target, stemX){
@@ -63,7 +63,7 @@
       let law = T.p.law, stemX = Math.random() < 0.5, t = target;
       if (t) stemX = !t.o;
       else {
-        let cand = BANK.filter(r => (!law || (law === '@wrong' ? isWrong(r) : lawOf(r) === law)) && r.o === (stemX ? 0 : 1) && (!T.p.kind || !stemX || r.k === T.p.kind));
+        let cand = BANK.filter(r => (!law || (law === '@wrong' ? isWrong(r) : law === '@rev' ? !!r.rev : lawOf(r) === law)) && r.o === (stemX ? 0 : 1) && (!T.p.kind || !stemX || r.k === T.p.kind));
         if (!stemX && T.p.kind) cand = cand.filter(r => BANK.some(x => x.o === 0 && x.k === T.p.kind && lawOf(x) === lawOf(r)));
         if (!cand.length) continue;
         t = pickW(cand);
@@ -232,11 +232,11 @@
     const misTop = Object.entries(T.mis).sort((p, q) => q[1] - p[1]).slice(0, 4);
     const due = NOTE.filter(n => !n.due || n.due <= todayKey());
     const chip = (attr, v, l, on) => `<button type="button" ${attr}="${esc(v)}" aria-pressed="${!!on}">${l}</button>`;
-    const nLaw = l => BANK.filter(r => !l || (l === '@wrong' ? isWrong(r) : lawOf(r) === l)).length, nW = nLaw('@wrong');
+    const nLaw = l => BANK.filter(r => !l || (l === '@wrong' ? isWrong(r) : l === '@rev' ? !!r.rev : lawOf(r) === l)).length, nW = nLaw('@wrong'), nR = nLaw('@rev');
     P.innerHTML = `<h2>⚡ 함정 훈련</h2>
       <p class="mute small">기출 선지(원문 그대로 ◯ / 원문 낱말을 바꾼 ✕)를 섞어 <b>옳은 것·옳지 않은 것</b> 4지선다를 새로 만듭니다. 발문 끝을 먼저 고르고, 네 보기를 모두 ◯/✕ 로 표시해야 제출됩니다. 틀린 문장은 쌍둥이로 다시 나와 만점이 될 때까지 이어집니다.</p>
       <div class="cs-box">
-        <div class="cs-row"><span class="cs-lab">범위</span><div class="cs">${nW ? chip('data-tdlaw', '@wrong', `📥 오답 조문 먼저 ${nW}`, T.p.law === '@wrong') : ''}${chip('data-tdlaw', '', `전체 ${nLaw('')}`, !T.p.law)}${LAWS.map(l => chip('data-tdlaw', l, `${esc(l)} ${nLaw(l)}`, T.p.law === l)).join('')}</div></div>
+        <div class="cs-row"><span class="cs-lab">범위</span><div class="cs">${nR ? chip('data-tdlaw', '@rev', `🔥 2027 개정 집중 ${nR}`, T.p.law === '@rev') : ''}${nW ? chip('data-tdlaw', '@wrong', `📥 오답 조문 먼저 ${nW}`, T.p.law === '@wrong') : ''}${chip('data-tdlaw', '', `전체 ${nLaw('')}`, !T.p.law)}${LAWS.map(l => chip('data-tdlaw', l, `${esc(l)} ${nLaw(l)}`, T.p.law === l)).join('')}</div></div>
         <div class="cs-row"><span class="cs-lab">함정</span><div class="cs">${chip('data-tdkind', '', '섞기', !T.p.kind)}${KINDS.map(k => chip('data-tdkind', k, esc(k), T.p.kind === k)).join('')}</div></div>
         <div class="cs-row"><span class="cs-lab">시간</span><div class="cs">${[[0, '끔'], [40, '문항당 40초'], [60, '60초'], [90, '90초']].map(([v, l]) => chip('data-tdsec', v, l, T.p.sec === v)).join('')}</div></div>
       </div>
