@@ -19,7 +19,7 @@
     --shadow:none !important;
   }
   html,body{
-    background:#fff !important;color:#111 !important;
+    background:#fff !important;color:#000 !important;
     font-size:9.8pt !important;line-height:1.58 !important;
     margin:0 !important;padding:0 !important;
     -webkit-print-color-adjust:exact;print-color-adjust:exact;
@@ -28,7 +28,7 @@
   header,nav,.tabs,#tabs,.sub-tabs,#sub-tabs,.nav5-sub,.toolbar,#r-crumb,#r-toc,#r-note,#r-chips,
   .fabs,.fab,.fab-mode,#pk,.pk,.pk-bg,.toast,.dlg,.modal,
   .rc,.rc-x,.chap-rc,.art-acts,.kb-bar,.kbx,.tts-bar,.tts-mini,.om-global,
-  #rv-sub,.fsc,.bar,.btn-print,[data-print-btn],.print-hide,
+  #rv-sub,.fsc,.bar,.h-bar,.btn-print,[data-print-btn],.print-hide,
   .amend{display:none !important}
 
   /* 활성 탭만 풀폭으로 출력 */
@@ -60,11 +60,14 @@
     margin:0 0 3pt !important;padding:0 !important;
     break-after:avoid;page-break-after:avoid;
   }
-  #r-body .art-h .no{font-size:10.4pt !important;font-weight:800 !important;color:#111 !important}
-  #r-body .art-h .tt{font-size:10pt !important;font-weight:700 !important;color:#222 !important}
+  #r-body .art-h .no{font-size:10.4pt !important;font-weight:800 !important;color:#000 !important}
+  #r-body .art-h .tt{font-size:10pt !important;font-weight:700 !important;color:#111 !important}
   #r-body .art-h .badge,#r-body .art-h button{display:none !important}
-  #r-body .ln{line-height:1.56 !important;padding:1pt 0 !important}
+  #r-body .ln{line-height:1.58 !important;padding-top:1.2pt !important;padding-bottom:1.2pt !important;color:#000 !important}
   #r-body .xr{color:inherit !important;text-decoration:none !important;border-bottom:0 !important}
+  /* 원문 회독 인쇄 시 숫자·주체(b1)·동사(b2)를 또렷하게 강조 (가리기 1·2단계일 때는 빈칸 유지) */
+  body:not([data-rd="1"]):not([data-rd="2"]) #r-body .b1{color:#b91c1c !important;font-weight:700 !important}
+  body:not([data-rd="1"]):not([data-rd="2"]) #r-body .b2{color:#1d4ed8 !important;font-weight:600 !important}
 
   /* 표(별표 포함): 스크롤 잘림 제거 + 행 단위 끊김 방지 */
   .tw{overflow:visible !important;margin:5pt 0 !important;border:0 !important}
