@@ -43,9 +43,37 @@ class ExportTests(unittest.TestCase):
         self.assertTrue(self.by['sen-104-7']['core'])
         self.assertEqual(self.by['sen-104-6']['answer'], 1)
 
-    def test_multi_answer_dropped(self):
-        self.assertNotIn('past-06-15', self.by)
-        self.assertGreater(self.skipped.get('복수정답', 0), 0)
+    def test_recent_scope_and_category(self):
+        self.assertNotIn('past-01-1', self.by)
+        self.assertEqual(self.by['past-07-1']['category'], '기출')
+        self.assertEqual(self.by['past-07-1']['source'], '2024년 4급 기출')
+        self.assertEqual(self.by['sen-104-10']['category'], '스터디')
+        self.assertIn('past-07-11', self.by)
+        self.assertIn('past-08-25', self.by)
+        sources = {r['source'] for r in self.rows}
+        self.assertEqual(sources, {
+            '2024년 4급 기출', '2025년 4급 기출', '2024년 전직시험',
+            '2026년 황해민 (국제인도법 11/17)', '2026년 전영민 (국제인도법 11/19)',
+            '2026년 전영민 (국제인도법·규약 12/3)', '2026년 전영민 (조직법·정관 12/10)',
+            '2026년 이재길 (조직법·정관 12/10)', '2026년 황해민 (조직법·정관 12/7)',
+        })
+
+    def test_unsolvable_and_multi(self):
+        all_rows, skipped = mod.collect('all')
+        ids = {r['sourceId'] for r in all_rows}
+        self.assertNotIn('sen-047-44', ids)
+        self.assertNotIn('sen-007-1', ids)
+        self.assertNotIn('sen-007-2', ids)
+        self.assertNotIn('sen-020-21', ids)
+        self.assertNotIn('past-06-15', ids)
+        self.assertIn('sen-010-15', ids)
+        self.assertIn('sen-087-18', ids)
+        self.assertIn('sen-098-14', ids)
+        self.assertGreater(skipped.get('복수정답', 0), 0)
+        self.assertGreater(skipped.get('단독 풀이 불가', 0), 0)
+        self.assertTrue(mod.missing_material('조직법 및 정관에 관한 사항이다. A~C에 관한 내용으로 보기 중 옳지 않은 것은?'))
+        self.assertIsNone(mod.missing_material(
+            '다음 【보기】 가~라의 인원 수의 합은?\n【보기】\n가. 위원 수\n나. 위원 수\n다. 심사\n라. 승진'))
 
     def test_meta_date_predicate(self):
         self.assertTrue(mod.is_meta_date('이 규정의 개정 연도는?\n① 2020년'))
@@ -59,6 +87,11 @@ class ExportTests(unittest.TestCase):
         self.assertEqual(on_disk[0]['id'], 1000)
         self.assertEqual(len(on_disk), len(self.rows))
         self.assertEqual(on_disk[0]['sourceId'], self.rows[0]['sourceId'])
+        self.assertIn('category', on_disk[0])
+        all_disk = json.loads(mod.OUT_ALL_PATH.read_text(encoding='utf-8'))
+        self.assertGreater(len(all_disk), len(on_disk))
+        self.assertEqual(all_disk[0]['id'], 1000)
+        self.assertTrue(all(r['category'] in ('기출', '스터디') for r in all_disk))
 
 
 if __name__ == '__main__':
