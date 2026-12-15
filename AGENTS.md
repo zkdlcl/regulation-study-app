@@ -6,7 +6,7 @@ Claude Code·Codex·Antigravity(Gemini)·Cursor(클라우드 에이전트 포함
 사용자는 7년차 개발자이고 혼자 운영한다(기술 용어 그대로, 간결하게). UI 취향: 태블릿 우선·아이콘만·칩 방식(드롭다운 싫어함).
 
 ## 도구 공통 시작·점검
-- 새 클론·새 세션은 `python -X utf8 tools/ai_harness.py start`: 스킬·규칙 링크 확인, 작업 줄 인계, Git 상태를 함께 본다.
+- 새 클론·새 세션은 `python -X utf8 tools/ai_harness.py start`: 스킬·규칙 링크 확인, 원격(`origin/main`) 최신 여부 확인(뒤처졌으면 작업 전 `git pull --rebase origin main`), 작업 줄 인계, Git 상태를 함께 본다.
 - 도구 설정·하네스 수정 후 `python -X utf8 tools/ai_harness.py verify`. 앱 변경은 별도로 `artifact-release`의 빌드·브라우저 검증을 따른다.
 - 종료 전 `python -X utf8 tools/ai_harness.py status`. 훅이 없는 도구도 같은 명령으로 인계·미푸시를 확인한다.
 - 훅 실행·사용률 계측 지원은 도구마다 다르다. 신뢰·실행을 확인하지 않은 훅을 작동 중이라고 단정하지 않는다.

@@ -1,7 +1,7 @@
 """컨텍스트 보호 훅 (Claude Code · Codex 공용). 표준 라이브러리만 쓴다. 푸시·게시·커밋 기능 없음.
   pretool     큰 DB 파일을 통째로 읽으려는 Read/Bash 를 막고 tools/kbq.py 로 안내
   prompt      지원되는 usage 형식으로 컨텍스트 사용률을 계산해 70%·85% 에서 한 줄 알림
-  resume      세션 시작(startup/resume/clear/compact) 때 kb/진행/ 의 상태·다음·최근 메모 주입
+  resume      세션 시작(startup/resume/clear/compact) 때 origin/main 최신 여부 확인 및 kb/진행/ 의 상태·다음·최근 메모 주입
   precompact  압축 직전 git 상태를 .git/study-harness/ctx-handoff.md 에 저장
   stop        턴 끝에 미커밋·미푸시 알림(커밋 안 함)
   Write 가드  병렬 세션 공용 진행 파일의 통째 덮어쓰기 차단
@@ -159,12 +159,43 @@ RESUME_MAX = 3000      # SessionStart 주입 한도(자). 넘치면 오래된 �
 RESUME_MEMOS = 10      # 최근 메모 몇 줄
 
 
+def remote_sync_notice(root=None, timeout=5):
+    """원격 origin/main 이 로컬 HEAD 보다 앞서 있으면 경고 한 블록을 돌려준다."""
+    root = Path(root) if root is not None else ROOT
+    if os.environ.get('CTX_SKIP_FETCH') == '1' or not (root / '.git').exists():
+        return ''
+    env = {**os.environ, 'GIT_TERMINAL_PROMPT': '0'}
+    kw = dict(cwd=root, capture_output=True, encoding='utf8', errors='replace', env=env, stdin=subprocess.DEVNULL)
+    if subprocess.run(['git', 'remote', 'get-url', 'origin'], **kw).returncode != 0:
+        return ''
+    try:
+        fetched = subprocess.run(['git', 'fetch', '--quiet', 'origin', 'main'], timeout=timeout, **kw)
+    except subprocess.TimeoutExpired:
+        return '원격(origin/main) 확인 보류(오프라인·시간 초과) — 필요 시 git pull --rebase origin main 확인.'
+    if fetched.returncode != 0:
+        return '원격(origin/main) 확인 보류(오프라인·시간 초과) — 필요 시 git pull --rebase origin main 확인.'
+    counts = subprocess.run(['git', 'rev-list', '--left-right', '--count', 'HEAD...origin/main'], **kw)
+    if counts.returncode != 0:
+        return ''
+    parts = counts.stdout.strip().split()
+    behind = int(parts[1]) if len(parts) == 2 and parts[1].isdigit() else 0
+    if behind <= 0:
+        return ''
+    commits = subprocess.run(['git', 'log', '--oneline', '-n', '3', 'HEAD..origin/main'], **kw)
+    recent = ' / '.join(l.strip() for l in commits.stdout.splitlines() if l.strip())
+    msg = f'⚠️ 원격 origin/main 이 {behind}커밋 앞서 있음 — 작업 전 `git pull --rebase origin main` 으로 먼저 받으세요.'
+    return f'{msg}\n(최근 앞선 커밋: {recent})' if recent else msg
+
+
 def resume(_):
     d = ROOT / 'kb' / '진행'
     if not d.is_dir():
         return {}
     head = ('진행 인계(kb/진행/ 발췌, 최신 메모가 맨 아래). 응답은 한국어. 큰 DB 파일은 통독하지 말고 tools/kbq.py 로 조회한다. '
             '병렬 세션이 있을 수 있다: 자기 작업 줄 파일만 Edit, 메모는 `kbq.py checkpoint --줄 <줄>`.\n')
+    sync = remote_sync_notice(ROOT)
+    if sync:
+        head = sync + '\n' + head
     rows = []
     for f in sorted(d.glob('*.md')):
         if f.name == 'README.md':

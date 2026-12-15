@@ -1,6 +1,6 @@
 """모든 AI 도구의 공용 진입점. 시작·설정 점검·진행 인계만 수행한다.
 
-start: 링크 설치·인계·Git 상태 / check: 설정 검사 / status: 진행·Git 상태
+start: 링크 설치·원격 확인·인계·Git 상태 / check: 설정 검사 / status: 진행·원격·Git 상태
 verify: 설정 검사 및 하네스 테스트. 앱 변경 검증은 artifact-release를 따른다.
 """
 import argparse
@@ -38,6 +38,8 @@ def check():
 def status():
     context = ctx_guard.resume({}).get('hookSpecificOutput', {}).get('additionalContext', '')
     print(context or '진행 인계 없음', flush=True)
+    if '원격 origin/main' not in context and '원격(origin/main)' not in context:
+        print('원격 동기화: origin/main 최신.', flush=True)
     command(['git', 'status', '--short'])
     command(['git', 'branch', '-vv'])
     print('검증 후 git add -A → [작업줄] 커밋 → git pull --rebase → git push. 게시는 Claude Artifact 도구만.', flush=True)

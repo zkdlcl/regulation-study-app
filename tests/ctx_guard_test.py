@@ -1,6 +1,7 @@
 import importlib.util
 import json
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -161,6 +162,67 @@ class WrongQueueTest(unittest.TestCase):
             self.assertLess(due.index('w001'), due.index('w002'))       # 확신 오답 먼저
             self.assertIn('상자 1', kbq.wrong(['hit', 'w001', '맞음']))
             self.assertIn('상자 0', kbq.wrong(['hit', 'w002', '틀림', '애매']))
+
+
+class RemoteSyncTest(unittest.TestCase):
+    def _git(self, cwd, *args):
+        return subprocess.run(['git', *args], cwd=cwd, check=True, capture_output=True, encoding='utf8', errors='replace').stdout.strip()
+
+    def test_remote_sync_notice_and_resume_warning(self):
+        with tempfile.TemporaryDirectory() as d:
+            base = Path(d)
+            remote = base / 'origin.git'
+            clone1 = base / 'clone1'
+            clone2 = base / 'clone2'
+            self._git(base, 'init', '--bare', '-b', 'main', str(remote))
+            self._git(base, 'clone', str(remote), str(clone1))
+            for p in (clone1,):
+                self._git(p, 'checkout', '-B', 'main')
+                self._git(p, 'config', 'user.name', 'Test')
+                self._git(p, 'config', 'user.email', 'test@example.invalid')
+            (clone1 / 'kb' / '진행').mkdir(parents=True)
+            (clone1 / 'kb' / '진행' / '테스트.md').write_text('# 테스트\n상태: 진행 중\n다음: 확인\n', encoding='utf8')
+            (clone1 / 'README.md').write_text('init\n', encoding='utf8')
+            self._git(clone1, 'add', '.')
+            self._git(clone1, 'commit', '-m', 'init')
+            self._git(clone1, 'push', '-u', 'origin', 'main')
+
+            self.assertEqual(guard.remote_sync_notice(clone1), '')
+
+            self._git(base, 'clone', str(remote), str(clone2))
+            self._git(clone2, 'config', 'user.name', 'Test2')
+            self._git(clone2, 'config', 'user.email', 'test2@example.invalid')
+            (clone2 / 'a.txt').write_text('1\n', encoding='utf8')
+            self._git(clone2, 'add', 'a.txt')
+            self._git(clone2, 'commit', '-m', '원격 커밋 1')
+            (clone2 / 'b.txt').write_text('2\n', encoding='utf8')
+            self._git(clone2, 'add', 'b.txt')
+            self._git(clone2, 'commit', '-m', '원격 커밋 2')
+            self._git(clone2, 'push', 'origin', 'main')
+
+            notice = guard.remote_sync_notice(clone1)
+            self.assertIn('2커밋 앞서 있음', notice)
+            self.assertIn('git pull --rebase origin main', notice)
+            self.assertIn('원격 커밋 2', notice)
+
+            old_root = guard.ROOT
+            guard.ROOT = clone1
+            try:
+                ctx = guard.resume({})['hookSpecificOutput']['additionalContext']
+            finally:
+                guard.ROOT = old_root
+            self.assertTrue(ctx.startswith('⚠️ 원격 origin/main 이 2커밋 앞서 있음'))
+            self.assertLessEqual(len(ctx), guard.RESUME_MAX)
+
+            old_skip = os.environ.get('CTX_SKIP_FETCH')
+            os.environ['CTX_SKIP_FETCH'] = '1'
+            try:
+                self.assertEqual(guard.remote_sync_notice(clone1), '')
+            finally:
+                if old_skip is None:
+                    os.environ.pop('CTX_SKIP_FETCH', None)
+                else:
+                    os.environ['CTX_SKIP_FETCH'] = old_skip
 
 
 if __name__ == '__main__':
