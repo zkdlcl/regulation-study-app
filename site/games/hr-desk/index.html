@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="ko" data-ga-turn="turn" data-ga-flow="off" data-ga-state="ready">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title data-i18n="title">인사결재 데스크</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Mono:wght@600;700&family=Noto+Sans+KR:wght@500;700;900&display=swap" />
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<div class="desk-shell">
+  <!-- 상단 관공서 데스크 HUD -->
+  <header id="hud" class="topbar" data-ga-hud>
+    <div class="brand-box">
+      <span class="seal-tag">공공기관 인사결재</span>
+      <div class="brand-titles">
+        <h1 data-ga-copy="title" data-i18n="title">인사결재 데스크</h1>
+        <p data-ga-copy="subtitle" data-i18n="subtitle">직원운영규정·인사관리시행규칙 서류 결재 판정</p>
+      </div>
+    </div>
+
+    <div class="hud-meters">
+      <div class="meter-chip shift-chip" id="shift-chip">결재함 1/4 · 1/20</div>
+      <div class="meter-chip shield-chip" id="shield-meter" aria-label="감사 신뢰도">
+        <span class="meter-lbl" data-i18n="hud.shields">감사 신뢰도</span>
+        <span class="shield-icons" id="shield-icons"></span>
+      </div>
+      <div class="meter-chip score-chip" id="score-meter">
+        <span class="meter-lbl" data-i18n="hud.score">점수</span>
+        <strong id="score-val">0</strong>
+        <span class="combo-pill" id="combo-val" hidden></span>
+        <span class="speed-pill" id="speed-val" hidden></span>
+      </div>
+    </div>
+
+    <div class="hud-tools">
+      <button type="button" class="tool-chip" id="btn-lawbook" data-i18n="hud.lawBook">규정집 열람</button>
+      <button type="button" class="tool-chip" id="btn-sound" aria-pressed="false" data-i18n="hud.soundOff">효과음 꺼짐</button>
+      <button type="button" class="tool-chip" id="pause" data-ga-ui="pause" data-i18n="hud.pause" hidden>일시정지</button>
+      <a class="tool-chip back-chip" id="btn-back" href="../../index.html" data-i18n="hud.backApp">학습 앱으로</a>
+    </div>
+  </header>
+
+  <!-- 안내 한 줄 -->
+  <p class="goal-banner" id="goal" data-ga-goal data-i18n="goal">서류철과 규정 원문을 대조해 승인 또는 반려 사유 도장을 찍으세요 (감사 지적 3회 시 결재 정지).</p>
+
+  <!-- 메인 결재 데스크 (태블릿 좌우 2단) -->
+  <main id="world" class="desk-grid" data-ga-world data-ga-art-stage data-ga-world-surface>
+    <!-- 좌측: 마닐라 서류철 (인사기록부 + 관련 규정 칩) -->
+    <section class="folder-col" aria-label="직원 인사기록부 서류철">
+      <div class="folder-tab-row">
+        <span class="folder-tab" id="folder-tab">제1결재함 · 총무인사팀</span>
+        <button type="button" class="mobile-fold-btn" id="btn-toggle-folder" aria-expanded="true">서류철 접기</button>
+      </div>
+      <article class="manila-folder" id="manila-folder">
+        <div class="folder-header">
+          <div class="clip-badge" aria-hidden="true">
+            <svg viewBox="0 0 28 40" width="22" height="32" fill="none" stroke="currentColor" stroke-width="3">
+              <path d="M18 10v18a6 6 0 0 1-12 0V8a8 8 0 0 1 16 0v20a10 10 0 0 1-20 0V12" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div class="folder-title-wrap">
+            <div class="folder-kicker" id="folder-head">직원 운영규정에 관한 사항이다.</div>
+            <h2 class="folder-theme" id="folder-theme">연차 발생 · 경력 인정 · 신규임용자과정</h2>
+          </div>
+          <div class="case-dots" id="case-dots" aria-label="현재 사례 진행도"></div>
+        </div>
+        <div class="dossier-body" id="dossier-body"></div>
+        <div class="folder-laws">
+          <span class="laws-lbl">관련 원문 열람</span>
+          <div class="law-chips" id="folder-law-chips"></div>
+        </div>
+      </article>
+    </section>
+
+    <!-- 우측: 결재판 + 공문 기안서 + 도장 덱 + 감사 피드백 -->
+    <section class="approval-col" aria-label="결재 기안서 및 도장 데스크">
+      <!-- 볼드 코믹 오피스 주무관/감사관 리액션 바 -->
+      <div class="officer-bar" id="officer-bar">
+        <div class="portrait-box" id="officer-portrait" aria-hidden="true"></div>
+        <div class="speech-wrap" data-ga-feedback>
+          <span class="officer-name" id="officer-name">박주무관 · 총무인사팀</span>
+          <p class="speech-bubble" id="officer-line">오늘 결재함 20건 올라왔습니다. 원문대로 꼼꼼히 봐주세요!</p>
+        </div>
+      </div>
+
+      <!-- 빨간 결재 바인더 안의 공문 기안서 -->
+      <div class="binder-frame" id="binder-frame">
+        <div class="doc-paper" id="doc-paper">
+          <div class="doc-meta-row">
+            <span class="doc-no" id="doc-no">인사-2026-01-01</span>
+            <span class="audit-mode-pill" id="audit-mode-pill"><span class="live-lamp" aria-hidden="true"></span><span id="audit-mode-text">수습 지도 (차감 면제)</span></span>
+            <span class="doc-marker" id="doc-marker">기안 [가]</span>
+            <span class="doc-step" id="doc-step">1 / 20</span>
+          </div>
+          <div class="doc-stamp-table" aria-hidden="true">
+            <div class="st-cell"><span>기안</span><strong id="doc-drafter">박주무관</strong></div>
+            <div class="st-cell"><span>검토</span><strong>팀장</strong></div>
+            <div class="st-cell st-active"><span>결재</span><strong id="doc-seal-slot">대기</strong></div>
+          </div>
+          <div class="doc-text-wrap">
+            <p class="doc-text" id="doc-text"></p>
+          </div>
+          <!-- 쾅 찍히는 잉크 도장 오버레이 -->
+          <div class="stamp-fx" id="stamp-fx" aria-hidden="true"></div>
+        </div>
+
+        <!-- 결재 도장 덱 (1탭 승인 / 4대 사유 반려 / 보류) -->
+        <div class="stamp-deck" id="stamp-deck">
+          <div class="deck-primary">
+            <button type="button" class="stamp-btn stamp-approve" data-ga-action="approve" data-ga-prompt="approve" id="act-approve">
+              <span class="key-cap">1</span>
+              <span class="btn-title" data-i18n="action.approve">결재 승인</span>
+              <span class="btn-sub">원문 일치 · 이상 없음</span>
+            </button>
+            <button type="button" class="stamp-btn stamp-defer" data-ga-action="defer" id="act-defer">
+              <span class="key-cap">0</span>
+              <span class="btn-title" data-i18n="action.defer">보류·감사실 이관</span>
+              <span class="btn-sub">신뢰도 -1</span>
+            </button>
+          </div>
+
+          <div class="reject-rack">
+            <div class="rack-head">반려 도장 · 위반 함정 사유 선택 (원탭 결재)</div>
+            <div class="reject-grid">
+              <button type="button" class="stamp-btn stamp-reject" data-ga-action="reject-period">
+                <span class="key-cap">2</span>
+                <span class="btn-title" data-i18n="action.reject.period">기산점·기한</span>
+                <span class="btn-sub">입사/임용·15/30일·휴일산입</span>
+              </button>
+              <button type="button" class="stamp-btn stamp-reject" data-ga-action="reject-authority">
+                <span class="key-cap">3</span>
+                <span class="btn-title" data-i18n="action.reject.authority">권한·주체</span>
+                <span class="btn-sub">발령권·처분권·소속기관장</span>
+              </button>
+              <button type="button" class="stamp-btn stamp-reject" data-ga-action="reject-career">
+                <span class="key-cap">4</span>
+                <span class="btn-title" data-i18n="action.reject.career">경력·환산</span>
+                <span class="btn-sub">직렬 환산율·면허 취득시점</span>
+              </button>
+              <button type="button" class="stamp-btn stamp-reject" data-ga-action="reject-discipline">
+                <span class="key-cap">5</span>
+                <span class="btn-title" data-i18n="action.reject.discipline">구분·양정</span>
+                <span class="btn-sub">중/경징계·별표5·승진제한</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 직전 결재 피드백 & 규정 원문 포스트잇 -->
+      <aside class="feedback-slip" id="feedback-slip" aria-live="polite" hidden></aside>
+
+      <!-- 결재 종료 결과판 -->
+      <section class="ending-card" id="ending-card" hidden>
+        <div class="ending-banner" id="ending-banner">
+          <div class="ending-seal" id="ending-seal">결재 완료</div>
+          <h2 id="result"></h2>
+          <p id="ending-cause" class="ending-cause" hidden></p>
+        </div>
+        <div class="ending-stats" id="ending-stats"></div>
+        <div class="ending-actions">
+          <button type="button" class="stamp-btn stamp-approve" data-ga-restart data-ga-ui="restart" id="btn-retry" data-i18n="action.retry">다시 결재하기</button>
+          <button type="button" class="tool-chip" data-ga-ui="reset" id="end-reset">시작 화면</button>
+          <button type="button" class="tool-chip" id="btn-wrong-toggle" hidden data-i18n="action.reviewWrong">오답 서류함 보기</button>
+        </div>
+        <div class="case-filter-row" id="ending-case-chips"></div>
+        <section class="history-wrap" data-ga-history-container hidden></section>
+        <div class="wrong-drawer" id="wrong-drawer" hidden></div>
+      </section>
+    </section>
+  </main>
+</div>
+
+<!-- 시작 준비 오버레이 (한국어 전용, ga-ui="start") -->
+<div class="modal-backdrop" id="ready-overlay" role="dialog" aria-modal="true" aria-labelledby="ready-heading">
+  <section class="ready-card">
+    <div class="ready-ribbon">공공기관 승진고시 · 실전 결재 시뮬레이션</div>
+    <h2 class="ready-title" id="ready-heading">인사결재 데스크</h2>
+    <p class="ready-sub">직원운영규정 · 인사관리시행규칙 원문 대조 결재 (cases.py 단일 원천)</p>
+    <ul class="ready-rules">
+      <li data-i18n="ready.rule1">좌측 마닐라 서류철의 날짜·직렬·직위·징계 경과를 확인합니다.</li>
+      <li data-i18n="ready.rule2">기안서가 원문과 맞으면 [승인], 틀리면 4개 [반려 사유] 중 정확한 함정을 찍습니다.</li>
+      <li data-i18n="ready.rule3">오판·보류 3회 누적 시 감사 조치로 종료되며, 틀릴 때마다 규정 원문과 계산식이 즉시 공개됩니다.</li>
+    </ul>
+    <div class="case-filter-row" id="ready-case-chips"></div>
+    <button type="button" class="ready-start-btn" data-ga-ui="start" id="btn-start" data-i18n="ready.start">결재 업무 개시</button>
+  </section>
+</div>
+
+<!-- 일시정지 오버레이 -->
+<div class="modal-backdrop" id="pause-overlay" role="dialog" aria-modal="true" aria-labelledby="pause-heading" hidden>
+  <section class="ready-card pause-card" id="menu">
+    <div class="ready-ribbon">결재 일시중지</div>
+    <h2 class="ready-title" id="pause-heading">업무 잠시 멈춤</h2>
+    <p class="ready-sub">현재 결재 진행 상태가 그대로 보존됩니다.</p>
+    <div class="pause-actions">
+      <button type="button" class="ready-start-btn" data-ga-ui="resume" id="btn-resume">계속 결재하기</button>
+      <button type="button" class="tool-chip pause-reset-btn" data-ga-ui="reset" id="btn-reset">처음부터 다시</button>
+    </div>
+  </section>
+</div>
+
+<!-- 규정집 원문 빠른 열람 모달 -->
+<dialog class="law-modal" id="law-modal" aria-label="관련 규정 원문 열람">
+  <div class="law-modal-head">
+    <h3>규정 원문 빠른 열람 (실제 수록 원문)</h3>
+    <button type="button" class="tool-chip" id="law-modal-close">닫기</button>
+  </div>
+  <div class="law-modal-chips" id="law-modal-chips"></div>
+  <div class="law-modal-body" id="law-modal-body"></div>
+</dialog>
+
+<div class="ceremony-toast" id="ceremony" aria-live="polite"></div>
+
+<script src="data.js"></script>
+<script src="ga-kernel.js"></script>
+<script src="rules.js"></script>
+<script src="i18n.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

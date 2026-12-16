@@ -1,0 +1,15 @@
+{
+  "name": "regulation-study-app",
+  "private": true,
+  "description": "승진고시 마스터 + Game-Anything 기반 학습 미니게임",
+  "scripts": {
+    "ga": "ga",
+    "game:export": "python -X utf8 tools/export_hr_desk.py",
+    "game:serve": "ga serve games/hr-desk",
+    "game:spec": "ga spec-check games/hr-desk --lint",
+    "game:verify": "ga verify games/hr-desk --details"
+  },
+  "devDependencies": {
+    "game-anything": "0.1.3"
+  }
+}

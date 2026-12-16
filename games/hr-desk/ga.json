@@ -1,0 +1,107 @@
+{
+  "id": "hr-desk",
+  "title": "인사결재 데스크",
+  "subtitle": "직원운영규정·인사관리시행규칙 서류 결재 판정 게임",
+  "tagline": "서류철과 규정 원문을 대조해 쾅! 승인·반려 도장을 찍는 승진고시 관공서 결재 데스크",
+  "domain": "직원운영규정·인사관리시행규칙",
+  "knowledgeGoal": "직원 인사기록부와 직원운영규정·인사관리시행규칙 원문을 대조해 기안서의 승인·반려 및 반려 사유를 정확히 판정한다.",
+  "genre": {
+    "ko": "관공서 서류 결재"
+  },
+  "minutes": 8,
+  "entry": "game/index.html",
+  "version": "0.1.0",
+  "engine": "plain",
+  "claims": {
+    "knowledge": true,
+    "agents": false
+  },
+  "platforms": [
+    "desktop",
+    "phone"
+  ],
+  "orientation": "any",
+  "presentation": "dom",
+  "viewport": {
+    "width": 1280,
+    "height": 800
+  },
+  "i18n": {
+    "locales": [
+      "ko"
+    ],
+    "default": "ko",
+    "dir": "game/i18n"
+  },
+  "notext": {
+    "textDriven": true,
+    "endings": "win-loss"
+  },
+  "world": {
+    "layout": "non-spatial"
+  },
+  "ux": {
+    "consequences": "reaction",
+    "numericMeters": false,
+    "turnLimits": false,
+    "loss": "event"
+  },
+  "audio": {
+    "mode": "opt-in",
+    "music": false,
+    "line": "code"
+  },
+  "playtest": {
+    "episodes": 8,
+    "randomEpisodes": 40,
+    "idleEpisodes": 6,
+    "maxSteps": 60,
+    "minWinSteps": 15,
+    "rollouts": 4,
+    "rolloutDepth": 20
+  },
+  "onboarding": {
+    "firstAction": "approve"
+  },
+  "firstlook": {
+    "ko": {
+      "about": "직원 인사기록부와 결재 기안서를 대조해 승인·반려 도장을 찍는 공공기관 인사결재 데스크 게임.",
+      "goal": "감사 신뢰도 3칸을 지키며 4개 사례 20건의 기안서를 원문에 맞게 모두 결재한다.",
+      "firstAction": "왼쪽 서류철을 확인하고 첫 기안서에 결재 승인 또는 반려 사유 도장을 찍는다.",
+      "confirmed": "도장이 찍히고 다음 기안서로 넘어가며 판정 결과와 원문 근거가 표시된다.",
+      "nextAction": "서류철의 경력·날짜·직위를 대조해 다음 기안서의 승인·반려를 판정한다."
+    }
+  },
+  "style": {
+    "source": "project",
+    "artBible": "design/art-bible.md",
+    "palette": "design/palette.json",
+    "fonts": []
+  },
+  "art": {
+    "staging": {
+      "grounding": "not-applicable",
+      "reason": "Top-down retro office approval desk with document cards and comic portrait badges; no grounded walking actors."
+    }
+  },
+  "life": {
+    "cast": "scene"
+  },
+  "look": {
+    "dimension": "2d",
+    "style": "pop-comic",
+    "stylisation": "Bold comic ink outlines on warm cream public-office dossiers, manila folders, crimson approval binders, and cobalt/red rubber stamps.",
+    "palette": [
+      "#23423a",
+      "#f5ecd7",
+      "#fffaf0",
+      "#18181b",
+      "#c82829",
+      "#1d4ed8",
+      "#d97706",
+      "#e6d3a7"
+    ],
+    "camera": "top-down-desk",
+    "conceit": "A retro Korean public-institution personnel approval desk rendered in bold comic ink."
+  }
+}

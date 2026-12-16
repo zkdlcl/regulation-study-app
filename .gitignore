@@ -31,3 +31,8 @@ tests/*.png
 
 # wrangler 로컬 상태(가상 D1 등)
 .wrangler/
+
+# Game-Anything 로컬 임시·검증 산출물
+.ga-tmp/
+games/**/.ga-tmp/
+games/**/verify-report/

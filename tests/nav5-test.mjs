@@ -21,7 +21,8 @@ for (const [tag, w, h] of [["태블릿", 1280, 800], ["폰", 390, 844]]) {
   ok(`${tag} 오늘: 세부 줄 숨김`, s.g === "today" && s.subHidden, JSON.stringify(s));
   await ev(() => document.querySelector('#gnav [data-g="solve"]').click()); await sleep(300);
   s = await st();
-  ok(`${tag} 풀기 → 첫 탭 뻥뚫, 세부 4개`, s.g === "solve" && s.tab === "bt" && s.sub.join(",") === "뻥뚫,복습 카드,기출·오답,함정 훈련", JSON.stringify(s));
+  ok(`${tag} 풀기 → 첫 탭 뻥뚫, 세부 5개(결재 포함)`, s.g === "solve" && s.tab === "bt" && s.sub.join(",") === "뻥뚫,복습 카드,기출·오답,함정 훈련,결재", JSON.stringify(s));
+  ok(`${tag} 결재 칩은 /games/hr-desk/ 링크`, await ev(() => { const a = document.querySelector("#tabs .game-chip"); return !!a && /games\/hr-desk\/$/.test(a.getAttribute("href") || "") && a.target === "_blank"; }));
   await ev(() => document.querySelector('#tabs [data-id="exam"]').click()); await sleep(300);
   await ev(() => document.querySelector('#gnav [data-g="read"]').click()); await sleep(300);
   s = await st();

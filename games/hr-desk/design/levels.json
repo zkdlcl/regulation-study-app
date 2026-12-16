@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "sessionMinutes": 8,
+  "beats": [
+    {
+      "id": "case-1",
+      "kind": "teach",
+      "intendedDifficulty": 1,
+      "rules": ["K1", "K3", "K4"],
+      "newConcepts": ["서류 대조 승인·반려", "기산점·경력환산"],
+      "goal": "신규 일반직원 김서윤의 연차·입사 전 경력·신규임용자과정 기안서 5건을 원문에 맞게 결재한다.",
+      "minutes": 2
+    },
+    {
+      "id": "case-2",
+      "kind": "practise",
+      "intendedDifficulty": 2,
+      "rules": ["K2", "K3"],
+      "newConcepts": ["정기승급 발령권 특별규정", "전문직원 면허·기타업무"],
+      "goal": "서울병원 간호직 이서연과 병원 소속 직원의 발령권·경력 기안서 5건을 정확히 판정한다.",
+      "minutes": 2
+    },
+    {
+      "id": "case-3",
+      "kind": "test",
+      "intendedDifficulty": 3,
+      "rules": ["K1"],
+      "newConcepts": ["경조휴가 30일 마지막 날", "휴일 불산입·3회 분할"],
+      "goal": "부산지사 최도윤의 결혼·배우자 출산휴가 및 수습 수료 기안서 5건을 휴일·기한 함정 없이 결재한다.",
+      "minutes": 2
+    },
+    {
+      "id": "case-4",
+      "kind": "climax",
+      "intendedDifficulty": 4,
+      "rules": ["K1", "K2", "K4"],
+      "newConcepts": ["별표5 징계양정·중징계", "이의신청 15일·말소 기산일"],
+      "goal": "서울병원 정서준의 징계양정·이의신청·말소 기산일·처분권자 기안서 5건을 모두 통과시킨다.",
+      "minutes": 2
+    }
+  ]
+}

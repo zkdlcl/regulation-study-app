@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "frozen": true,
+  "userWords": "githup game-anything 받아서 내 승진고시 githup이랑 연결해서간단하게 mvp 만들고싶어 [clarify reply] 승진고시 리포(regulation-study-app)의 직원운영규정·인사관리시행규칙 cases.py 4사례(20건) 단일 원천 자동 연동, 인사결재 데스크(Papers, Please 식) 승인/반려 + 반려 시 근거 조문/함정 유형 칩 선택 + 감사 신뢰도 + 속도 보너스, 볼드코믹 오피스 × 레트로 공공기관 관공서 데스크 풍, regulation-study-app 단일 리포 통합 및 풀기 묶음 결재 칩 연동.",
+  "requirements": [
+    {
+      "id": "R1",
+      "text": "kb/study/cases.py의 4사례 20건 기안서를 순서대로 결재하며, 올바른 승인 도장(사례1 가)은 점수를 올리고 감사 신뢰도를 유지한다.",
+      "source": "domain",
+      "check": {
+        "kind": "state",
+        "seed": 1,
+        "script": ["approve"],
+        "expect": "s.docIndex === 1 && s.correctCount === 1 && s.shields === 5 && st === 'playing'"
+      }
+    },
+    {
+      "id": "R2",
+      "text": "오류 기안서(사례1 다: 일반직원 기타업무 불인정 주장)에 정확한 반려 사유(reject-career)를 찍으면 득점한다.",
+      "source": "domain",
+      "check": {
+        "kind": "state",
+        "seed": 1,
+        "script": ["approve", "approve", "reject-career"],
+        "expect": "s.docIndex === 3 && s.correctCount === 3 && s.shields === 5 && s.lastResult && s.lastResult.ok === true"
+      }
+    },
+    {
+      "id": "R3",
+      "text": "수습 지도 구간(사례1) 이후 본 감사(사례2~4)에서 오판·보류로 감사 신뢰도 5칸이 모두 소진되면 즉시 패배(lost)하며 실패 원인이 기록된다.",
+      "source": "user",
+      "quote": "감사 신뢰도",
+      "check": {
+        "kind": "state",
+        "seed": 1,
+        "script": [
+          "defer", "defer", "defer", "defer", "defer",
+          "defer", "defer", "defer", "defer", "defer"
+        ],
+        "expect": "s.shields === 0 && st === 'lost' && s.lossCause === 'audit'"
+      }
+    },
+    {
+      "id": "R4",
+      "text": "4개 사례 20건 기안서를 모두 원문에 따라 정확히 결재하면 승진고시 결재 시프트를 승리(won)로 완료한다.",
+      "source": "domain",
+      "check": {
+        "kind": "state",
+        "seed": 1,
+        "script": [
+          "approve", "approve", "reject-career", "reject-period", "approve",
+          "approve", "reject-authority", "reject-authority", "approve", "reject-career",
+          "approve", "reject-period", "approve", "approve", "approve",
+          "approve", "reject-period", "reject-period", "reject-discipline", "reject-authority"
+        ],
+        "expect": "st === 'won' && s.correctCount === 20 && s.shields === 5"
+      }
+    }
+  ]
+}

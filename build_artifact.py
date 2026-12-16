@@ -228,3 +228,10 @@ open(P('orgmaster.wrapped.html'), 'w', encoding='utf8', newline='\n').write(wrap
 # 규정 파일과 같은 폴더 구조로 둔 테스트 사이트 (로컬 서버로 띄워 fetch 까지 점검)
 os.makedirs(P('site'), exist_ok=True)
 open(P(os.path.join('site', 'index.html')), 'w', encoding='utf8', newline='\n').write(wrapped)
+# 인사결재 데스크 미니게임(games/hr-desk): cases.py 원문 대조 추출 + site/games/hr-desk/ 정적 동기화
+if os.path.exists(P(os.path.join('tools', 'export_hr_desk.py'))) and os.path.exists(P(os.path.join('games', 'hr-desk', 'game', 'index.html'))):
+    sys.path.insert(0, P('tools'))
+    import export_hr_desk
+    _gd = export_hr_desk.extract()
+    _nc, _nd, _nl = export_hr_desk.write_outputs(_gd, sync_site=True)
+    print(f'인사결재 데스크 동기화: 사례 {_nc}건 · 기안서 {_nd}건 · 조문 {_nl}종 → site/games/hr-desk/')

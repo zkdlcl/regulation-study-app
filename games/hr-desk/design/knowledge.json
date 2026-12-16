@@ -1,0 +1,118 @@
+{
+  "version": 1,
+  "goal": "직원 인사기록부와 직원운영규정·인사관리시행규칙 원문을 대조해 결재 기안서의 승인·반려 및 정확한 반려 사유를 판정한다.",
+  "player": "공공기관 승진고시를 준비하는 직원(직원운영규정·인사관리시행규칙 사례형 실전 대비).",
+  "rules": [
+    {
+      "id": "K1",
+      "kind": "skill",
+      "role": "deciding",
+      "statement": "연차 개근 요건(1일~말일), 신규임용자과정 9개월 기산점(임용 후), 결혼휴가 마지막 날 30일 범위, 휴일 불산입(30일 미만), 이의신청 제출(15일) vs 통고(30일), 정직 말소 제한기간 기산일(종료일 다음날)을 원문 기준으로 정확히 계산한다.",
+      "source": "직원운영규정 제23조의2·제45조·제47조·제66조, 인사관리시행규칙 제25조의2 (kb/study/cases.py 원문 대조 검증본)",
+      "boundary": "exact",
+      "boundaryNote": "cases.py 사례 1·3·4의 원문 인용이 실제 규정 JSON과 글자 그대로 일치하는 범위에서만 판정한다.",
+      "misconception": "입사일과 임용일을 혼동하거나, 결혼휴가 시작일만 30일 내면 된다고 보거나, 이의신청 제출(15일)과 통고(30일)를 바꾸거나, 정직 말소 기산일을 처분일로 본다.",
+      "misconceptionSource": "kb/study/cases.py trap 항목(기출·스터디 반복 함정)",
+      "dependsOn": [],
+      "mechanic": "기안서가 기산점·기한·휴일산입 규정을 위반하면 reject-period 도장으로 반려하고, 원문과 일치하면 approve 도장으로 승인한다. 오판 시 감사 신뢰도가 1 감소하고 원문 인용과 계산식이 즉시 노출된다.",
+      "verification": "사례 1 라(doc 4)에서 reject-period를 찍으면 득점하고 approve를 찍으면 감사 신뢰도가 감소한다."
+    },
+    {
+      "id": "K2",
+      "kind": "skill",
+      "role": "deciding",
+      "statement": "정기승급 발령권은 일반 임용권 규정에도 불구하고 제18조의2 제6호의 특별규정에 따라 의료원 소속기관 직원은 소속기관장(병원장)이 발령하며, 징계처분 중 임용권자가 행하는 것은 파면·해임·강등뿐이고 정직은 기관·소속기관장이 행한다.",
+      "source": "직원운영규정 제18조·제18조의2·제65조 (kb/study/cases.py 원문 대조 검증본)",
+      "boundary": "exact",
+      "boundaryNote": "사례 2(정기승급 발령권·관리부원장 직위 구별)와 사례 4(정직 처분권자)의 원문 기준을 그대로 적용한다.",
+      "misconception": "일반 임용권자와 정기승급 발령권자를 동일시하거나, 병원관리부원장을 소속기관장으로 취급하거나, 정직 처분까지 임용권자 권한으로 본다.",
+      "misconceptionSource": "kb/study/cases.py trap 항목",
+      "dependsOn": [],
+      "mechanic": "발령권·처분권·직위 구별을 잘못 기재한 기안서는 reject-authority로 반려하고, 올바른 주체가 기재된 기안서는 approve로 승인한다.",
+      "verification": "사례 2 나·다 및 사례 4 마에서 reject-authority가 정답이며 다른 행동은 감사 지적을 유발한다."
+    },
+    {
+      "id": "K3",
+      "kind": "skill",
+      "role": "deciding",
+      "statement": "의무복무 군경력은 업무환산율과 무관하게 100% 인정하고, 기타업무는 일반직원·고용원만 50% 인정되며 전문·특정·기술·기능직원은 불인정(-)이고, 전문직원 경력은 자격증(면허) 취득 이후 해당 직종 근무에 한한다.",
+      "source": "직원운영규정 별표 제6호 비고 ①·②·③ 및 환산율표 (kb/study/cases.py 원문 대조 검증본)",
+      "boundary": "exact",
+      "boundaryNote": "사례 1(일반직원)과 사례 2(간호직 전문직원)의 입사 전 경력 환산 계산을 원문 표 그대로 반영한다.",
+      "misconception": "직렬 구분 없이 기타업무를 무조건 불인정하거나 반대로 전문직원에게도 기타업무 50%를 적용하고, 면허 취득 전 경력을 포함한다.",
+      "misconceptionSource": "kb/study/cases.py trap 항목",
+      "dependsOn": [],
+      "mechanic": "직렬별 경력환산·자격 취득 시점을 오적용한 기안서는 reject-career로 반려하고, 정확히 계산된 경력 기안서는 approve로 승인한다.",
+      "verification": "사례 1 다와 사례 2 마에서 reject-career가 정답이며 approve는 감사 지적을 유발한다."
+    },
+    {
+      "id": "K4",
+      "kind": "skill",
+      "role": "deciding",
+      "statement": "신규임용자과정 미수료자는 기한 잔여 여부와 무관하게 차상 계급 승진이 제한되며, 징계는 중징계(파면·해임·강등·정직)와 경징계(감봉·견책)로 구분하고 별표 제5호 비위 정도·과실 칸에 따라 양정 범위를 정한다.",
+      "source": "직원운영규정 제23조의3·제57조, 인사관리시행규칙 별표 제5호 (kb/study/cases.py 원문 대조 검증본)",
+      "boundary": "exact",
+      "boundaryNote": "사례 1 마(승진 제한)와 사례 4 가·라(별표5 직무태만 양정, 정직=중징계 구분)를 원문 그대로 검증한다.",
+      "misconception": "정직을 경징계로 혼동하거나, 미수료자라도 9개월 기한 내면 승진 가능하다고 넘겨짚는다.",
+      "misconceptionSource": "kb/study/cases.py trap 항목",
+      "dependsOn": [],
+      "mechanic": "징계 구분·양정·승진제한을 잘못 기재한 기안서는 reject-discipline으로 반려하고, 원문에 부합하면 approve로 승인한다.",
+      "verification": "사례 4 라에서 reject-discipline이 정답이며 approve는 감사 지적을 유발한다."
+    }
+  ],
+  "ruleCases": [
+    {
+      "id": "k1-period-basis",
+      "ruleId": "K1",
+      "boundary": "운영규정 제23조의2 제1항 단서: 신규임용자과정 9개월 기산점이 '임용 후'(appointment)일 때 입사일 기산 기안서는 반려(reject-period)가 정답이며, 기산점을 입사일(hire)로 바꾸면 같은 반려가 오판이 된다(사례 1 라).",
+      "seed": 1,
+      "prefix": ["approve", "approve", "reject-career"],
+      "actions": ["reject-period"],
+      "control": ["defer"],
+      "observe": { "path": ["ruleCorrect", "K1"], "expected": 2, "counterfactual": 1 },
+      "goal": { "path": ["lastAcceptedDoc"], "equals": "case-1-4", "accepted": true },
+      "flip": { "key": "basis", "value": "hire" }
+    },
+    {
+      "id": "k2-authority-issuer",
+      "ruleId": "K2",
+      "boundary": "운영규정 제18조의2 제1항 제6호 라목·제18조 제2호: 병원관리부원장 정기승급 발령권자가 병원장(hospital-director)일 때 의료원장 발령 기안서는 반려(reject-authority)가 정답이며, 발령권자를 의료원장(medical-center-director)으로 바꾸면 반려가 오판이 된다(사례 2 나).",
+      "seed": 1,
+      "prefix": ["approve", "approve", "reject-career", "reject-period", "approve", "approve"],
+      "actions": ["reject-authority"],
+      "control": ["defer"],
+      "observe": { "path": ["ruleCorrect", "K2"], "expected": 2, "counterfactual": 1 },
+      "goal": { "path": ["lastAcceptedDoc"], "equals": "case-2-2", "accepted": true },
+      "flip": { "key": "issuer", "value": "medical-center-director" }
+    },
+    {
+      "id": "k3-career-rate",
+      "ruleId": "K3",
+      "boundary": "운영규정 별표 제6호: 일반직원 기타업무 환산율이 50%일 때 불인정 주장 기안서는 반려(reject-career)가 정답이며, 환산율을 0%로 바꾸면 반려가 오판이 된다(사례 1 다).",
+      "seed": 1,
+      "prefix": ["approve", "approve"],
+      "actions": ["reject-career"],
+      "control": ["defer"],
+      "observe": { "path": ["ruleCorrect", "K3"], "expected": 2, "counterfactual": 1 },
+      "goal": { "path": ["lastAcceptedDoc"], "equals": "case-1-3", "accepted": true },
+      "flip": { "key": "generalOtherRate", "value": 0 }
+    },
+    {
+      "id": "k4-discipline-class",
+      "ruleId": "K4",
+      "boundary": "운영규정 제57조 제5항: 정직이 중징계(heavy)일 때 경징계 분류 기안서는 반려(reject-discipline)가 정답이며, 정직 구분을 경징계(light)로 바꾸면 반려가 오판이 된다(사례 4 라).",
+      "seed": 1,
+      "prefix": [
+        "approve", "approve", "reject-career", "reject-period", "approve",
+        "approve", "reject-authority", "reject-authority", "approve", "reject-career",
+        "approve", "reject-period", "approve", "approve", "approve",
+        "approve", "reject-period", "reject-period"
+      ],
+      "actions": ["reject-discipline"],
+      "control": ["defer"],
+      "observe": { "path": ["ruleCorrect", "K4"], "expected": 3, "counterfactual": 2 },
+      "goal": { "path": ["lastAcceptedDoc"], "equals": "case-4-4", "accepted": true },
+      "flip": { "key": "suspensionClass", "value": "light" }
+    }
+  ]
+}
