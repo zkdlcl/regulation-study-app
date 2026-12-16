@@ -61,10 +61,10 @@ REASON_BY_ID = {r['id']: r for r in REASONS}
 
 # 사례별 부서·기안자·긴급도 메타 (레트로 공공기관 결재판 연출용)
 CASE_META = {
-    'case-1': {'dept': '총무인사팀', 'drafter': '박주무관', 'docPrefix': '인사-2026-01', 'shiftTitle': '제1결재함 · 신규·연차·경력'},
-    'case-2': {'dept': '의료원인사팀', 'drafter': '최주무관', 'docPrefix': '인사-2026-02', 'shiftTitle': '제2결재함 · 발령권·전문경력'},
-    'case-3': {'dept': '복무관리팀', 'drafter': '한주무관', 'docPrefix': '복무-2026-03', 'shiftTitle': '제3결재함 · 경조휴가·수습'},
-    'case-4': {'dept': '감사징계팀', 'drafter': '오주무관', 'docPrefix': '징계-2026-04', 'shiftTitle': '제4결재함 · 징계양정·이의·말소'},
+    'case-1': {'dept': '총무인사팀', 'drafter': '박대리님', 'docPrefix': '인사-2026-01', 'shiftTitle': '제1결재함 · 신규·연차·경력'},
+    'case-2': {'dept': '의료원인사팀', 'drafter': '최대리님', 'docPrefix': '인사-2026-02', 'shiftTitle': '제2결재함 · 발령권·전문경력'},
+    'case-3': {'dept': '복무관리팀', 'drafter': '한대리님', 'docPrefix': '복무-2026-03', 'shiftTitle': '제3결재함 · 경조휴가·수습'},
+    'case-4': {'dept': '감사징계팀', 'drafter': '오대리님', 'docPrefix': '징계-2026-04', 'shiftTitle': '제4결재함 · 징계양정·이의·말소'},
 }
 
 
@@ -126,7 +126,7 @@ def extract():
     for ci, c in enumerate(cases.CASES, 1):
         meta = CASE_META.get(c['id'], {
             'dept': '인사관리팀',
-            'drafter': f'주무관{ci}',
+            'drafter': f'대리님{ci}',
             'docPrefix': f'인사-2026-{ci:02d}',
             'shiftTitle': f'제{ci}결재함 · {c["theme"]}',
         })

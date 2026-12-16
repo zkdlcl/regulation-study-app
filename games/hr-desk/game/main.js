@@ -15,6 +15,7 @@
     shiftChip: $('shift-chip'),
     shieldMeter: $('shield-meter'),
     shieldIcons: $('shield-icons'),
+    shieldCount: $('shield-count'),
     scoreVal: $('score-val'),
     comboVal: $('combo-val'),
     speedVal: $('speed-val'),
@@ -364,13 +365,16 @@
     el.speedVal.textContent = `속도 +${speedBonusTotal}`;
 
     el.shieldMeter.dataset.gaLevel = S.shields <= 1 ? 'danger' : 'ok';
+    el.shieldCount.textContent = `${S.shields}/${S.maxShields}`;
     el.shieldIcons.innerHTML = '';
+    const SHIELD_OK_SVG = '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 1.5 13.5 3.5v4.2c0 3.3-2.3 5.7-5.5 6.8C4.8 13.4 2.5 11 2.5 7.7V3.5L8 1.5z"/><path d="m5.5 8 1.7 1.7 3.3-3.5"/></svg>';
+    const SHIELD_BAD_SVG = '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4.5 4.5 11.5 11.5M11.5 4.5 4.5 11.5"/></svg>';
     for (let i = 0; i < S.maxShields; i++) {
       const pip = document.createElement('span');
       const intact = i < S.shields;
       pip.className = 'shield-pip' + (intact ? '' : ' broken');
-      pip.textContent = intact ? '인' : '✕';
-      pip.title = intact ? '신뢰도 유지' : '감사 지적';
+      pip.innerHTML = intact ? SHIELD_OK_SVG : SHIELD_BAD_SVG;
+      pip.title = intact ? '감사 신뢰도 유지' : '감사 지적 차감';
       el.shieldIcons.append(pip);
     }
 
@@ -436,7 +440,7 @@
     el.officerBar.className = `officer-bar mood-${S.officerMood}`;
     el.officerPortrait.innerHTML = portraitSvg(S.officerMood);
     el.officerName.textContent = (S.officerMood === 'bad' || S.officerMood === 'lost')
-      ? '김감사관 · 감사실'
+      ? '김팀장 · 감사실'
       : `${activeCase.drafter} · ${activeCase.dept}`;
     el.officerLine.textContent = t(`officer.${S.officerMood}`, { combo: S.combo });
     if (S.lastAction) el.officerLine.dataset.gaConfirmed = S.lastAction;

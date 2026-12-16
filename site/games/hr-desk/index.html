@@ -26,6 +26,7 @@
       <div class="meter-chip shield-chip" id="shield-meter" aria-label="감사 신뢰도">
         <span class="meter-lbl" data-i18n="hud.shields">감사 신뢰도</span>
         <span class="shield-icons" id="shield-icons"></span>
+        <strong class="shield-count" id="shield-count">5/5</strong>
       </div>
       <div class="meter-chip score-chip" id="score-meter">
         <span class="meter-lbl" data-i18n="hud.score">점수</span>
@@ -77,11 +78,11 @@
 
     <!-- 우측: 결재판 + 공문 기안서 + 도장 덱 + 감사 피드백 -->
     <section class="approval-col" aria-label="결재 기안서 및 도장 데스크">
-      <!-- 볼드 코믹 오피스 주무관/감사관 리액션 바 -->
+      <!-- 볼드 코믹 오피스 대리님/감사팀장 리액션 바 -->
       <div class="officer-bar" id="officer-bar">
         <div class="portrait-box" id="officer-portrait" aria-hidden="true"></div>
         <div class="speech-wrap" data-ga-feedback>
-          <span class="officer-name" id="officer-name">박주무관 · 총무인사팀</span>
+          <span class="officer-name" id="officer-name">박대리님 · 총무인사팀</span>
           <p class="speech-bubble" id="officer-line">오늘 결재함 20건 올라왔습니다. 원문대로 꼼꼼히 봐주세요!</p>
         </div>
       </div>
@@ -96,7 +97,7 @@
             <span class="doc-step" id="doc-step">1 / 20</span>
           </div>
           <div class="doc-stamp-table" aria-hidden="true">
-            <div class="st-cell"><span>기안</span><strong id="doc-drafter">박주무관</strong></div>
+            <div class="st-cell"><span>기안</span><strong id="doc-drafter">박대리님</strong></div>
             <div class="st-cell"><span>검토</span><strong>팀장</strong></div>
             <div class="st-cell st-active"><span>결재</span><strong id="doc-seal-slot">대기</strong></div>
           </div>

@@ -168,6 +168,17 @@ button, a {
   transform: rotate(-8deg) scale(0.92);
 }
 
+.shield-count {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--safe);
+}
+
+.shield-chip[data-ga-level="danger"] .shield-count {
+  color: var(--reject);
+}
+
 .score-chip strong {
   font-family: 'IBM Plex Mono', monospace;
   font-size: 15px;
