@@ -21,9 +21,9 @@ tests/*.png
 /.claude/settings.local.json
 
 # AI 도구별 스킬 링크 (tools/agents_link.py 가 만듦)
-/.agents/
-/.agent/skills
+/.agents/skills
 /.agents/rules
+/.agent/skills
 !kb/진행/메모.log
 
 # 사용자 제공 국문 PDF는 로컬 보관

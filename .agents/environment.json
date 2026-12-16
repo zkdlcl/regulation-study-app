@@ -1,0 +1,9 @@
+{
+  "install": "python3 -X utf8 tools/agents_link.py && python3 -m pip install --quiet --disable-pip-version-check edge-tts pymupdf olefile && npm ci --no-audit --no-fund && npm --prefix tests install --no-package-lock --no-audit --no-fund && python3 -X utf8 -c \"import json, pathlib, subprocess, sys; p = pathlib.Path('kb/exam_kb.json'); before = p.read_bytes(); subprocess.run([sys.executable, '-X', 'utf8', 'build_artifact.py'], check=True); json.loads(before) == json.loads(p.read_bytes()) and p.write_bytes(before)\" && if [ -f ~/.bashrc ]; then sed -i '/case \\$- in/,/esac/d' ~/.bashrc; if [ -x /usr/bin/google-chrome ] && ! grep -qF 'export CHROME_PATH=' ~/.bashrc; then echo 'export CHROME_PATH=/usr/bin/google-chrome' >> ~/.bashrc; fi; fi",
+  "terminals": [
+    {
+      "name": "dev-server",
+      "command": "python3 -m http.server 8765 --directory site"
+    }
+  ]
+}
