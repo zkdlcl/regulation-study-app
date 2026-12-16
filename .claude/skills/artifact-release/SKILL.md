@@ -3,9 +3,11 @@ name: artifact-release
 description: 승진고시 마스터 아티팩트를 고친 뒤 빌드·크롬 테스트·화면 확인·게시·학습 기록 백업·커밋까지 할 때 쓴다. "게시해", "반영해", "배포", "백업" 요청.
 ---
 
-# 빌드 → 테스트 → 게시 → 백업 → 커밋
+# 빌드 → 테스트 → 커밋·푸시 (아티팩트 게시는 당분간 중단)
 
-아티팩트: https://claude.ai/artifact/XmAgPN8DtD9eoujJX8naXs (capability `db`, 학습 기록은 `state/progress`)
+> **현재 방침(2026-12-16):** Claude 아티팩트 연결·게시는 당분간 중단하고 Cloudflare Workers(`main` 푸시 자동 배포)만 단독 운용한다. 평소에는 **1~2단계(빌드·테스트) → `dist/orgmaster.html` 복사 → 커밋·푸시**로 완결하며, **3~4단계(아티팩트 게시·백업)는 사용자가 명시적으로 재개를 요청할 때만** 실행한다.
+
+보류 아티팩트: https://claude.ai/artifact/XmAgPN8DtD9eoujJX8naXs (capability `db`, 학습 기록은 `state/progress`)
 
 ## 1. 빌드
 ```
@@ -38,6 +40,6 @@ python -X utf8 tools/rt.py --list    # 무엇을 고르는지만 본다
 `ArtifactData get` (collection `state`, doc `progress`) → `backup/progress.json` 에 그대로 저장. **절대 set/update 하지 않는다.**
 
 ## 5. 마무리 (SVN 식: 묻지 않고 끝까지)
-공용 형상관리·병렬 작업 규칙은 `AGENTS.md`를 따른다. Artifact 도구가 없는 세션은 게시·운영 백업을 수행하지 않고 검증·커밋·푸시 후 자기 작업 줄 `다음:`에 게시 필요를 남긴다. 도구가 있는 Claude 세션은 게시·백업 후 커밋·푸시한다.
+공용 형상관리·병렬 작업 규칙은 `AGENTS.md`를 따른다. 당분간 아티팩트 게시·운영 백업은 수행하지 않고 빌드·검증·`dist/orgmaster.html` 복사·커밋·`main` 푸시(Cloudflare Workers 자동 배포)로 완결한다. 작업 줄 `다음:`에 `"게시 필요"`를 남기지 않는다.
 
-`cp orgmaster.html dist/orgmaster.html`, README 의 게시 버전 갱신, 커밋·푸시.
+`cp orgmaster.html dist/orgmaster.html`, 커밋·푸시.

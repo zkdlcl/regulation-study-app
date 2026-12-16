@@ -7,31 +7,31 @@ Claude Code·Codex·Antigravity(Gemini)·Cursor(클라우드 에이전트 포함
 
 ## 도구 공통 시작·점검
 - 새 클론·새 세션은 `python -X utf8 tools/ai_harness.py start`: 스킬·규칙 링크 확인, 원격(`origin/main`) 최신 여부 확인(뒤처졌으면 작업 전 `git pull --rebase origin main`), 작업 줄 인계, Git 상태를 함께 본다.
-- 도구 설정·하네스 수정 후 `python -X utf8 tools/ai_harness.py verify`. 앱 변경은 별도로 `artifact-release`의 빌드·브라우저 검증을 따른다.
+- 도구 설정·하네스 수정 후 `python -X utf8 tools/ai_harness.py verify`. 앱 변경은 별도로 `tools/rt.py`의 빌드·브라우저 검증을 따른다.
 - 종료 전 `python -X utf8 tools/ai_harness.py status`. 훅이 없는 도구도 같은 명령으로 인계·미푸시를 확인한다.
 - 훅 실행·사용률 계측 지원은 도구마다 다르다. 신뢰·실행을 확인하지 않은 훅을 작동 중이라고 단정하지 않는다.
 
 ## 꼭 지킬 것
 - **모든 출력은 한국어**: 답변·커밋 메시지·코드 주석·체크포인트·진행 메모·하위 작업자 지시문까지. 영어 문서·도구 출력을 읽은 뒤에도 한국어. 기술 용어·식별자만 원어.
-- **학습 기록**(아티팩트 DB `state/progress`)은 읽기만 한다. 지우거나 덮어쓰지 않는다. 백업은 `backup/progress.json`.
+- **학습 기록**(Cloudflare D1 `/api/progress`, 브라우저 `localStorage`, 기존 `backup/progress.json`)은 지우거나 덮어쓰지 않는다. 백업은 읽기만 한다.
 - **TTS는 무료만 사용**한다. 기존 Edge TTS를 기본으로 하고 CLOVA 유료 API·체험 크레딧·유료 가입을 진행하지 않는다. 이 방침은 모든 작업에 상시 적용하며 프롬프트마다 반복할 필요가 없다. 유료 구현은 제외했으며 `tools/tts_clova.py`는 실행을 거부하는 안내만 남긴다. Git 이력의 유료 구현을 복구하거나 다른 유료 제공자를 추가하지 않는다.
 - **규정·문제 판단은 원문과 기출 근거 DB로만** 한다(`exam-kb` 스킬). 기억이나 추측으로 숫자·주체·기한을 말하지 않는다.
-- **형상관리는 SVN 식, 바로 푸시.** 기능 브랜치·PR을 만들지 않는다. main 에서 고친다. 한 단위 작업이 통과하면 묻지 말고 `git add -A` → 커밋 → `git pull --rebase origin main` → `git push origin HEAD:main` 까지 한다. 게시를 기다리지 않는다(게시는 아래). 테스트 캡처 png 는 `.gitignore` 가 거른다. 이미 다른 브랜치에 커밋이 있으면 fast-forward 로 `HEAD:main` 만 올리고 PR은 열지 않는다.
-- **푸시는 main 까지.** main 푸시 = Cloudflare 자동 배포. 주 사이트는 Workers(`https://regulation-study-app.zkdlcl.workers.dev`, `wrangler.jsonc` 자산 `./site`). Pages 로 붙인 경우도 같다. 빌드 `python3 -X utf8 build_artifact.py`, 출력 `site/`(설명 `docs/클라우드플레어-배포.md`). `site/index.html` 은 gitignore 라 원격이 다시 빌드한다. 무료 빌드 월 500회, 실측 월 100회 안팎(2026-10·11)이라 푸시를 아끼지 않는다. main 이 앞서 있으면 rebase 뒤 푸시, 강제 푸시 금지. 빌드가 깨지면 사이트 갱신이 멈추므로 main 에는 `build_artifact.py` 가 통과한 상태만 올린다.
+- **형상관리는 SVN 식, 바로 푸시.** 기능 브랜치·PR을 만들지 않는다. main 에서 고친다. 한 단위 작업이 통과하면 묻지 말고 `git add -A` → 커밋 → `git pull --rebase origin main` → `git push origin HEAD:main` 까지 한다. 테스트 캡처 png 는 `.gitignore` 가 거른다. 이미 다른 브랜치에 커밋이 있으면 fast-forward 로 `HEAD:main` 만 올리고 PR은 열지 않는다.
+- **푸시는 main 까지.** main 푸시 = Cloudflare 자동 배포(단독 운영). 주 사이트는 Workers(`https://regulation-study-app.zkdlcl.workers.dev`, `wrangler.jsonc` 자산 `./site`). Pages 로 붙인 경우도 같다. 빌드 `python3 -X utf8 build_artifact.py`, 출력 `site/`(설명 `docs/클라우드플레어-배포.md`). `site/index.html` 은 gitignore 라 원격이 다시 빌드한다. 무료 빌드 월 500회, 실측 월 100회 안팎(2026-10·11)이라 푸시를 아끼지 않는다. main 이 앞서 있으면 rebase 뒤 푸시, 강제 푸시 금지. 빌드가 깨지면 사이트 갱신이 멈추므로 main 에는 `build_artifact.py` 가 통과한 상태만 올린다.
 - **푸시 전 명령** (저장소 루트. 한글이 깨지면 `-X utf8`. `-I` 는 인코딩을 무시한다):
   - 규정 원문·`convert_regs.py` 를 고쳤으면 `python -X utf8 convert_regs.py` → `site/data/laws/`.
   - 카드 규칙·기출 함정 카드를 고쳤으면 `python -X utf8 make_cards.py --progress backup/progress.json`.
-  - 앱 소스(`*.js`·`*.css`·`base/`·`build_artifact.py`·`kb/` 데이터·`site/data/`)를 고쳤으면 `python -X utf8 build_artifact.py`. 산출 `orgmaster.html` 은 gitignore. 그 결과를 `dist/orgmaster.html` 에 복사해 같이 커밋한다(`cp orgmaster.html dist/orgmaster.html`). 이미 커밋된 dist 가 소스 빌드와 다르고 그 차이가 게시본에만 있는 변경이면 통째로 덮지 말고 `artifact-release` 의 비교를 따른다.
+  - 앱 소스(`*.js`·`*.css`·`base/`·`build_artifact.py`·`kb/` 데이터·`site/data/`·`games/`)를 고쳤으면 `python -X utf8 build_artifact.py`. 산출 `orgmaster.html` 은 gitignore 이고, 백업용 `dist/orgmaster.html` 복사(`cp orgmaster.html dist/orgmaster.html`)까지 함께 커밋한다.
   - 앱 변경 테스트: `python -X utf8 tools/rt.py` — 빌드 + 바뀐 파일과 연결된 `tests/*-test.mjs` + 항상 `tests/smoke-test.mjs`. 8765 서버가 없으면 띄웠다 끈다. 목록만 `python -X utf8 tools/rt.py --list`. 전체 회귀 `python -X utf8 tools/rt.py --all` 은 요청이 있을 때만(약 10분). `tts-test.mjs`·`tts-progress-test.mjs` 는 동결이라 자동·`--all` 에서 빠지고, 직접 지정할 때만 돈다.
   - 문서·하네스만 고쳤으면 `python -X utf8 tools/ai_harness.py verify`. `rt.py` 는 앱 소스가 아니면 브라우저 테스트를 생략하고 0 으로 끝난다.
 - 커밋 메시지는 한국어. 앞에 작업 줄을 붙인다: `[오답공부] …`, `[인도법해설] …` — 병렬 세션 커밋을 구분하기 위해.
 - 먼저 물을 것: 저장소 공개 여부 변경, 배포 설정 변경, 강제 push·이력 삭제처럼 되돌리기 어려운 일.
 
-## 게시 (Claude 아티팩트) — Artifact 도구가 있는 세션만
-Cloudflare 배포와 별개다. 학습 기록 DB(capability `db`, 문서 `state/progress`)가 붙은 claude.ai 아티팩트다. URL·절차는 `.claude/skills/artifact-release/SKILL.md`.
-- **필요할 때:** 사용자가 "게시해·반영해·배포(아티팩트)" 라고 했거나, 아티팩트 화면을 소스와 맞출 때. main 푸시만으로 아티팩트는 바뀌지 않는다. Cloudflare 사이트는 푸시만으로 바뀐다.
-- Artifact 도구가 있는 Claude 세션: 스킬 순서(게시본과 `dist/orgmaster.html` diff → 게시 → 학습 기록은 읽어서 `backup/progress.json` 에만 백업 → dist 갱신 → 커밋·푸시). 깨진 글자(U+FFFD)가 있으면 게시가 거부된다. 데이터 파일은 **바뀐 것만** 올린다.
-- 그 도구가 없는 세션(Cursor·Codex·Antigravity 등)은 빌드·테스트·`dist/orgmaster.html` 복사·커밋·**푸시까지** 하고, 자기 작업 줄 파일 `다음:` 에 "게시 필요"만 남긴다. 기다리지 않는다. 다음에 게시하는 Claude 세션이 몰아서 올린다.
+## 게시 (Claude 아티팩트) — 당분간 중단 (Cloudflare 단독 운용)
+2026-12-16 사용자 결정에 따라 **당분간 claude.ai 아티팩트 연결·게시는 하지 않는다.**
+- 배포는 `main` 푸시 → **Cloudflare Workers(`https://regulation-study-app.zkdlcl.workers.dev`) 자동 배포**로 완결한다.
+- 모든 AI 도구(Claude·Codex·Antigravity·Cursor)는 빌드·테스트·커밋·푸시까지 마친 뒤 작업 줄 파일 `다음:` 에 `"게시 필요"`를 남기지 않는다.
+- 향후 사용자가 명시적으로 아티팩트 재개를 요청할 때만 `.claude/skills/artifact-release/SKILL.md` 의 게시·복원 절차를 다시 사용한다.
 
 ## 병렬 세션 (여러 터미널·에이전트 동시 작업)
 - 진행 상황은 `kb/진행/` 에 **작업 줄별 파일**로 나뉜다(설명 `kb/진행/README.md`). 각 파일 맨 위 `상태:`·`다음:` 두 줄이 인계의 핵심.
@@ -48,7 +48,7 @@ Cloudflare 배포와 별개다. 학습 기록 DB(capability `db`, 문서 `state/
 - 단원별 스킬은 만들지 않는다(데이터가 규정 단위로 이미 나뉘어 있고 스킬은 절차만 담는다).
 
 ## 압축(요약) 지침
-요약은 **한국어**로 쓰고 반드시 남긴다: 작업 줄 이름, 지금 하던 묶음(규정·조문·문항 번호), 사용자에게 낸 문제와 **답 대기 중인 정답표**, 미커밋·미푸시·게시 필요 상태, 다음 할 일. 규정 숫자·주체·기한은 요약에 다시 쓰지 말고 조문 번호만(재조회는 `kbq.py`).
+요약은 **한국어**로 쓰고 반드시 남긴다: 작업 줄 이름, 지금 하던 묶음(규정·조문·문항 번호), 사용자에게 낸 문제와 **답 대기 중인 정답표**, 미커밋·미푸시 상태, 다음 할 일. 규정 숫자·주체·기한은 요약에 다시 쓰지 말고 조문 번호만(재조회는 `kbq.py`).
 
 ## 공부 코칭 원칙 (검증된 학습법)
 - **인출 먼저**: 설명보다 문제를 먼저 낸다. 해설은 사용자가 답한 뒤.
@@ -65,8 +65,8 @@ Codex 는 `.agents/skills`, Antigravity 는 `.agent/skills` 링크로 같은 원
 | `exam-kb` | 카드 만들기, 문제 내기, 답·해설 검수, 규정 해석 질문 |
 | `kb-annotate` | 기출 문항을 근거 DB 에 기록·수정 |
 | `case-gen` | 사례형(가~마)·원문 빈칸 문제를 새로 만들어 넣기 |
-| `artifact-release` | 빌드·테스트·게시·백업·커밋 (게시 단계는 Claude 만) |
-| `artifact-restore` | 아티팩트가 사라졌을 때 저장소에서 복원 |
+| `artifact-release` | 빌드·테스트·커밋 절차 (아티팩트 게시 단계는 당분간 중단, 명시적 요청 시만) |
+| `artifact-restore` | (보류) 아티팩트를 다시 써야 할 때 저장소에서 복원 |
 
 ## 앱 지도 (코드 기준)
 기준 페이지 `base/orgmaster.base.html` 위에 기능 조각이 순서대로 덮인다. 순서는 `build_artifact.py` 의 `js`·`css` 배열이고, **뒤 파일이 앞 함수를 다시 대입한다.** 디자인 층은 `ui7.*`, 기출 근거 표시는 `kb-ui.js`. 새 조각은 그 배열에 넣고 `tests/<조각이름>-test.mjs` 를 같은 이름으로 둔다(`tools/rt.py` 가 고른다).
@@ -78,7 +78,7 @@ Codex 는 `.agents/skills`, Antigravity 는 `.agent/skills` 링크로 같은 원
 |---|---|
 | 🎯 오늘 `today` | 지금 할 것 `now-queue.js`, 시험 직전 `exam-mode.js` |
 | 📖 읽기 | 회독 `read`, 구조도(탭 버튼 `op-study.js` 의 `.om-global`, 묶음 키 `@map`), 💬 Claude 질문 `ask` (`ask-tab.js`) |
-| ✍ 풀기 | 🕳 뻥뚫 `bt`, 🧠 복습 카드 `quiz`, 🗂 기출·오답 `exam`, ⚡ 함정 훈련 `trap` (`trap-drill.js` 가 기출 다음에 끼움) |
+| ✍ 풀기 | 🕳 뻥뚫 `bt`, 🧠 복습 카드 `quiz`, 🗂 기출·오답 `exam`, ⚡ 함정 훈련 `trap` (`trap-drill.js` 가 기출 다음에 끼움), 🎮 결재 `game-chip` (`nav5.js`, `@game` → `/games/hr-desk/`) |
 | 🧭 약점 | 약점 `weak`, 🔬 진단·기록 `lab` (`lab-diag.js` 가 실험실 이름을 바꿈) |
 | 📚 자료 | 🆕 개정 `rev`, 📊 대조·숫자 `table`. 🔍 검색 `find` 버튼은 숨기고 머리줄 통합검색을 쓴다 |
 
@@ -93,7 +93,8 @@ Codex 는 `.agents/skills`, Antigravity 는 `.agent/skills` 링크로 같은 원
 | 기출 근거 | `kb/annot/*.json` → `kb/check_kb.py` → `kb/exam_kb.json`. 빌드가 통과한 뒤 앱에는 줄인 `D.kb` 만 넣는다. 설명 `kb/README.md` |
 | 함정 훈련 문장 | `kb/drill.json`·`kb/wrongNote.json` → `D.drill`·`D.wrongNote` |
 | 복습 카드 | `make_cards.py` → `site/cards_new.json`. 카드 id 는 (파일, 조문, 줄, 빈칸)이라 함부로 바꾸면 학습 기록이 끊긴다 |
-| 학습 기록 | 아티팩트 DB `state/progress`, 브라우저 localStorage, Cloudflare D1 `worker/index.js` `/api/progress`(`cf-sync.js`). 저장소 백업 `backup/progress.json` 은 읽기만 |
+| 인사결재 게임 | `kb/study/cases.py` → `tools/export_hr_desk.py` → `games/hr-desk/game/data.js` 및 `site/games/hr-desk/`(`build_artifact.py` 자동 동기화). `game-anything` 하네스(`package.json`)로 검증 |
+| 학습 기록 | 주 기록: Cloudflare D1 `worker/index.js` `/api/progress`(`cf-sync.js`) + 브라우저 localStorage. 기존 `backup/progress.json` 은 읽기만 (아티팩트 DB 연결은 당분간 중단) |
 
 조직: 지사는 여러 곳이지만 각각 혈액관리본부·의료원과 같은 단계의 '기관'이고 지사회장이 기관장이다. 혈액원·병원은 소속기관이다(`kb/조직구조.md`).
 
