@@ -462,6 +462,8 @@
       el.docDrafter.textContent = activeDoc.drafter;
       el.docSealSlot.textContent = '결재 대기';
       el.docText.textContent = activeDoc.text;
+      const calAnchor = el.docText.closest('.doc-text-wrap') || el.docText;
+      if (window.DateCal) DateCal.mount(calAnchor, activeDoc.text);
       // 액션 버튼 aria-pressed 초기화
       for (const btn of el.stampDeck.querySelectorAll('[data-ga-action]')) {
         btn.setAttribute('aria-pressed', 'false');

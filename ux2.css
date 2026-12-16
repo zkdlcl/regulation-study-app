@@ -3,14 +3,15 @@
 .pk-m{flex:1;min-width:0;display:grid;gap:4px;overflow-wrap:anywhere}
 .pk .b-red{flex:none;min-height:44px;white-space:nowrap}
 /* 뻥뚫 */
-.bt-art{font-size:1.06rem;line-height:2.15;margin:10px 0;overflow-wrap:anywhere}
+.bt-art{font-size:1.06rem;line-height:2.15;margin:10px 0;overflow-wrap:anywhere;min-width:0;max-width:100%}
 .bt-art .ln{margin:.2em 0}
 .bt-in{font:inherit;font-size:1rem;text-indent:0;padding:2px 6px;border:0;border-bottom:2px solid var(--red);background:var(--red-bg);color:var(--ink);border-radius:4px 4px 0 0;text-align:center;min-width:3em;max-width:100%}
 .bt-in:focus{outline:2px solid var(--red);outline-offset:1px}
 .bt-in:disabled{opacity:1}
 .bt-in.ok{background:var(--ok-bg);border-bottom-color:var(--ok);color:var(--ok);font-weight:700}
 .bt-in.no{background:var(--red-bg);color:var(--red);text-decoration:line-through}
-.bt-fix{background:var(--ok-bg);color:var(--ok);font-weight:700;border-radius:4px;padding:0 4px;margin-left:2px}
+.bt-fix{display:inline;max-width:100%;background:var(--ok-bg);color:var(--ok);font-weight:700;border-radius:4px;padding:0 4px;margin-left:2px;overflow-wrap:anywhere;word-break:break-word;white-space:normal;vertical-align:baseline;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+#p-bt .card{min-width:0;max-width:100%;overflow-x:clip}
 .bt-tap{border-radius:4px;padding:0 3px;color:transparent;background:var(--blank);border-bottom:2px solid var(--blank-line);cursor:pointer;user-select:none}
 .bt-tap.rev{color:var(--ok);background:var(--ok-bg)}
 /* 오늘 추천 */

@@ -276,7 +276,7 @@ function btCheck(){
   ins.forEach(inp => {
     const good = btNorm(inp.value) === btNorm(inp.dataset.ans);
     inp.classList.add(good ? 'ok' : 'no'); inp.disabled = true;
-    if (good) ok++; else { const fx = document.createElement('span'); fx.className = 'bt-fix'; fx.textContent = inp.dataset.ans; inp.after(fx); }
+    if (good) ok++; else { const fx = document.createElement('span'); fx.className = 'bt-fix'; fx.textContent = inp.dataset.ans; (inp.closest('.slot-field') || inp).after(fx); }
   });
   $('#bt-res').innerHTML = `<div class="${ok === ins.length ? 'note' : 'xex'}"><b>${ok} / ${ins.length}</b> ${ok === ins.length ? '모두 맞혔습니다 👏' : '· 틀린 칸의 정답을 초록색으로 표시했습니다.'}</div>`;
   btRecord(ok, ins.length);

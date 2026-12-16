@@ -180,3 +180,4 @@
 12-15 23:17 [하네스] 세션 시작(ctx_guard resume·ai_harness start) 시 origin/main 뒤처짐 자동 알림 추가
 12-16 15:31 [인사결재게임] Game-Anything 인사결재 데스크 MVP 구현(cases.py 4사례 20건 단일원천·원문검증·풀기 결재 칩 연동·site/games/hr-desk 자동동기화)
 12-16 15:36 [하네스] Claude 아티팩트 게시·연결 당분간 중단(Cloudflare Workers main 자동 배포 단독 운용) 규칙을 AGENTS.md·도구별 안내·스킬·문서에 반영
+12-16 08:53 [모바일화면] 결재 HUD 2줄·뻥뚫 오답 칸 너비 고정·날짜 달력(2024~2028 공휴일). 360·390 넘침 0

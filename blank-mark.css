@@ -76,7 +76,8 @@ body #pk[data-pkrd="3"] .b[data-blank]::after,
 .slot-field>.slot-guide{padding:5px 7px;border:1px solid var(--line2);border-radius:10px;background:var(--card);min-height:40px}
 .slot-box{width:1.05em;height:1.05em;box-sizing:border-box;border:2px solid var(--ink);border-radius:2px;flex:none;background:transparent}
 .slot-sp{width:.42em;height:1px;flex:none}
-.slot-field :is(.bt-in,.bl-in){position:absolute;inset:0;width:100% !important;height:100%;max-width:none;margin:0;padding:4px 6px;background:transparent !important;border-color:transparent !important;box-shadow:none !important;color:var(--ink);caret-color:var(--ink)}
+.slot-field :is(.bt-in,.bl-in){position:absolute;inset:0;width:100% !important;height:100%;max-width:none;margin:0;padding:4px 6px;background:transparent !important;border-color:transparent !important;box-shadow:none !important;color:var(--ink);caret-color:var(--ink);overflow:hidden}
+.slot-field :is(.bt-in,.bl-in).no{text-decoration:line-through;text-overflow:clip}
 .slot-field :is(.bt-in,.bl-in):focus{outline:none;border-color:transparent !important;box-shadow:none !important}
 .slot-field:focus-within .slot-guide{border-color:var(--ink);box-shadow:0 0 0 3px color-mix(in srgb,var(--ink) 18%,transparent)}
 .slot-field:has(:is(.bt-in,.bl-in):not(:placeholder-shown)) .slot-box{border-color:transparent}

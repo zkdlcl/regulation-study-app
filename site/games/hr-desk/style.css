@@ -133,6 +133,8 @@ button, a {
 .shift-chip {
   background: var(--brass-bg);
   font-family: 'IBM Plex Mono', 'Noto Sans KR', monospace;
+  white-space: nowrap;
+  line-height: 1.2;
 }
 
 .meter-lbl {
@@ -179,10 +181,16 @@ button, a {
   color: var(--reject);
 }
 
+.score-chip {
+  flex-wrap: nowrap;
+}
+
 .score-chip strong {
   font-family: 'IBM Plex Mono', monospace;
   font-size: 15px;
   color: var(--approve);
+  white-space: nowrap;
+  line-height: 1;
 }
 
 .combo-pill, .speed-pill {
@@ -191,6 +199,9 @@ button, a {
   padding: 2px 6px;
   border-radius: 999px;
   border: 2px solid var(--ink);
+  white-space: nowrap;
+  line-height: 1.2;
+  flex: none;
 }
 
 .combo-pill {
@@ -1270,13 +1281,20 @@ button, a {
   }
   .hud-meters {
     justify-content: space-between;
+    align-items: center;
     gap: 5px;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
+    min-width: 0;
+    max-width: 100%;
   }
   .meter-chip {
     padding: 3px 7px;
     font-size: 11px;
     gap: 4px;
+    align-items: center;
+    justify-content: center;
+    max-width: 100%;
+    line-height: 1.2;
   }
   .meter-lbl {
     display: none;
@@ -1424,6 +1442,30 @@ button, a {
     max-height: 18dvh !important;
     padding: 4px 8px !important;
   }
+  .doc-paper, .doc-text-wrap, .doc-text { min-width: 0; max-width: 100%; }
+}
+
+/* 폰 폭: 결재함 줄과 점수 줄을 나누고, 짧은 글은 세로로 깨지지 않게 한다. */
+@media (max-width: 420px) {
+  .hud-meters {
+    display: grid;
+    grid-template-columns: minmax(0, auto) minmax(0, 1fr);
+    align-items: center;
+    gap: 4px 6px;
+  }
+  .shift-chip {
+    grid-column: 1 / -1;
+    justify-content: center;
+    font-size: 11px;
+  }
+  .shield-chip { justify-content: flex-start; }
+  .score-chip { justify-content: flex-end; gap: 3px; }
+  .score-chip strong { font-size: 13px; }
+  .combo-pill, .speed-pill { font-size: 10px; padding: 1px 4px; }
+  .shield-pip { width: 14px; height: 14px; flex: none; }
+  .shield-pip svg { width: 10px; height: 10px; }
+  .shield-count { font-size: 10px; }
+  .tool-chip { font-size: 10px; padding: 0 2px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
