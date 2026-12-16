@@ -24,6 +24,7 @@
     btnPause: $('pause'),
     folderTab: $('folder-tab'),
     btnToggleFolder: $('btn-toggle-folder'),
+    btnCloseFolder: $('btn-close-folder'),
     manilaFolder: $('manila-folder'),
     folderHead: $('folder-head'),
     folderTheme: $('folder-theme'),
@@ -522,7 +523,6 @@
       } else {
         triggerStampFx('audit', res.chosen === 'defer' ? t('stamp.deferred') : t('stamp.audit'));
         playSfx('audit');
-        showCeremony('감사 지적! 원문과 계산식을 확인하세요');
       }
     }
     docShownAt = performance.now();
@@ -640,11 +640,16 @@
     if (soundOn) playSfx('approve');
   });
 
+  function setMobileFolderOpen(open) {
+    el.manilaFolder.classList.toggle('collapsed', !open);
+    el.btnToggleFolder.setAttribute('aria-expanded', String(open));
+    el.btnToggleFolder.textContent = open ? '서류철 접기' : '서류철 보기';
+  }
+
   el.btnToggleFolder.addEventListener('click', () => {
-    const collapsed = el.manilaFolder.classList.toggle('collapsed');
-    el.btnToggleFolder.setAttribute('aria-expanded', String(!collapsed));
-    el.btnToggleFolder.textContent = collapsed ? '서류철 펼치기' : '서류철 접기';
+    setMobileFolderOpen(el.manilaFolder.classList.contains('collapsed'));
   });
+  el.btnCloseFolder.addEventListener('click', () => setMobileFolderOpen(false));
 
   el.btnWrongToggle.addEventListener('click', () => {
     el.wrongDrawer.hidden = !el.wrongDrawer.hidden;
@@ -670,12 +675,10 @@
     render();
   });
 
-  // 좁은 화면(폰 390×844)에서는 서류철을 기본 접힘 상태로 두어 기안서·도장 덱이 한 화면에 모두 들어오게 함
+  // 좁은 화면(폰 390×844)에서는 서류철을 기본 접힘 상태로 두고 '서류철 보기' 탭 시 전체 시트로 펼침
   function syncMobileFolder() {
     const narrow = window.innerWidth <= 860;
-    el.manilaFolder.classList.toggle('collapsed', narrow);
-    el.btnToggleFolder.setAttribute('aria-expanded', String(!narrow));
-    el.btnToggleFolder.textContent = narrow ? '서류철 펼치기' : '서류철 접기';
+    setMobileFolderOpen(!narrow);
   }
   syncMobileFolder();
   window.addEventListener('resize', syncMobileFolder);
