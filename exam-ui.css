@@ -1,0 +1,156 @@
+/* 기출·스터디 문항 풀이 UI/UX 강화 (지문·보기 상자·파이프 표·선택 카드) */
+.xq.xq-rich{
+  white-space:normal;
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+  margin:12px 0 14px;
+  line-height:1.72;
+  word-break:keep-all;
+  overflow-wrap:anywhere;
+}
+.xq-stem{
+  margin:0;
+  font-size:1.04rem;
+  font-weight:650;
+  letter-spacing:-.015em;
+  color:var(--ink);
+}
+.xq-box{
+  background:var(--soft);
+  border:1px solid var(--line);
+  border-radius:var(--r-sm);
+  padding:12px 14px;
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+}
+.xq-box-h{
+  display:inline-flex;
+  align-self:flex-start;
+  font-size:.74rem;
+  font-weight:700;
+  letter-spacing:.04em;
+  color:var(--mute);
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:6px;
+  padding:1px 8px;
+  margin-bottom:2px;
+}
+.xq-p{margin:0;font-size:.98rem}
+.xq-sub{margin:4px 0 0;font-size:.9rem;font-weight:700;color:var(--ink)}
+.xq-li,.xq-bul{
+  display:flex;
+  align-items:baseline;
+  gap:8px;
+  font-size:.97rem;
+  line-height:1.66;
+}
+.xq-lk{flex:none;font-weight:700;color:var(--ink);min-width:1.35em}
+.xq-bul .xq-lk{min-width:.7em;color:var(--mute)}
+.xq-lt{min-width:0;flex:1}
+.xq-note{margin:2px 0 0;font-size:.85rem;color:var(--mute);line-height:1.55}
+
+/* 지문 안 파이프(|) 표 */
+.xq-rich .tw{overflow-x:auto;max-width:100%;margin:4px 0;border-radius:var(--r-sm)}
+.xq-tbl{
+  width:100%;
+  border-collapse:collapse;
+  font-size:.9rem;
+  background:var(--card);
+}
+.xq-tbl th,.xq-tbl td{
+  padding:7px 10px;
+  border:1px solid var(--line);
+  text-align:left;
+  vertical-align:middle;
+  line-height:1.45;
+}
+.xq-tbl thead th{
+  background:var(--soft);
+  font-weight:700;
+  text-align:center;
+  white-space:nowrap;
+}
+.xq-tbl-kv th{
+  width:28%;
+  max-width:150px;
+  background:var(--soft);
+  font-weight:700;
+  white-space:nowrap;
+}
+
+/* 선택지 카드: 긴 문장(1열 풀-폭) · 짧은 보기(4열/2열 그리드) · OX(2등분) */
+.xcs.xcs-list{
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:8px;
+  margin:12px 0;
+}
+.xcs.xcs-grid{
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:8px;
+  margin:12px 0;
+}
+.xcs.xcs-ox{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:10px;
+  margin:12px 0;
+}
+.xcs.xcs-even{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(64px,1fr));
+  gap:8px;
+  margin:12px 0;
+}
+.xc.xc-rich{
+  display:flex;
+  align-items:flex-start;
+  gap:10px;
+  width:100%;
+  min-height:48px;
+  padding:11px 14px;
+  text-align:left;
+  font-weight:500;
+  font-size:.97rem;
+  line-height:1.58;
+  word-break:keep-all;
+  overflow-wrap:anywhere;
+}
+.xcs-grid .xc.xc-rich{
+  align-items:center;
+  padding:11px 12px;
+  font-weight:600;
+}
+.xc-no{
+  flex:none;
+  display:inline-grid;
+  place-items:center;
+  min-width:1.6em;
+  height:1.6em;
+  border-radius:999px;
+  font-weight:800;
+  font-size:.95rem;
+  background:var(--soft);
+  color:var(--ink);
+  line-height:1;
+  margin-top:1px;
+}
+.xc.ok .xc-no{background:var(--ok);color:#fff}
+.xc.no .xc-no{background:var(--red);color:#fff}
+.xc.sel .xc-no{background:var(--warn);color:#fff}
+.xc-tx{flex:1;min-width:0}
+.xc:not(:disabled):hover{background:var(--soft);border-color:var(--line2)}
+.xc:disabled{cursor:default;opacity:1}
+.xc:disabled:not(.ok):not(.no):not(.sel){opacity:.72}
+
+@media (max-width:640px){
+  .xcs.xcs-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .xq-box{padding:10px 12px}
+  .xq-tbl{font-size:.84rem}
+  .xq-tbl th,.xq-tbl td{padding:6px 8px}
+  .xc.xc-rich{padding:10px 12px;font-size:.95rem}
+}
