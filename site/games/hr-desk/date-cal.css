@@ -1,10 +1,17 @@
 /* 날짜 달력: 360px 에서도 7칸이 한 줄에 들어가게 칸 폭을 나누고, 기본은 펼친다. */
+.date-cal-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 10px 0 4px;
+  min-width: 0;
+}
 .date-cal {
   margin: 6px 0 0;
   max-width: 100%;
   min-width: 0;
   box-sizing: border-box;
-  border: 1.5px solid var(--ink, #18181b);
+  border: 1.5px solid var(--ink, var(--line, #18181b));
   border-radius: 8px;
   background: var(--paper, var(--card, #fffaf0));
   padding: 4px 6px 6px;
@@ -45,7 +52,7 @@
 .date-cal-dow span {
   font-size: 10px;
   font-weight: 800;
-  color: #57534e;
+  color: var(--mute, #57534e);
   line-height: 1.4;
 }
 .date-cal-dow span:first-child,
@@ -65,6 +72,6 @@
   margin: 4px 0 0;
   font-size: 11px;
   line-height: 1.4;
-  color: #57534e;
+  color: var(--mute, #57534e);
   overflow-wrap: anywhere;
 }

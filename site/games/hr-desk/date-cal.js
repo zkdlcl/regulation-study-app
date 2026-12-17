@@ -61,17 +61,22 @@
     return n >= 70 ? 1900 + n : 2000 + n;
   }
 
+  const AMEND_RE = /[<\[＜〈][^>\]＞〉]*(?:개정|신설|삭제|시행)[^>\]＞〉]*[>\]＞〉]/g;
+
   function parseDates(text) {
-    const src = String(text || '');
+    const src = String(text || '').replace(AMEND_RE, ' ');
     const found = [];
-    const re = /(\d{4}|\d{2})\s*\.\s*(\d{1,2})\s*\.\s*(\d{1,2})\s*\.?|(\d{1,2})\s*월\s*(\d{1,2})\s*일/g;
+    const re = /(\d{4})\s*년\s*(\d{1,2})\s*월\s*(\d{1,2})\s*일|(\d{4}|\d{2})\s*\.\s*(\d{1,2})\s*\.\s*(\d{1,2})\s*\.?|(\d{1,2})\s*월\s*(\d{1,2})\s*일/g;
     let m;
     while ((m = re.exec(src))) {
       if (m[1]) {
-        const d = valid(yearOf(m[1]), +m[2], +m[3]);
+        const d = valid(+m[1], +m[2], +m[3]);
+        if (d) found.push(d);
+      } else if (m[4]) {
+        const d = valid(yearOf(m[4]), +m[5], +m[6]);
         if (d) found.push(d);
       } else {
-        found.push({ month: +m[4], day: +m[5], index: m.index });
+        found.push({ month: +m[7], day: +m[8], index: m.index });
       }
     }
     const years = found.filter(d => d instanceof Date).map(d => d.getFullYear());
@@ -174,14 +179,15 @@
     return box;
   }
 
-  function render(text) {
-    const dates = parseDates(text);
+  function render(text, opts) {
+    const o = opts || {};
+    const dates = o.dates && o.dates.length ? o.dates : parseDates(text);
     if (!dates.length) return null;
     if (typeof document === 'undefined') return null;
     const span = spanOf(dates);
     const details = el('details', 'date-cal');
-    details.open = true;
-    const sum = el('summary', '', '날짜 달력');
+    details.open = o.open !== false;
+    const sum = el('summary', '', o.title || '날짜 달력');
     details.append(sum);
     details.append(el('p', 'date-cal-sum', summary(span)));
     const months = monthsBetween(span.start, span.end);
@@ -211,35 +217,112 @@
     return node;
   }
 
-  function plainOf(node) {
-    const clone = node.cloneNode(true);
-    clone.querySelectorAll('.date-cal').forEach(n => n.remove());
-    return clone.textContent || '';
+  const CALC_RE = /(부터|까지|이내|연속|마지막\s*날)/;
+  const CTX_RE = /(휴가|경조|결혼|출산|청원|공휴일|토요일|일요일|주말|휴일|평일|연속\s*사용|마지막\s*날|이의신청|통보|감사|여행|출장)/;
+  const DAY_MS = 86400000;
+  const MAX_EXAM_SPAN_DAYS = 90;
+
+  function splitSentences(text) {
+    return String(text || '')
+      .replace(/([다요]\.|[?!])\s+/g, '$1\n')
+      .split(/\n+/)
+      .map(s => s.trim())
+      .filter(Boolean);
   }
 
-  function consider(node) {
-    if (!node || node.nodeType !== 1) return;
-    const text = plainOf(node);
-    if (node.dataset.dateCalKey === text) return;
-    node.dataset.dateCalKey = text;
-    node.querySelectorAll(':scope > .date-cal').forEach(n => n.remove());
-    const calc = /(부터|까지|마지막|연속|이내)/.test(text);
-    const dates = parseDates(text);
-    if (!dates.length) return;
-    if (node.id === 'bt-art' && !calc) return;
-    if (dates.length < 2 && !calc) return;
-    const box = render(text);
-    if (box) node.append(box);
+  function labelOf(seg) {
+    const m = String(seg || '').trim().match(/^([①-⑥]|[㉮-㉻])|^([가-하])(?:\.|\s|$)/);
+    return m ? (m[1] || m[2]) : '';
   }
 
-  const api = { parseDates, summaryOf: function (text) { const d = parseDates(text); return d.length ? summary(spanOf(d)) : ''; }, mount, consider, HOLIDAYS };
+  function examCandidates(input) {
+    const segments = Array.isArray(input) ? input : [String(input || '')];
+    const out = [];
+    const seen = {};
+    segments.forEach(raw => {
+      const segLabel = labelOf(raw);
+      splitSentences(raw).forEach(sent => {
+        if (!CALC_RE.test(sent) || !CTX_RE.test(sent)) return;
+        const dates = parseDates(sent);
+        if (dates.length < 2) return;
+        const start = dates[0], end = dates[dates.length - 1];
+        const diff = Math.round((end - start) / DAY_MS);
+        if (diff < 1 || diff > MAX_EXAM_SPAN_DAYS) return;
+        const key = iso(start) + '~' + iso(end);
+        if (seen[key]) return;
+        seen[key] = 1;
+        out.push({ key, label: labelOf(sent) || segLabel, dates, start, end, text: sent });
+      });
+    });
+    return out;
+  }
+
+  function examSegmentsOf(card) {
+    const qEl = card.querySelector('.xq');
+    if (!qEl || qEl.classList.contains('bl-q')) return [];
+    const segs = [];
+    const richNodes = qEl.querySelectorAll('.xq-li, .xq-p, .xq-bul, .xq-stem');
+    if (richNodes.length) {
+      richNodes.forEach(n => {
+        const t = (n.textContent || '').trim();
+        if (t) segs.push(t);
+      });
+    } else {
+      const t = (qEl.textContent || '').trim();
+      if (t) segs.push(t);
+    }
+    card.querySelectorAll('.xcs .xc').forEach(btn => {
+      const t = (btn.textContent || '').trim();
+      if (t) segs.push(t);
+    });
+    return segs;
+  }
+
+  function syncExamPane(examPane) {
+    if (!examPane) return;
+    const cards = examPane.querySelectorAll('.card');
+    cards.forEach(card => {
+      const qEl = card.querySelector('.xq');
+      if (!qEl || qEl.classList.contains('bl-q')) {
+        card.querySelectorAll(':scope > .date-cal-wrap').forEach(n => n.remove());
+        delete card.dataset.dateCalKey;
+        return;
+      }
+      const segs = examSegmentsOf(card);
+      const sig = segs.join('\n');
+      if (card.dataset.dateCalKey === sig) return;
+      card.dataset.dateCalKey = sig;
+      card.querySelectorAll(':scope > .date-cal-wrap').forEach(n => n.remove());
+      const cands = examCandidates(segs);
+      if (!cands.length) return;
+      const wrap = el('div', 'date-cal-wrap');
+      cands.forEach(c => {
+        const rangeLabel = fmt(c.start) + '~' + fmt(c.end);
+        const title = '날짜 달력 · ' + (c.label ? c.label + ' ' : '') + rangeLabel;
+        const box = render(c.text, { open: false, title, dates: c.dates });
+        if (box) wrap.append(box);
+      });
+      if (!wrap.children.length) return;
+      const anchor = card.querySelector('.xcs') || qEl;
+      anchor.insertAdjacentElement('afterend', wrap);
+    });
+  }
+
+  const api = { parseDates, summaryOf: function (text) { const d = parseDates(text); return d.length ? summary(spanOf(d)) : ''; }, mount, examCandidates, HOLIDAYS };
   if (typeof window !== 'undefined') window.DateCal = api;
 
-  if (typeof document !== 'undefined' && document.getElementById && (document.getElementById('p-bt') || document.getElementById('p-quiz') || document.getElementById('p-exam'))) {
-    const sel = '.bl-q, .td-q, #p-quiz .card .q, #bt-art';
-    const run = () => document.querySelectorAll(sel).forEach(consider);
-    const obs = new MutationObserver(() => run());
-    obs.observe(document.body, { childList: true, subtree: true });
-    run();
+  if (typeof document !== 'undefined' && document.getElementById) {
+    const examPane = document.getElementById('p-exam');
+    if (examPane) {
+      let busy = false;
+      const run = () => {
+        if (busy) return;
+        busy = true;
+        try { syncExamPane(examPane); } finally { busy = false; }
+      };
+      const obs = new MutationObserver(() => run());
+      obs.observe(examPane, { childList: true, subtree: true });
+      run();
+    }
   }
 })();
