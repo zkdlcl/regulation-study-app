@@ -189,3 +189,4 @@
 12-17 09:45 [인사결재게임] 친구 공유용 게임 단독 GitHub Pages 배포 워크플로우(.github/workflows/hr-desk-pages.yml) 및 --standalone-dir 빌드 추가(규정앱 파일·복귀링크 제외)
 12-17 10:26 [인사결재게임] 친구 공유용 Cloudflare Workers 단독 설정(games/hr-desk/wrangler.jsonc) 추가 및 wrangler --dry-run 검증(14파일)
 12-17 04:49 [규정암기팁] PC 오른쪽 메모 레일·모바일 바텀시트·익히기 모드 암기팁 표시 및 복습카드·뻥뚫 타 조문 참조 자동 표시(card-ref) 구현 및 전체 검증 통과
+12-17 05:45 [규정암기팁] 암기팁 추가 칩 SVG 깨짐·빈 상자 1줄 바·태블릿 768px 좌측 편향·PC 레일 머리글 점선 관통 수정 및 회귀 테스트·스크린샷 검증 완료

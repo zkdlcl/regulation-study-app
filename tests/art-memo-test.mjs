@@ -52,9 +52,12 @@ async function newCleanPage(w = 1280, h = 800, scheme) {
     const tocM = document.querySelector('#r-toc [data-tj="a-보수운영규정:3"] .toc-m');
     const allBtn = document.getElementById("btn-memo-all");
     const ln2R = ln2?.getBoundingClientRect(), noteR = note?.getBoundingClientRect();
+    const hR = art?.querySelector(":scope > .art-h")?.getBoundingClientRect();
+    const railR = art?.querySelector(":scope > .memo-rail")?.getBoundingClientRect();
     return {
       hasSeed: !!note && note.textContent.includes("봉업 위장 출전 직처직 의상"),
       inRail: !!art?.classList.contains("memo-rail-on") && !!note?.closest(".memo-rail"),
+      railBelowHeader: !!(hR && railR && railR.top >= hR.bottom - 1),
       noInlineBreak: !!ln2 && !ln2.nextElementSibling?.classList.contains("memo-note"),
       sideAligned: !!(ln2R && noteR && noteR.left >= ln2R.right - 20 && Math.abs(noteR.top - ln2R.top) < 36),
       lnMark: !!ln2 && ln2.classList.contains("has-memo") && !!ln2.querySelector(".memo-pin"),
@@ -65,8 +68,8 @@ async function newCleanPage(w = 1280, h = 800, scheme) {
       memosUntouched: S.memos === undefined,
     };
   });
-  ok("보수운영규정 제3조 2호 기본 암기팁 및 PC 오른쪽 레일 배치(줄바꿈 없음)",
-    s1.hasSeed && s1.inRail && s1.noInlineBreak && s1.sideAligned && s1.lnMark && s1.btnHas && s1.cnt === "1",
+  ok("보수운영규정 제3조 2호 기본 암기팁 및 PC 오른쪽 레일 배치(줄바꿈·머리글 관통 없음)",
+    s1.hasSeed && s1.inRail && s1.railBelowHeader && s1.noInlineBreak && s1.sideAligned && s1.lnMark && s1.btnHas && s1.cnt === "1",
     JSON.stringify(s1));
   ok("목차 노란 점·모아보기 개수·초기 S.memos 미오염", s1.tocM && s1.allTxt.includes("1") && s1.memosUntouched, JSON.stringify(s1));
 
@@ -390,14 +393,69 @@ async function newCleanPage(w = 1280, h = 800, scheme) {
   await sleep(200);
   const btAfter = await ev(() => {
     const box = document.querySelector("#p-bt .memo-ctx");
-    return { has: !!box, txt: box?.textContent || "" };
+    const addBtn = box?.querySelector(".memo-ctx-add");
+    const svg = addBtn?.querySelector("svg");
+    const bR = addBtn?.getBoundingClientRect(), sR = svg?.getBoundingClientRect();
+    return {
+      has: !!box, txt: box?.textContent || "",
+      btnH: bR ? Math.round(bR.height) : 0,
+      svgW: sR ? Math.round(sR.width) : 0,
+      svgH: sR ? Math.round(sR.height) : 0,
+      svgStroke: svg ? getComputedStyle(svg).stroke : "",
+    };
   });
-  ok("뻥뚫 채점 후 암기팁 표시", btAfter.has && btAfter.txt.includes("봉업 위장 출전 직처직 의상"), btAfter.txt.slice(0, 80));
+  ok("뻥뚫 채점 후 암기팁 표시 및 추가 칩·SVG 정상 크기",
+    btAfter.has && btAfter.txt.includes("봉업 위장 출전 직처직 의상") && btAfter.btnH > 24 && btAfter.btnH <= 44 && btAfter.svgW >= 10 && btAfter.svgW <= 18 && btAfter.svgH >= 10 && btAfter.svgH <= 18 && btAfter.svgStroke !== "none",
+    JSON.stringify(btAfter));
+
+  /* 메모 없는 조문(운영규정 제21조) 빈 암기팁 바 컴팩트 1줄 칩 확인 */
+  await ev(() => {
+    const a = D.articles.find((x) => x.type === "a" && x.law === "운영규정" && x.no === "21");
+    BT.law = "운영규정"; BT.queue = [a]; BT.i = 0; BT.res = []; BT.sess = true; BT.done = false;
+    drawBt();
+    document.getElementById("bt-ok").click();
+  });
+  await sleep(150);
+  const btEmpty = await ev(() => {
+    const box = document.querySelector("#p-bt .memo-ctx");
+    const btn = box?.querySelector(".memo-ctx-add");
+    const bR = box?.getBoundingClientRect(), btnR = btn?.getBoundingClientRect();
+    return {
+      isEmpty: !!box?.classList.contains("is-empty"),
+      boxH: bR ? Math.round(bR.height) : 0,
+      btnH: btnR ? Math.round(btnR.height) : 0,
+    };
+  });
+  ok("메모 없는 조문 뻥뚫 빈 암기팁 바 컴팩트 1줄 표시", btEmpty.isEmpty && btEmpty.boxH <= 64 && btEmpty.btnH <= 44, JSON.stringify(btEmpty));
 
   await ctx.close();
 }
 
-/* ── 9) 모바일(390×844) · 다크모드 · 인라인 1줄 요약 · 바텀시트 · 가로 넘침 없음 ── */
+/* ── 9) 태블릿 세로(768×1024) 인라인 풀폭(좌측 편향 없음) ── */
+{
+  const { ctx, page } = await newCleanPage(768, 1024, "dark");
+  const ev = (fn, ...a) => page.evaluate(fn, ...a);
+  await ev(async () => {
+    await loadLaw("보수운영규정");
+    R.law = "보수운영규정"; R.topic = "0"; R.mode = "0";
+    showTab("read");
+  });
+  await sleep(350);
+  const tabRead = await ev(() => {
+    const art = document.getElementById("a-보수운영규정:3");
+    const note = art?.querySelector('.ln[data-mln="2."] + .memo-note');
+    const aR = art?.getBoundingClientRect(), nR = note?.getBoundingClientRect();
+    return {
+      noRail: !!art && !art.classList.contains("memo-rail-on"),
+      inlineFull: !!(aR && nR && nR.width >= aR.width * 0.8),
+      noOverflow: document.documentElement.scrollWidth <= window.innerWidth + 1,
+    };
+  });
+  ok("태블릿 세로(768px) 레일 꺼짐·인라인 풀폭 표시(좌측 편향 없음)", tabRead.noRail && tabRead.inlineFull && tabRead.noOverflow, JSON.stringify(tabRead));
+  await ctx.close();
+}
+
+/* ── 10) 모바일(390×844) · 다크모드 · 인라인 1줄 요약 · 바텀시트 · 가로 넘침 없음 ── */
 {
   const { ctx, page } = await newCleanPage(390, 844, "dark");
   const ev = (fn, ...a) => page.evaluate(fn, ...a);

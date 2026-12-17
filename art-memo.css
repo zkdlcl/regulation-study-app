@@ -220,24 +220,37 @@
   margin:8px 0;padding:10px 12px;border-radius:var(--r-sm);
   border:1px solid color-mix(in srgb,var(--warn) 38%,var(--line));
   background:color-mix(in srgb,var(--warn-bg) 72%,var(--card));
-  display:grid;gap:7px;font-size:.9rem;
+  display:grid;gap:8px;font-size:.9rem;
+  min-width:0;max-width:100%;box-sizing:border-box;
 }
-.memo-ctx-h{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.memo-ctx-t{display:inline-flex;align-items:center;gap:5px;font-weight:800;font-size:.82rem;color:var(--warn)}
-.memo-ctx-t svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.memo-ctx-list{display:grid;gap:6px}
+.memo-ctx.is-empty{
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;
+  gap:8px 12px;padding:8px 12px;
+}
+.memo-ctx-h{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+.memo-ctx-t{display:inline-flex;align-items:center;gap:5px;font-weight:800;font-size:.82rem;color:var(--warn);white-space:nowrap}
+.memo-ctx-t svg{width:14px;height:14px;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.memo-ctx-list{display:grid;gap:6px;min-width:0}
 .memo-ctx-item{
-  display:flex;align-items:flex-start;gap:8px;padding:6px 9px;border-radius:8px;
-  background:var(--card);border:1px solid var(--line);
+  display:flex;align-items:flex-start;gap:8px;padding:7px 10px;border-radius:8px;
+  background:var(--card);border:1px solid var(--line);min-width:0;
 }
 .memo-ctx-loc{font-size:.76rem;font-weight:700;color:var(--warn);margin-bottom:2px}
+.memo-ctx-adds{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0}
 .memo-ctx-add{
-  display:inline-flex;align-items:center;gap:4px;min-height:30px;padding:3px 10px;
+  display:inline-flex;align-items:center;justify-content:center;gap:5px;
+  min-height:32px;padding:4px 11px;max-width:100%;box-sizing:border-box;
   border-radius:999px;border:1px dashed color-mix(in srgb,var(--warn) 60%,var(--line));
-  background:var(--card);color:var(--ink);font:inherit;font-size:.78rem;font-weight:700;cursor:pointer;
+  background:var(--card);color:var(--ink);font:inherit;font-size:.8rem;font-weight:700;
+  line-height:1.25;cursor:pointer;white-space:nowrap;
+  transition:background .12s,border-color .12s,color .12s;
 }
-.memo-ctx-add:hover{background:var(--warn-bg);border-style:solid;color:var(--warn)}
-.memo-ctx-adds{display:flex;flex-wrap:wrap;gap:6px}
+.memo-ctx-add svg{
+  width:13px;height:13px;flex:none;
+  stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;
+}
+.memo-ctx-add span{overflow:hidden;text-overflow:ellipsis}
+.memo-ctx-add:hover{background:var(--warn-bg);border-style:solid;border-color:var(--warn);color:var(--warn)}
 
 /* ── 편집 · 모아보기 모달 (#pk z-index 95 위에 표시) ── */
 .memo-ov{

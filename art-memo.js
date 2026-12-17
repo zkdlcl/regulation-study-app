@@ -11,9 +11,9 @@ const ARTMEMO = (() => {
   };
 
   const SVG = {
-    note: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10l6-6V5a2 2 0 0 0-2-2z"/><path d="M15 21v-6h6"/></svg>',
-    plus: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
-    pen: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
+    note: '<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10l6-6V5a2 2 0 0 0-2-2z"/><path d="M15 21v-6h6"/></svg>',
+    plus: '<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+    pen: '<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
   };
 
   const LEAD_RE = /^([①-⑳]|\d+(?:-[a-zA-Z0-9]+|의\d+)?\.(?=\s|[가-힣<「]|$)|[가-힣]\.(?=\s|$)|[a-zA-Z]+\)(?=\s|$)|\d+\)(?=\s|$)|\(\d+\)|[가-힣]\)(?=\s|$)|[-·ㆍ○●▶◦])(\s*)/;
@@ -267,7 +267,7 @@ const ARTMEMO = (() => {
     if (!art || !art.isConnected || art.classList.contains('skip')) return false;
     if (!art.closest('#r-body')) return false;
     if (document.body.classList.contains('pk-split')) return false;
-    if (art.clientWidth < 700) return false;
+    if (window.innerWidth < 1120 || art.clientWidth < 820) return false;
     return !!art.querySelector('.memo-note');
   }
 
@@ -299,8 +299,9 @@ const ARTMEMO = (() => {
     notes.forEach(n => { if (n.parentElement !== rail) rail.appendChild(n); });
 
     const h = art.querySelector(':scope > .art-h');
-    const minTop = h ? (h.offsetTop + h.offsetHeight + 8) : 12;
-    let prevBottom = minTop - 8;
+    const minTop = h ? (h.offsetTop + h.offsetHeight + 6) : 12;
+    rail.style.top = minTop + 'px';
+    let prevBottom = -8;
     const lns = [...art.querySelectorAll('.ln[data-mln]')];
     notes.forEach(n => {
       const target = n.dataset.mtarget || '';
@@ -309,11 +310,11 @@ const ARTMEMO = (() => {
         const ln = lns.find(x => x.dataset.mln === target);
         if (ln) anchorTop = Math.max(minTop, ln.offsetTop);
       }
-      const y = Math.max(anchorTop, prevBottom + 8);
+      const y = Math.max(anchorTop - minTop, prevBottom + 8);
       n.style.top = y + 'px';
       prevBottom = y + n.offsetHeight;
     });
-    art.style.minHeight = Math.ceil(prevBottom + 14) + 'px';
+    art.style.minHeight = Math.ceil(minTop + prevBottom + 14) + 'px';
   }
 
   function layoutAllRails(){
@@ -538,7 +539,7 @@ const ARTMEMO = (() => {
     const memos = [];
     targets.forEach(t => memosForTarget(t.kind, t.law, t.no).forEach(m => memos.push(m)));
     const box = document.createElement('div');
-    box.className = 'memo-ctx';
+    box.className = 'memo-ctx' + (memos.length ? '' : ' is-empty');
     let html = `<div class="memo-ctx-h"><span class="memo-ctx-t">${SVG.note}<span>내 암기팁${memos.length ? ` (${memos.length})` : ''}</span></span></div>`;
     if (memos.length){
       html += '<div class="memo-ctx-list">' + memos.map(m => {
