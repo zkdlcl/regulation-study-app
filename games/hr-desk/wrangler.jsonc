@@ -1,0 +1,11 @@
+// 친구 공유용 인사결재 데스크 단독 Cloudflare Workers (순수 정적 자산 전용)
+// 빌드 명령: python3 -X utf8 tools/export_hr_desk.py --standalone-dir games/hr-desk/_standalone
+// 배포 명령: npx wrangler deploy -c games/hr-desk/wrangler.jsonc
+// 기존 regulation-study-app Worker(Access·D1·규정앱)와 완전히 분리된다.
+{
+  "name": "hr-desk",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./_standalone"
+  }
+}

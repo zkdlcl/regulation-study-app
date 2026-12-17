@@ -36,4 +36,5 @@ tests/*.png
 .ga-tmp/
 games/**/.ga-tmp/
 games/**/verify-report/
+games/hr-desk/_standalone/
 _pages_hr_desk/
