@@ -20,7 +20,23 @@ renderers.table = function(){
   if (!first) return;
   let k = 'all'; try { k = localStorage.getItem(TCAT_KEY) || 'all'; } catch (e) {}
   tcatSet(k);
-  p.addEventListener('click', e => { const b = e.target.closest(".tchips [data-tcat]"); if (b) tcatSet(b.dataset.tcat); });
+  p.addEventListener('click', e => {
+    const b = e.target.closest('.tchips [data-tcat]');
+    if (b) { tcatSet(b.dataset.tcat); return; }
+    const lf = e.target.closest('.law-chips [data-lawf]');
+    if (lf){
+      const sec = lf.closest('.tsec'), k = lf.dataset.lawf;
+      $$('.law-chips [data-lawf]', sec).forEach(btn => {
+        const on = btn === lf;
+        btn.classList.toggle('on', on);
+        btn.setAttribute('aria-pressed', on);
+      });
+      $$('.law-tbl tbody tr[data-lf]', sec).forEach(tr => {
+        const tags = tr.dataset.lf.split(' ');
+        tr.hidden = !(k === 'all' || tags.includes(k));
+      });
+    }
+  });
 };
 /* 18번 표 아래 통상·평균임금 구분 (study_wage.py): 단계 칩 · 행 펼치기 · 가리고 풀기 · 함정 OX. 학습 기록(S)은 건드리지 않는다. */
 document.addEventListener('click', e => {

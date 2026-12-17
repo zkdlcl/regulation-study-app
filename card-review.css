@@ -25,3 +25,23 @@ body #pk[data-pkrd="1"] .b.b1.rev, body #pk[data-pkrd="2"] .b.rev, body #pk[data
 #p-table .mnemo summary::-webkit-details-marker{display:none}
 #p-table .mnemo[open] summary{background:var(--soft)}
 #p-table .mnemo img{display:block;width:100%;max-width:900px;height:auto;margin-top:8px;border-radius:10px}
+/* 대조·숫자 20·21번 법령·조약 표 (study_laws.py) */
+#p-table .law-chips{flex-wrap:wrap;gap:6px;margin:8px 0 10px}
+#p-table .law-chips .chip{min-height:38px;padding:4px 12px}
+#p-table .law-tbl{width:100%}
+#p-table .law-tbl td:nth-child(2){min-width:11rem}
+#p-table .law-tbl .kbchip{margin:2px 4px 2px 0;font-size:.82rem;min-height:30px;padding:2px 9px}
+#p-table .law-ihl th:nth-child(1),#p-table .law-ihl td:nth-child(1){white-space:nowrap;width:5.5rem;font-weight:700}
+#p-table .law-badge{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:999px;font-size:.74rem;font-weight:650;background:var(--soft);color:var(--mute);border:1px solid var(--line);vertical-align:middle}
+#p-table .law-badge.hot{background:var(--red-bg);color:var(--red);border-color:var(--red-line)}
+#p-table .law-note{margin:10px 0 4px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--soft);font-size:.88rem;line-height:1.6}
+#p-table .law-note summary{cursor:pointer;font-weight:650;min-height:32px;display:flex;align-items:center}
+#p-table .law-tbl tbody tr[hidden]{display:none}
+@media (max-width:720px){
+  #p-table .law-tbl{min-width:0}
+  #p-table .law-tbl thead{display:none}
+  #p-table .law-tbl tbody tr{display:block;margin:0 0 10px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--card)}
+  #p-table .law-tbl tbody tr[hidden]{display:none}
+  #p-table .law-tbl tbody td{display:block;border:0;padding:2px 0;white-space:normal;min-width:0;width:auto}
+  #p-table .law-tbl tbody td:nth-child(1){font-weight:700}
+}

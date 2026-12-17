@@ -7,6 +7,7 @@ import html
 import os
 import re
 
+import study_laws
 import study_wage
 
 # (표시 조문, 조문 키, 원문 조각, [빈칸 낱말…], 보충 설명)
@@ -80,7 +81,8 @@ SUBJ_NO = {'보수운영규정': 15, '재무규정': 16, '감사운영규정': 1
 SUBJ_TITLE = {'보수운영규정': '누가 하나 (보수운영규정)', '재무규정': '누가 승인·의결하나 (재무규정)', '감사운영규정': '누가 하나 (감사운영규정)'}
 # 표 번호 → 칩 분류 (subj = 주체 표, all = 어느 칩에서나 보임)
 CATS = {1: 'org', 2: 'org subj', 3: 'org', 4: 'org', 5: 'org', 6: 'op', 7: 'op', 8: 'op subj', 9: 'op', 10: 'op', 11: 'op',
-        12: 'op', 13: 'op', 14: 'all', 15: 'pay subj', 16: 'fin subj', 17: 'aud subj', 18: 'pay', 19: 'org'}
+        12: 'op', 13: 'op', 14: 'all', 15: 'pay subj', 16: 'fin subj', 17: 'aud subj', 18: 'pay', 19: 'org',
+        20: 'law', 21: 'law'}
 # (조문 표시, 규정, 조문 키, 맡긴 사항, 원문 조각, 헷갈리는 곳 규정, 조문 키, 설명, 그 원문 조각)
 # 원문 조각은 빌드 때 조문 본문에 없으면 멈춘다. 「이 운영규정」이라고 자기를 부르는 보수·재무·감사·여비 문장은 위임이 아니라 넣지 않는다.
 OPS = [
@@ -114,7 +116,7 @@ OPS = [
      '운영규정 또는 시행규칙으로 정한다.'),
 ]
 OPS_NOTE = '회장은 적십자사 운영에 필요한 시행규칙을 정관 및 운영규정의 위임에 따라 제정 시행한다'
-CHIPS = [('all', '전체'), ('subj', '👤 주체'), ('org', '조직법·정관'), ('op', '운영규정'), ('pay', '보수'), ('fin', '재무'), ('aud', '감사')]
+CHIPS = [('all', '전체'), ('subj', '👤 주체'), ('org', '조직법·정관'), ('op', '운영규정'), ('pay', '보수'), ('fin', '재무'), ('aud', '감사'), ('law', '⚖️ 법령·조약')]
 MNEMO = os.path.join('docs', 'mnemonic', '보수_지급기준액.webp')
 
 
@@ -205,6 +207,8 @@ def extend(table, arts, root):
         by[n] = anchor(subject_table(law, arts))
     by[18] = anchor(mnemonic(root) + study_wage.section(arts))
     by[19] = anchor(ops_table(arts))
+    by[20] = anchor(study_laws.domestic_section(arts))
+    by[21] = anchor(study_laws.ihl_section(arts))
     by[14] = by[14].replace('>14. 백지 복원<', '>✍ 백지 복원<', 1)
     order = [n for n in sorted(by) if n != 14] + [14]
     chips = ''.join(f'<button class="chip{" on" if k == "all" else ""}" data-tcat="{k}" aria-pressed="{str(k == "all").lower()}">{t}</button>' for k, t in CHIPS)

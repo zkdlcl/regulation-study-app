@@ -25,11 +25,12 @@ class SubjectTableTests(unittest.TestCase):
 
     def test_sections_and_chips(self):
         ids = [int(x) for x in re.findall(r'id="table-(\d+)"', self.html)]
-        self.assertEqual(sorted(ids), list(range(1, 20)))
+        self.assertEqual(sorted(ids), list(range(1, 22)))
         self.assertEqual(ids[-1], 14, '백지 복원은 맨 끝')
-        self.assertEqual(self.html.count('<section class="tsec"'), 19)
+        self.assertEqual(self.html.count('<section class="tsec"'), 21)
         for k, _ in s.CHIPS:
             self.assertIn(f'data-tcat="{k}"', self.html)
+        self.assertIn('data-tcat="law"', self.html)
         self.assertEqual(len(re.findall(r'data-cat="[^"]*subj', self.html)), 5)
 
     def test_subjects_blanked_from_source(self):
@@ -46,6 +47,21 @@ class SubjectTableTests(unittest.TestCase):
         self.assertIn('정관 및 운영규정의 위임에 따라 제정 시행한다', self.html)
         self.assertEqual(self.html.count('class="ops-else"'), 7)
 
+    def test_law_and_ihl_tables(self):
+        self.assertIn('[[양성평등기본법]]', self.html)
+        self.assertIn('2026 뻥뚫', self.html)
+        self.assertIn('data-kbart="인사관리시행규칙:24의4"', self.html)
+        self.assertIn('data-kbart="운영규정:57의2"', self.html)
+        self.assertIn('[[회계관계직원 등의 책임에 관한 법률]]', self.html)
+        self.assertIn('[[1990]]', self.html)
+        self.assertIn('1999는 교재 오타', self.html)
+        self.assertIn('[[1949]]', self.html)
+        self.assertIn('[[2008]]', self.html)
+        sec20 = re.search(r'id="table-20".*?</section>', self.html, re.S)[0]
+        sec21 = re.search(r'id="table-21".*?</section>', self.html, re.S)[0]
+        self.assertEqual(len(re.findall(r'<tr data-lf="', sec20)), 56)
+        self.assertEqual(len(re.findall(r'<tr data-lf="', sec21)), 44)
+
     def test_changed_source_fails(self):
         arts = copy.deepcopy(ARTS)
         arts['보수운영규정:35']['text'] = arts['보수운영규정:35']['text'].replace('회장은', '기관장은')
@@ -53,6 +69,11 @@ class SubjectTableTests(unittest.TestCase):
         t.enrich(data)
         with self.assertRaises(ValueError):
             s.extend(data['tableHtml'], arts, str(ROOT))
+
+        arts2 = copy.deepcopy(ARTS)
+        arts2['인사관리시행규칙:24의4']['text'] = arts2['인사관리시행규칙:24의4']['text'].replace('양성평등기본법', '국가인권위원회법')
+        with self.assertRaises(ValueError):
+            s.extend(data['tableHtml'], arts2, str(ROOT))
 
 
 if __name__ == '__main__':

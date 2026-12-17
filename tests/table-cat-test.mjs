@@ -18,8 +18,8 @@ try {
   const snapshot = await ev(() => JSON.stringify(S));
 
   await ev(() => showTab("table")); await sleep(300);
-  ok("칩 7개", (await ev(() => document.querySelectorAll("#p-table .tchips [data-tcat]").length)) === 7);
-  ok("기본 전체 19개 표", (await shown()).length === 19);
+  ok("칩 8개", (await ev(() => document.querySelectorAll("#p-table .tchips [data-tcat]").length)) === 8);
+  ok("기본 전체 21개 표", (await shown()).length === 21);
   ok("운영규정 위임 표", await ev(() => {
     const h = document.getElementById("table-19");
     const t = h && h.closest(".tsec").innerText;
@@ -89,6 +89,40 @@ try {
   await ev(() => showTab("table")); await sleep(300);
   ok("고른 칩 기억", await ev(() => document.querySelector("#p-table").dataset.tview === "pay"));
 
+  /* 20·21번 법령·조약 표: 칩 · 서브필터 · 가리기 · 조문 원문 · 모바일/다크 */
+  await ev(() => document.querySelector('[data-tcat="law"]').click()); await sleep(200);
+  ok("법령·조약 칩: 20·21 + 백지", JSON.stringify(await shown()) === JSON.stringify(["table-20", "table-21", "table-14"]));
+  ok("20번 표 56행 · 21번 표 44행", await ev(() => {
+    const s20 = document.getElementById("table-20").closest(".tsec");
+    const s21 = document.getElementById("table-21").closest(".tsec");
+    return s20.querySelectorAll("tbody tr[data-lf]").length === 56 && s21.querySelectorAll("tbody tr[data-lf]").length === 44;
+  }));
+  await ev(() => document.getElementById("table-20").closest(".tsec").querySelector('[data-lawf="hot"]').click());
+  ok("20번 서브칩 hot 필터", await ev(() => {
+    const rows = [...document.getElementById("table-20").closest(".tsec").querySelectorAll("tbody tr[data-lf]:not([hidden])")];
+    return rows.length < 56 && rows.length > 0 && rows.some((r) => /양성평등기본법/.test(r.textContent));
+  }));
+  await ev(() => document.querySelector("#p-table #hideall").click());
+  ok("20번 가리기 후 법령명 빈칸", await ev(() => document.querySelector("#p-table").classList.contains("hideall") && document.querySelectorAll("#table-20 ~ .tw .bk").length >= 56));
+  await ev(() => document.querySelector("#p-table #hideall").click());
+  await ev(() => document.getElementById("table-20").closest(".tsec").querySelector('[data-lawf="all"]').click());
+  await ev(() => document.getElementById("table-20").closest(".tsec").querySelector('[data-kbart="인사관리시행규칙:24의4"]').click());
+  await sleep(400);
+  ok("20번 조문 칩 → 인사규칙 제24조의4 원문 열림", await ev(() => {
+    const v = [...document.querySelectorAll("#pk *")].some((x) => /양성평등기본법/.test(x.textContent));
+    return v;
+  }));
+  await page.keyboard.press("Escape"); await sleep(200);
+  await ev(() => document.getElementById("table-21").closest(".tsec").querySelector('[data-lawf="recent"]').click());
+  ok("21번 서브칩 recent 필터", await ev(() => {
+    const rows = [...document.getElementById("table-21").closest(".tsec").querySelectorAll("tbody tr[data-lf]:not([hidden])")];
+    return rows.length < 44 && rows.length > 0 && rows.some((r) => /1990/.test(r.textContent));
+  }));
+  await ev(() => document.getElementById("table-21").closest(".tsec").querySelector('[data-lawf="all"]').click());
+  await ev(() => document.getElementById("table-20").scrollIntoView());
+  await page.screenshot({ path: "tests/laws-desktop.png" });
+  await ev(() => document.querySelector('[data-tcat="pay"]').click());
+
   await ev(() => { const i = D.days.findIndex((d) => d.date === "2026-10-18"); goalNav("d" + i + ".2"); });
   await page.waitForFunction(() => document.activeElement.id === "table-10", { timeout: 3000 }).catch(() => {});
   ok("숨은 표로 가는 과제 → 전체로 바뀌고 10번 표", await ev(() => document.activeElement.id === "table-10" && document.querySelector("#p-table").dataset.tview === "all"));
@@ -103,12 +137,19 @@ try {
     await sleep(200);
     ok(`${n} 운영규정 위임 표 보임`, await ev(() => !document.getElementById("table-19").closest(".tsec").hidden));
     await page.screenshot({ path: `tests/ops-${n}.png` });
+    await ev(() => { document.querySelector('[data-tcat="law"]').click(); document.getElementById("table-20").scrollIntoView(); });
+    await sleep(200);
+    ok(`${n} 법령·조약 가로 넘침 없음`, await ev(() => !document.getElementById("table-20").closest(".tsec").hidden && document.documentElement.scrollWidth <= innerWidth + 1));
+    if (n === "phone") await page.screenshot({ path: "tests/laws-phone.png" });
   }
   await page.emulateMediaFeatures([{ name: "prefers-color-scheme", value: "dark" }]);
   await ev(() => document.querySelector('[data-tcat="aud"]').click()); await sleep(200);
   await ev(() => document.getElementById("table-17").scrollIntoView());
   await page.screenshot({ path: "tests/table-cat-aud-dark.png" });
   await page.setViewport({ width: 1180, height: 820 });
+  await ev(() => { document.querySelector('[data-tcat="law"]').click(); document.getElementById("table-20").scrollIntoView(); });
+  await sleep(200);
+  await page.screenshot({ path: "tests/laws-dark.png" });
   await ev(() => { document.querySelector('[data-tcat="org"]').click(); document.getElementById("table-19").scrollIntoView(); });
   await sleep(200);
   await page.screenshot({ path: "tests/ops-dark.png" });
