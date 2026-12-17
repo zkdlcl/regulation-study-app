@@ -1,0 +1,125 @@
+/* ═════════ 복습 카드·뻥뚫 타 조문 참조 자동 표시 (card-ref.css) ═════════ */
+.q-ref-box{
+  margin:10px 0 12px;
+  padding:10px 12px;
+  border-radius:var(--r-sm);
+  border:1px solid var(--line);
+  border-left:3px solid var(--red-line);
+  background:var(--soft);
+  display:grid;
+  gap:8px;
+  max-width:100%;
+  box-sizing:border-box;
+}
+.q-ref-top{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  flex-wrap:wrap;
+}
+.q-ref-lab{
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  font-size:.78rem;
+  font-weight:800;
+  letter-spacing:.02em;
+  color:var(--mute);
+}
+.q-ref-lab svg{
+  width:14px;
+  height:14px;
+  flex:none;
+  stroke:var(--red-d);
+  fill:none;
+  stroke-width:2;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+.q-ref-list{
+  display:grid;
+  gap:8px;
+}
+.q-ref-item{
+  padding:8px 10px;
+  border-radius:8px;
+  border:1px solid var(--line);
+  background:var(--card);
+  display:grid;
+  gap:4px;
+  min-width:0;
+}
+.q-ref-h{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  flex-wrap:wrap;
+}
+.q-ref-btn{
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+  font:inherit;
+  font-size:.82rem;
+  font-weight:750;
+  color:var(--red-d);
+  background:var(--red-bg);
+  border:1px solid color-mix(in srgb,var(--red) 28%,transparent);
+  border-radius:999px;
+  padding:2px 10px;
+  min-height:28px;
+  cursor:pointer;
+  text-decoration:none;
+}
+.q-ref-btn:hover{
+  background:color-mix(in srgb,var(--red-bg) 72%,var(--red-line));
+}
+.q-ref-t{
+  font-size:.88rem;
+  line-height:1.58;
+  color:var(--ink);
+  word-break:keep-all;
+  overflow-wrap:anywhere;
+}
+.q-ref-t.clamp{
+  display:-webkit-box;
+  -webkit-line-clamp:3;
+  -webkit-box-orient:vertical;
+  overflow:hidden;
+}
+.q-ref-more{
+  justify-self:start;
+  border:0;
+  background:none;
+  padding:2px 0;
+  font:inherit;
+  font-size:.78rem;
+  font-weight:700;
+  color:var(--mute);
+  cursor:pointer;
+}
+.q-ref-more:hover{color:var(--ink)}
+
+/* 복습 카드 질문(.q)과 뻥뚫 본문(#bt-art) 안 타 조문 링크 */
+.q .xr,
+#bt-art .xr{
+  color:var(--red-d);
+  border-bottom:1px dashed color-mix(in srgb,var(--red) 60%,transparent);
+  cursor:pointer;
+}
+.q .xr:hover,
+#bt-art .xr:hover{
+  background:var(--red-bg);
+  border-radius:4px;
+}
+
+@media (max-width:640px){
+  .q-ref-box{padding:8px 10px;margin:8px 0 10px}
+  .q-ref-item{padding:7px 9px}
+  .q-ref-t{font-size:.85rem}
+}
+
+@media print{
+  .q-ref-more{display:none !important}
+}

@@ -1,5 +1,11 @@
 /* ═════════ 규정 암기팁 · 메모 (art-memo.css) ═════════
-   조문·항(호)·별표에 붙이는 노란 메모 띠·편집 시트·모아보기·가리기 모드 스포일러 방지 */
+   PC(오른쪽 여백 메모 레일) · 태블릿(인라인 컴팩트 카드) · 모바일(1줄 요약 칩 & 하단 바텀시트)
+   가리기 모드 스포일러 방지 · 목차 점 · 모아보기 · A4 인쇄 대응 */
+
+/* PC 와이드 화면에서 목차 + 원문 + 오른쪽 메모 레일 여유 공간 확보 */
+@media (min-width:1360px){
+  .hd,.tabs,main{max-width:1400px}
+}
 
 /* ── 조문·별표 머리글 메모 버튼 ── */
 .memo-btn{
@@ -32,7 +38,7 @@
   color:var(--warn);
 }
 
-/* ── 본문 줄(.ln) 탭 힌트·호버 메모 버튼·메모 표시 ── */
+/* ── 본문 줄(.ln) 탭 힌트·호버 메모 버튼·핀 ── */
 :is(#r-body .art, #pk-body .pk-art) .ln[data-mln] > .lno,
 :is(#r-body .art, #pk-body .pk-art) .ln[data-mln] > b > .lno{
   cursor:pointer;border-radius:5px;padding:0 3px;margin-left:-3px;
@@ -46,11 +52,16 @@
   position:relative;
   border-left:3px solid color-mix(in srgb,var(--warn) 72%,transparent);
   padding-left:.7em;
+  transition:background .14s;
 }
 :is(#r-body .art, #pk-body .pk-art) .ln.it.has-memo{padding-left:1.95em}
 :is(#r-body .art, #pk-body .pk-art) .ln.it.it-w.has-memo{padding-left:2.85em}
 :is(#r-body .art, #pk-body .pk-art) .ln.it2.has-memo,
 :is(#r-body .art, #pk-body .pk-art) .ln.it3.has-memo{border-left-color:var(--warn)}
+:is(#r-body .art, #pk-body .pk-art) .ln.memo-hl{
+  background:color-mix(in srgb,var(--warn-bg) 55%,transparent);
+  border-radius:6px;
+}
 
 .ln-madd{
   display:none;align-items:center;justify-content:center;gap:2px;
@@ -65,7 +76,18 @@
   :is(#r-body .art, #pk-body .pk-art) .ln[data-mln]:focus-within .ln-madd{display:inline-flex}
 }
 
-/* ── 노란 포스트잇 암기팁 띠 (.memo-note) ── */
+/* 레일 모드에서 메모 달린 줄 끝의 작은 노란 핀 (원문 줄바꿈 없음) */
+.memo-pin{
+  display:none;align-items:center;justify-content:center;
+  margin-left:5px;padding:1px 5px;border-radius:999px;vertical-align:middle;
+  border:1px solid color-mix(in srgb,var(--warn) 48%,var(--line));
+  background:var(--warn-bg);color:var(--warn);
+  font:700 .7rem/1.3 var(--f-mono);text-indent:0;cursor:pointer;
+}
+.memo-pin svg{width:11px;height:11px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.art.memo-rail-on .memo-pin{display:inline-flex}
+
+/* ── 노란 포스트잇 암기팁 띠 (.memo-note) — 공통 / 인라인 기본 ── */
 .memo-note{
   display:flex;align-items:flex-start;gap:8px;
   margin:5px 0 9px;padding:8px 11px;
@@ -74,22 +96,76 @@
   border:1px solid color-mix(in srgb,var(--warn) 38%,var(--line));
   border-left:3px solid var(--warn);
   background:var(--warn-bg);color:var(--ink);
-  font-size:.9rem;line-height:1.55;
+  font-size:.9rem;line-height:1.52;
+  transition:box-shadow .14s,border-color .14s;
 }
 .memo-note.memo-line{margin:4px 0 8px 10px}
 .memo-note.memo-byeol{margin:6px 0 12px}
+.memo-note.memo-hl{
+  border-color:var(--warn);
+  box-shadow:0 0 0 2px color-mix(in srgb,var(--warn) 26%,transparent);
+}
 .memo-ic{flex:none;color:var(--warn);margin-top:2px;display:inline-flex}
 .memo-ic svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .memo-body{flex:1;min-width:0;overflow-wrap:anywhere;word-break:keep-all}
-.memo-head{font-weight:750;color:var(--ink);letter-spacing:-.01em}
-.memo-sub{margin-top:2px;font-size:.82rem;color:var(--mute);white-space:pre-line;line-height:1.48}
+.memo-loc-tag{
+  display:inline-block;margin-right:6px;padding:0 6px;border-radius:5px;
+  background:color-mix(in srgb,var(--warn) 16%,var(--card));
+  color:var(--warn);font-family:var(--f-mono);font-size:.72rem;font-weight:800;
+  vertical-align:1px;
+}
+.memo-head{display:inline;font-weight:750;color:var(--ink);letter-spacing:-.01em}
+.memo-sub{margin-top:3px;font-size:.82rem;color:var(--mute);white-space:pre-line;line-height:1.48}
 .memo-edit{
-  flex:none;width:30px;height:30px;padding:0;display:inline-grid;place-items:center;
+  flex:none;width:28px;height:28px;padding:0;display:inline-grid;place-items:center;
   border:0;border-radius:8px;background:transparent;color:var(--mute);cursor:pointer;
 }
 .memo-edit:hover{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--ink)}
 .memo-edit svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .memo-peek-lbl{display:none;align-items:center;gap:5px;font-size:.82rem;font-weight:700;color:var(--warn)}
+
+/* ── ① PC / 넓은 태블릿 오른쪽 메모 레일 (.art.memo-rail-on) ── */
+.art.memo-rail-on{
+  position:relative;
+  --memo-rail-w:224px;
+  padding-right:calc(var(--memo-rail-w) + 28px);
+}
+@media (min-width:1100px){
+  .art.memo-rail-on{--memo-rail-w:248px}
+}
+@media (min-width:1360px){
+  .art.memo-rail-on{--memo-rail-w:272px}
+}
+.art.memo-rail-on > .art-h{
+  margin-right:calc(-1 * (var(--memo-rail-w) + 12px));
+}
+.memo-rail{
+  position:absolute;
+  top:0;right:14px;bottom:12px;
+  width:var(--memo-rail-w,248px);
+  border-left:1px dashed color-mix(in srgb,var(--line2) 70%,transparent);
+  padding-left:10px;
+  box-sizing:border-box;
+  pointer-events:none;
+}
+.memo-rail .memo-note{
+  position:absolute;
+  left:10px;right:0;
+  margin:0;
+  padding:7px 9px;
+  font-size:.84rem;
+  line-height:1.45;
+  box-shadow:var(--shadow);
+  pointer-events:auto;
+}
+/* 말풍선 왼쪽 작은 꼬리 */
+.memo-rail .memo-note::before{
+  content:"";position:absolute;left:-7px;top:11px;width:6px;height:8px;
+  background:var(--warn);clip-path:polygon(100% 0,0 50%,100% 100%);
+}
+.memo-rail .memo-note .memo-sub{font-size:.78rem;line-height:1.42}
+.memo-rail .memo-note .memo-ic{margin-top:1px}
+.memo-rail .memo-note .memo-ic svg{width:13px;height:13px}
 
 /* ── 가리기 모드 스포일러 방지 (1·2·3단계에서 숨기고 클릭으로 펼침) ── */
 :is(body[data-rd="1"], body[data-rd="2"], body[data-rd="3"]) #r-body .memo-note:not(.peek),
@@ -98,6 +174,9 @@
 #pk[data-pkrd="3"] .memo-note:not(.peek){
   display:inline-flex;align-items:center;gap:6px;width:auto;
   padding:4px 10px;cursor:pointer;border-left-width:1px;
+}
+:is(body[data-rd="1"], body[data-rd="2"], body[data-rd="3"]) #r-body .memo-rail .memo-note:not(.peek){
+  right:auto;max-width:100%;
 }
 :is(body[data-rd="1"], body[data-rd="2"], body[data-rd="3"]) #r-body .memo-note:not(.peek) .memo-body,
 :is(body[data-rd="1"], body[data-rd="2"], body[data-rd="3"]) #r-body .memo-note:not(.peek) .memo-edit,
@@ -136,7 +215,7 @@
 .memo-all-btn:hover{border-color:var(--warn);background:var(--warn-bg);color:var(--warn)}
 .memo-find-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:4px 0 8px}
 
-/* ── 기출·복습 카드·뻥뚫 채점 후 암기팁 상자 ── */
+/* ── 기출·복습 카드·뻥뚫 채점/익히기 후 암기팁 상자 ── */
 .memo-ctx{
   margin:8px 0;padding:10px 12px;border-radius:var(--r-sm);
   border:1px solid color-mix(in srgb,var(--warn) 38%,var(--line));
@@ -227,14 +306,32 @@
 .memo-card-acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:2px}
 .memo-card-acts .rc{min-height:32px;padding:3px 10px;font-size:.8rem}
 
+/* ── ③ 모바일 (< 640px): 컴팩트 1줄 요약 칩(탭으로 전체 펼침) + 하단 바텀시트 ── */
 @media (max-width:640px){
-  .memo-note.memo-line{margin-left:4px}
-  .memo-dlg{max-height:92vh}
+  .memo-note{padding:6px 9px;gap:6px;font-size:.85rem}
+  .memo-note.memo-line{margin:3px 0 7px 4px}
+  .memo-note:not(.mob-open) .memo-sub{
+    display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;
+  }
+  .memo-ov{align-items:end;padding:0}
+  .memo-dlg{
+    width:100%;max-height:90vh;
+    border-radius:18px 18px 0 0;border-bottom:0;
+    padding-bottom:env(safe-area-inset-bottom,0px);
+    animation:memo-up .18s ease-out;
+  }
+  .memo-ta{min-height:108px}
 }
+@keyframes memo-up{from{transform:translateY(32px);opacity:.5}to{transform:none;opacity:1}}
 
-/* ── A4 PDF 인쇄 ── */
+/* ── A4 PDF 인쇄: 레일 해제 + 인라인 깔끔 출력 ── */
 @media print{
-  .memo-btn,.ln-madd,.memo-all-btn,.memo-ov,.memo-edit,.memo-find-bar,.memo-ctx-add,.memo-ctx-adds{display:none !important}
+  .memo-btn,.ln-madd,.memo-pin,.memo-all-btn,.memo-ov,.memo-edit,.memo-find-bar,.memo-ctx-add,.memo-ctx-adds{display:none !important}
+  .art.memo-rail-on{padding-right:0 !important;min-height:0 !important}
+  .art.memo-rail-on > .art-h{margin-right:0 !important}
+  .memo-rail{position:static !important;width:auto !important;border:0 !important;padding:0 !important;margin:4pt 0 !important}
+  .memo-rail .memo-note{position:static !important;box-shadow:none !important}
+  .memo-rail .memo-note::before{display:none !important}
   body:is([data-rd="1"],[data-rd="2"],[data-rd="3"]) .memo-note{display:none !important}
   body:not([data-rd="1"]):not([data-rd="2"]):not([data-rd="3"]) .memo-note{
     display:flex !important;background:#fffbeb !important;border:.6pt solid #d97706 !important;

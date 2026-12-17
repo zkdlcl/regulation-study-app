@@ -188,3 +188,4 @@
 12-16 15:30 [규정암기팁] 규정 조문·항·별표 암기팁 메모 기능(art-memo) 및 보수운영규정 제3조 2호 기본 팁 추가, 빌드·브라우저 테스트 통과
 12-17 09:45 [인사결재게임] 친구 공유용 게임 단독 GitHub Pages 배포 워크플로우(.github/workflows/hr-desk-pages.yml) 및 --standalone-dir 빌드 추가(규정앱 파일·복귀링크 제외)
 12-17 10:26 [인사결재게임] 친구 공유용 Cloudflare Workers 단독 설정(games/hr-desk/wrangler.jsonc) 추가 및 wrangler --dry-run 검증(14파일)
+12-17 04:49 [규정암기팁] PC 오른쪽 메모 레일·모바일 바텀시트·익히기 모드 암기팁 표시 및 복습카드·뻥뚫 타 조문 참조 자동 표시(card-ref) 구현 및 전체 검증 통과

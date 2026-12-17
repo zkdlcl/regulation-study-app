@@ -179,19 +179,28 @@ const ARTMEMO = (() => {
     return `${law} ${artNo} ${prettyLine}`;
   }
 
+  function lineShortBadge(kind, line){
+    if (kind === 'b') return '별표';
+    if (!line) return '조문';
+    return line.replace(/~\d+$/, '').replace(/^L(\d+)$/, (_, n) => `${+n + 1}줄`).replace(/-/g, ' ');
+  }
+
   /* ── 노란 포스트잇 메모 카드 생성 ── */
   function makeNoteEl(key, m, opts){
     const o = opts || {};
+    const parsed = parseKey(key);
     const lines = String(m.text || '').split('\n');
     const head = lines[0] || '';
     const sub = lines.slice(1).join('\n').trim();
+    const locTxt = lineShortBadge(parsed.kind, parsed.line);
     const div = document.createElement('div');
     div.className = 'memo-note' + (o.cls ? ' ' + o.cls : '');
     div.dataset.mkey = key;
+    div.dataset.mtarget = parsed.line || '';
     div.innerHTML = `
       <span class="memo-ic" aria-hidden="true">${SVG.note}</span>
-      <span class="memo-peek-lbl">암기팁 보기</span>
-      <div class="memo-body"><div class="memo-head">${escStr(head)}</div>${sub ? `<div class="memo-sub">${escStr(sub)}</div>` : ''}</div>
+      <span class="memo-peek-lbl">${escStr(locTxt)} · 암기팁 보기</span>
+      <div class="memo-body"><span class="memo-loc-tag">${escStr(locTxt)}</span><div class="memo-head">${escStr(head)}</div>${sub ? `<div class="memo-sub">${escStr(sub)}</div>` : ''}</div>
       <button type="button" class="memo-edit" data-medit="${escStr(key)}" title="암기팁 수정" aria-label="암기팁 수정">${SVG.pen}</button>`;
     return div;
   }
@@ -204,6 +213,17 @@ const ARTMEMO = (() => {
     b.title = '이 줄에 암기팁 달기';
     b.setAttribute('aria-label', '이 줄에 암기팁 달기');
     b.innerHTML = SVG.plus;
+    return b;
+  }
+
+  function makeLinePin(key){
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'memo-pin';
+    b.dataset.mpin = key;
+    b.title = '암기팁 보기/수정';
+    b.setAttribute('aria-label', '암기팁 보기/수정');
+    b.innerHTML = SVG.note;
     return b;
   }
 
@@ -228,11 +248,94 @@ const ARTMEMO = (() => {
     return m ? [m[1], m[2]] : null;
   }
 
-  /* ── 회독 본문(#r-body) 메모 렌더 ── */
-  function paintArticleMemos(container, law, no, opts){
-    const o = opts || {};
-    container.querySelectorAll('.memo-note, .ln-madd').forEach(n => n.remove());
-    container.querySelectorAll('.ln.has-memo').forEach(n => n.classList.remove('has-memo'));
+  /* ── 회독 본문(#r-body) 및 참조 패널(#pk) 메모 렌더 + PC 레일 배치 ── */
+  function placeNoteInline(art, note){
+    note.style.top = '';
+    const target = note.dataset.mtarget || '';
+    if (target){
+      const ln = [...art.querySelectorAll('.ln[data-mln]')].find(x => x.dataset.mln === target);
+      if (ln){ ln.after(note); return; }
+    }
+    const ihx = art.querySelector(':scope > .ihx');
+    const h = art.querySelector(':scope > .art-h');
+    if (ihx) ihx.after(note);
+    else if (h) h.after(note);
+    else art.prepend(note);
+  }
+
+  function canUseRail(art){
+    if (!art || !art.isConnected || art.classList.contains('skip')) return false;
+    if (!art.closest('#r-body')) return false;
+    if (document.body.classList.contains('pk-split')) return false;
+    if (art.clientWidth < 700) return false;
+    return !!art.querySelector('.memo-note');
+  }
+
+  function layoutMemoRail(art){
+    if (!art) return;
+    if (!canUseRail(art)){
+      const rail = art.querySelector(':scope > .memo-rail');
+      art.classList.remove('memo-rail-on');
+      art.style.minHeight = '';
+      if (rail){
+        [...rail.querySelectorAll('.memo-note')].forEach(n => placeNoteInline(art, n));
+        rail.remove();
+      }
+      return;
+    }
+    art.classList.add('memo-rail-on');
+    let rail = art.querySelector(':scope > .memo-rail');
+    if (!rail){
+      rail = document.createElement('div');
+      rail.className = 'memo-rail';
+      art.appendChild(rail);
+    }
+    const notes = [...art.querySelectorAll('.memo-note')].sort((a, b) => {
+      const ta = a.dataset.mtarget || '', tb = b.dataset.mtarget || '';
+      if (!ta && tb) return -1;
+      if (ta && !tb) return 1;
+      return lineOrderScore(ta) - lineOrderScore(tb);
+    });
+    notes.forEach(n => { if (n.parentElement !== rail) rail.appendChild(n); });
+
+    const h = art.querySelector(':scope > .art-h');
+    const minTop = h ? (h.offsetTop + h.offsetHeight + 8) : 12;
+    let prevBottom = minTop - 8;
+    const lns = [...art.querySelectorAll('.ln[data-mln]')];
+    notes.forEach(n => {
+      const target = n.dataset.mtarget || '';
+      let anchorTop = minTop;
+      if (target){
+        const ln = lns.find(x => x.dataset.mln === target);
+        if (ln) anchorTop = Math.max(minTop, ln.offsetTop);
+      }
+      const y = Math.max(anchorTop, prevBottom + 8);
+      n.style.top = y + 'px';
+      prevBottom = y + n.offsetHeight;
+    });
+    art.style.minHeight = Math.ceil(prevBottom + 14) + 'px';
+  }
+
+  function layoutAllRails(){
+    const body = document.getElementById('r-body');
+    if (!body) return;
+    body.querySelectorAll('.art[id^="a-"]').forEach(layoutMemoRail);
+  }
+
+  let railRaf = 0;
+  function scheduleRailLayout(){
+    if (railRaf) return;
+    railRaf = requestAnimationFrame(() => {
+      railRaf = 0;
+      try { layoutAllRails(); } catch (e) { console.warn(e); }
+    });
+  }
+
+  function paintArticleMemos(container, law, no){
+    container.classList.remove('memo-rail-on');
+    container.style.minHeight = '';
+    container.querySelectorAll('.memo-rail, .memo-note, .ln-madd, .memo-pin').forEach(n => n.remove());
+    container.querySelectorAll('.ln.has-memo, .ln.memo-hl').forEach(n => n.classList.remove('has-memo', 'memo-hl'));
     const list = memosForTarget('a', law, no);
     const byLine = new Map();
     let artMemo = null;
@@ -241,11 +344,7 @@ const ARTMEMO = (() => {
 
     if (artMemo){
       const note = makeNoteEl(`a|${law}:${no}`, artMemo, {cls: 'memo-art'});
-      const ihx = container.querySelector(':scope > .ihx');
-      const h = container.querySelector(':scope > .art-h');
-      if (ihx) ihx.after(note);
-      else if (h) h.after(note);
-      else container.prepend(note);
+      placeNoteInline(container, note);
     }
 
     if (!skip){
@@ -255,9 +354,11 @@ const ARTMEMO = (() => {
         const lm = byLine.get(key);
         if (lm){
           el.classList.add('has-memo');
+          el.appendChild(makeLinePin(fullKey));
           el.after(makeNoteEl(fullKey, lm, {cls: 'memo-line'}));
+        } else {
+          el.appendChild(makeLineAddBtn(fullKey));
         }
-        el.appendChild(makeLineAddBtn(fullKey));
       });
     }
     return list.length;
@@ -287,8 +388,8 @@ const ARTMEMO = (() => {
   function paintReadMemos(){
     const body = document.getElementById('r-body');
     if (!body) return;
-    body.querySelectorAll('.memo-btn, .memo-note, .ln-madd').forEach(n => n.remove());
-    body.querySelectorAll('.ln.has-memo').forEach(n => n.classList.remove('has-memo'));
+    body.querySelectorAll('.memo-btn, .memo-rail, .memo-note, .ln-madd, .memo-pin').forEach(n => n.remove());
+    body.querySelectorAll('.ln.has-memo, .ln.memo-hl').forEach(n => n.classList.remove('has-memo', 'memo-hl'));
 
     body.querySelectorAll('.art[id^="a-"]').forEach(art => {
       const [law, no] = parseArtIdKey(art.id.slice(2));
@@ -301,6 +402,7 @@ const ARTMEMO = (() => {
         if (anchor) anchor.before(btn);
         else h.appendChild(btn);
       }
+      layoutMemoRail(art);
     });
 
     body.querySelectorAll('.chap[id^="byeol-"]').forEach(chap => {
@@ -317,6 +419,7 @@ const ARTMEMO = (() => {
     });
 
     updateReadAllBtn();
+    scheduleRailLayout();
   }
 
   function paintTocMemos(){
@@ -496,7 +599,7 @@ const ARTMEMO = (() => {
     const pane = document.getElementById('p-quiz');
     if (!pane) return;
     pane.querySelectorAll('.memo-ctx').forEach(n => n.remove());
-    if (typeof Q === 'undefined' || !Q.sess || !Q.shown) return;
+    if (typeof Q === 'undefined' || !Q.sess || (!Q.shown && !Q.studyView)) return;
     const card = pane.querySelector('.card'), ans = card && card.querySelector('.ans');
     if (!ans) return;
     const c = Q.queue && Q.queue[Q.i];
@@ -775,6 +878,22 @@ const ARTMEMO = (() => {
       return;
     }
 
+    const pinBtn = t.closest('[data-mpin]');
+    if (pinBtn){
+      e.preventDefault(); e.stopPropagation();
+      const p = parseKey(pinBtn.dataset.mpin);
+      const art = pinBtn.closest('.art');
+      const masked = art && art.closest('#r-body') && ['1', '2', '3'].includes(document.body.dataset.rd || '');
+      const note = art && [...art.querySelectorAll('.memo-note')].find(n => n.dataset.mkey === pinBtn.dataset.mpin);
+      if (masked && note && !note.classList.contains('peek')){
+        note.classList.add('peek');
+        layoutMemoRail(art);
+        return;
+      }
+      openMemoEditor(p.kind, p.law, p.no, p.line);
+      return;
+    }
+
     const tgtBtn = t.closest('[data-medit-target]');
     if (tgtBtn){
       e.preventDefault(); e.stopPropagation();
@@ -784,7 +903,7 @@ const ARTMEMO = (() => {
       return;
     }
 
-    /* 가리기 모드에서 접힌 암기팁 칩 누르면 펼침/접기 */
+    /* 가리기 모드 접힘 펼치기 / 모바일 1줄 요약 펼치기 */
     const noteEl = t.closest('.memo-note');
     if (noteEl && !t.closest('.memo-edit')){
       const inRead = !!noteEl.closest('#r-body') && ['1', '2', '3'].includes(document.body.dataset.rd || '');
@@ -792,6 +911,12 @@ const ARTMEMO = (() => {
       const inPk = !!noteEl.closest('#pk-body') && pk && ['1', '2', '3'].includes(pk.dataset.pkrd || '');
       if (inRead || inPk){
         noteEl.classList.toggle('peek');
+        const art = noteEl.closest('.art');
+        if (art) layoutMemoRail(art);
+        return;
+      }
+      if (typeof matchMedia === 'function' && matchMedia('(max-width:640px)').matches && noteEl.querySelector('.memo-sub')){
+        noteEl.classList.toggle('mob-open');
         return;
       }
     }
@@ -820,6 +945,45 @@ const ARTMEMO = (() => {
     }
   });
 
+  /* ── PC 레일 메모 ↔ 원문 줄 상호 하이라이트 ── */
+  function setPairHover(el, on){
+    if (!el || !el.closest) return;
+    const note = el.closest('.memo-rail .memo-note');
+    if (note){
+      note.classList.toggle('memo-hl', on);
+      const art = note.closest('.art'), trg = note.dataset.mtarget || '';
+      if (art && trg){
+        const ln = [...art.querySelectorAll('.ln[data-mln]')].find(x => x.dataset.mln === trg);
+        if (ln) ln.classList.toggle('memo-hl', on);
+      }
+      return;
+    }
+    const ln = el.closest('.art.memo-rail-on .ln.has-memo[data-mln]');
+    if (ln){
+      ln.classList.toggle('memo-hl', on);
+      const art = ln.closest('.art'), k = ln.dataset.mln;
+      const pair = art && [...art.querySelectorAll('.memo-rail .memo-note')].find(x => x.dataset.mtarget === k);
+      if (pair) pair.classList.toggle('memo-hl', on);
+    }
+  }
+  document.addEventListener('mouseover', e => setPairHover(e.target, true));
+  document.addEventListener('mouseout', e => setPairHover(e.target, false));
+
+  /* ── 폭·분할·가리기 모드 변화에 따라 PC 레일 ↔ 인라인 자동 전환 ── */
+  let observedBody = null, ro = null;
+  function ensureReadObserver(){
+    const body = document.getElementById('r-body');
+    if (!body || body === observedBody || typeof ResizeObserver === 'undefined') return;
+    observedBody = body;
+    if (!ro) ro = new ResizeObserver(() => scheduleRailLayout());
+    ro.disconnect();
+    ro.observe(body);
+  }
+  window.addEventListener('resize', scheduleRailLayout, {passive: true});
+  if (typeof MutationObserver !== 'undefined'){
+    new MutationObserver(() => scheduleRailLayout()).observe(document.body, {attributes: true, attributeFilter: ['class', 'data-rd']});
+  }
+
   function refreshAll(){
     try { paintReadMemos(); } catch (e) { console.warn(e); }
     try { paintTocMemos(); } catch (e) { console.warn(e); }
@@ -834,8 +998,16 @@ const ARTMEMO = (() => {
     const _drawRead = drawRead;
     drawRead = function(){
       const r = _drawRead.apply(this, arguments);
-      try { paintReadMemos(); } catch (e) { console.warn(e); }
+      try { ensureReadObserver(); paintReadMemos(); } catch (e) { console.warn(e); }
       try { paintTocMemos(); } catch (e) { console.warn(e); }
+      return r;
+    };
+  }
+  if (typeof setMode === 'function'){
+    const _setMode = setMode;
+    setMode = function(){
+      const r = _setMode.apply(this, arguments);
+      scheduleRailLayout();
       return r;
     };
   }
@@ -859,6 +1031,14 @@ const ARTMEMO = (() => {
     drawX = function(){
       const r = _drawX.apply(this, arguments);
       try { paintExamMemo(); } catch (e) { console.warn(e); }
+      return r;
+    };
+  }
+  if (typeof drawCard === 'function'){
+    const _drawCard = drawCard;
+    drawCard = function(){
+      const r = _drawCard.apply(this, arguments);
+      try { if (typeof Q !== 'undefined' && Q.sess && Q.studyView) paintQuizMemo(); } catch (e) { console.warn(e); }
       return r;
     };
   }
@@ -940,6 +1120,7 @@ const ARTMEMO = (() => {
     openEditor: openMemoEditor,
     openList: openMemoList,
     refresh: refreshAll,
+    layoutRails: layoutAllRails,
     assignLineKeys,
     rawLinesOf,
   };
