@@ -1,0 +1,54 @@
+name: 인사결재 데스크 단독 페이지 배포 (GitHub Pages)
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "games/hr-desk/game/**"
+      - "kb/study/cases.py"
+      - "tools/export_hr_desk.py"
+      - ".github/workflows/hr-desk-pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages-hr-desk"
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 저장소 체크아웃
+        uses: actions/checkout@v4
+
+      - name: Python 3.12 설정
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 게임 단독 정적 사이트 빌드 (규정앱 제외)
+        run: python3 -X utf8 tools/export_hr_desk.py --standalone-dir _pages_hr_desk
+
+      - name: GitHub Pages 설정
+        uses: actions/configure-pages@v5
+
+      - name: 게임 단독 아티팩트 업로드
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: "_pages_hr_desk"
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: GitHub Pages 배포
+        id: deployment
+        uses: actions/deploy-pages@v4

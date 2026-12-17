@@ -238,13 +238,55 @@ def write_outputs(payload, sync_site=False):
     return len(payload['cases']), len(payload['docs']), len(payload['lawRefs'])
 
 
+def write_standalone(target_dir):
+    """친구 공유용 게임 단독 정적 사이트 생성 (규정앱 파일·'학습 앱으로' 링크 완전 제거)."""
+    out_dir = Path(target_dir)
+    if out_dir.exists():
+        shutil.rmtree(out_dir)
+    out_dir.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copytree(
+        GAME_WEB,
+        out_dir,
+        ignore=shutil.ignore_patterns('.ga-tmp', 'style-flat-vector'),
+    )
+    idx = out_dir / 'index.html'
+    html_text = idx.read_text(encoding='utf8')
+    html_text = html_text.replace(
+        '<html lang="ko" data-ga-turn="turn" data-ga-flow="off" data-ga-state="ready">',
+        '<html lang="ko" data-ga-turn="turn" data-ga-flow="off" data-ga-state="ready" data-standalone="1">',
+        1,
+    )
+    # 규정앱 복귀 링크 완전 제거
+    html_text = re.sub(
+        r'\s*<a\b[^>]*\bid="btn-back"[^>]*>.*?</a>\s*',
+        '\n    ',
+        html_text,
+        flags=re.S,
+    )
+    # 공유용 준비 화면에서 내부 소스 경로 표기 정리
+    html_text = html_text.replace(' (cases.py 단일 원천)', '')
+    if 'btn-back' in html_text or '../../index.html' in html_text:
+        raise SystemExit('단독 게임 빌드 오류: 규정앱 복귀 링크가 남아 있습니다.')
+    idx.write_text(html_text, encoding='utf8', newline='\n')
+    (out_dir / '.nojekyll').write_text('', encoding='utf8', newline='\n')
+    return out_dir
+
+
 def main():
     ap = argparse.ArgumentParser(description='cases.py → games/hr-desk 데이터 추출 및 site 동기화')
     ap.add_argument('--sync', action='store_true', help='site/games/hr-desk/ 정적 배포본도 함께 동기화')
+    ap.add_argument('--standalone-dir', help='규정앱 링크를 제거한 게임 단독 정적 사이트 출력 폴더 (예: _pages_hr_desk)')
     args = ap.parse_args()
     payload = extract()
     nc, nd, nl = write_outputs(payload, sync_site=args.sync)
-    print(f'인사결재 데스크 데이터 추출 완료: 사례 {nc}건 · 기안서 {nd}건 · 원문 조문 {nl}종' + (' (+ site/games/hr-desk 동기화)' if args.sync else ''))
+    extra = []
+    if args.sync:
+        extra.append('site/games/hr-desk 동기화')
+    if args.standalone_dir:
+        out_dir = write_standalone(args.standalone_dir)
+        extra.append(f'게임 단독 빌드 → {out_dir}')
+    suffix = f" (+ {', '.join(extra)})" if extra else ''
+    print(f'인사결재 데스크 데이터 추출 완료: 사례 {nc}건 · 기안서 {nd}건 · 원문 조문 {nl}종{suffix}')
 
 
 if __name__ == '__main__':

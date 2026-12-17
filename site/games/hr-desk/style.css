@@ -633,7 +633,9 @@ button, a {
   border-radius: 6px;
   padding: 9px 12px 10px;
   box-shadow: inset 0 0 0 2px var(--paper-line);
-  overflow: hidden;
+  max-height: 230px;
+  overflow-y: auto;
+  overflow-x: hidden;
 }
 
 .doc-meta-row {
@@ -1315,6 +1317,9 @@ button, a {
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 8px;
   }
+  html[data-standalone="1"] .hud-tools {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
   .tool-chip {
     min-height: 44px;
     padding: 0 4px;
@@ -1389,6 +1394,7 @@ button, a {
   }
   .doc-paper {
     padding: 8px 10px;
+    max-height: 210px;
   }
   .doc-text-wrap {
     margin-top: 6px;
