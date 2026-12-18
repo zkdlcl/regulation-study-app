@@ -1234,7 +1234,7 @@
       while (w.nextNode()){
         const n = w.currentNode;
         const pe = n.parentElement;
-        if (!pe || pe.closest('.b, .amend, .memo-note, .f-hl, script, style, button')) continue;
+        if (!pe || pe.closest('.b, .amend, .memo-note, .f-hl, .rev27-box, .rev27-chip, .del-rev-badge, script, style, button')) continue;
         if (n.nodeValue && /\S/.test(n.nodeValue)) tNodes.push(n);
       }
       tNodes.forEach(n => {

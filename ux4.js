@@ -357,7 +357,7 @@ let tocRaf = 0;
 function tocSpy(){
   tocRaf = 0; const aside = $('#r-toc'); if (!aside || !aside.offsetParent) return;
   const top = (parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 100) + 40;
-  let cur = null; for (const a of $$('#r-body .art, #r-body .chap[id^="byeol-"]')){ if (a.getBoundingClientRect().top > top) break; cur = a; }
+  let cur = null; for (const a of $$('#r-body .art, #r-body .chap[id^="byeol-"]')){ if (!a.offsetParent) continue; if (a.getBoundingClientRect().top > top) break; cur = a; }
   $$('#r-toc .toc-a.on').forEach(b => b.classList.remove('on'));
   if (!cur) return;
   const b = $$('#r-toc .toc-a').find(b => b.dataset.tj === cur.id); if (!b) return;
@@ -384,8 +384,8 @@ function chipSpy(redraw){
   if (redraw ? !id : !seen){
     const arts = $$('#r-body .art[id], #r-body .chap[id^="byeol-"]');
     let cur = null;
-    if (seen){ const last = S.rd && S.rd.last && S.rd.last[R.law]; cur = (last && document.getElementById('a-' + last)) || arts[0] || null; }   /* 처음 열었을 때: 마지막으로 읽은 조문 */
-    else for (const a of arts){ if (cur && a.getBoundingClientRect().top > head + 40) break; cur = a; }
+    if (seen){ const last = S.rd && S.rd.last && S.rd.last[R.law], lastEl = last && document.getElementById('a-' + last); cur = (lastEl && lastEl.offsetParent ? lastEl : null) || arts.find(a => a.offsetParent) || arts[0] || null; }   /* 처음 열었을 때: 마지막으로 읽은 조문 */
+    else for (const a of arts){ if (!a.offsetParent) continue; if (cur && a.getBoundingClientRect().top > head + 40) break; cur = a; }
     id = cur ? cur.id : '';
   }
   if (!redraw && id === chipCur.id) return;

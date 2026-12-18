@@ -1,0 +1,55 @@
+/* ═════════ 회독·참조 패널 2027 개정 출제예상 배지 + 개정 삭제 표시 / 과거 삭제 숨김 ═════════ */
+
+/* 2027 개정 출제 1순위 조문·별표 강조 */
+.art.art-rev27{border-left:4px solid var(--red)}
+.chap.chap-rev27{border-left:4px solid var(--red);padding-left:10px}
+
+.rev27-chip{
+  display:inline-flex;align-items:center;gap:4px;min-height:28px;padding:2px 9px;
+  border-radius:99px;border:1px solid var(--red);background:var(--red-bg);
+  color:var(--red-d,var(--red));font:inherit;font-size:.76rem;font-weight:800;
+  cursor:pointer;white-space:nowrap;vertical-align:middle;line-height:1.2
+}
+.rev27-chip:hover{filter:brightness(.97)}
+.rev27-chip[aria-expanded="true"]{background:var(--red);color:#fff}
+#pk-ti .rev27-chip{margin-left:6px}
+.chap-rc .rev27-chip{margin-right:2px}
+
+/* 인라인 개정 전·후 비교 카드 */
+.rev27-box{
+  margin:8px 0 10px;padding:10px 12px;
+  border:1.5px solid var(--red);border-radius:10px;background:var(--bg);
+}
+.rev27-entry + .rev27-entry{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
+.rev27-head{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:6px;font-size:.86rem}
+.rev27-head .rv-date{margin-left:auto}
+.rev27-foot{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:6px;margin-top:8px}
+#pk-body .rev27-box .rv-cmp{grid-template-columns:1fr}
+
+/* 최근(2026~2027) 개정 삭제 줄 인라인 표시 */
+.ln.del-recent{display:flex;flex-wrap:wrap;align-items:center;gap:6px;color:var(--mute)}
+.ln.del-recent.del-rev27{
+  background:color-mix(in srgb,var(--warn) 10%,transparent);
+  border-left:3px solid var(--red);padding:3px 8px;border-radius:6px;margin:3px 0
+}
+.ln.del-recent .amend{display:none !important}
+
+.del-rev-badge{
+  display:inline-flex;align-items:center;gap:4px;border-radius:99px;
+  font:inherit;line-height:1.25;white-space:nowrap
+}
+.del-rev-badge.is-27{
+  border:1px solid var(--red);background:var(--red-bg);color:var(--red-d,var(--red));
+  font-size:.76rem;font-weight:800;padding:2px 9px;min-height:26px;cursor:pointer
+}
+.del-rev-badge.is-27:hover{filter:brightness(.97)}
+.del-rev-badge.is-26{
+  border:1px solid var(--warn);background:var(--warn-bg);color:var(--warn);
+  font-size:.75rem;font-weight:700;padding:1px 8px
+}
+
+/* 2025년 및 그 이전 오래된 삭제: 기본 숨김, 개정표시 ON 시 흐리게 복원 */
+body:not(.show-amend) .del-old:not(.del-old-reveal){display:none !important}
+body:not(.show-amend) #r-toc .toc-a.del-old-toc{display:none !important}
+body.show-amend .del-old{opacity:.55}
+body.show-amend .art.del-old{border-style:dashed}

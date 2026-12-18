@@ -12,7 +12,7 @@ function crumbList(){
 }
 function chapLabel(el){
   const t = el.cloneNode(true);
-  t.querySelectorAll('.chap-rc, .rc, .rc-x, .amend').forEach(n => n.remove());
+  t.querySelectorAll('.chap-rc, .rc, .rc-x, .amend, .rev27-chip').forEach(n => n.remove());
   return t.textContent.replace(/\s+/g, ' ').trim();
 }
 /* 막대 아래를 지나간 제목만 현재 위치다. 유관법령은 장마다 법령이 하나라 문서 이름이 바뀐다. */

@@ -98,4 +98,7 @@
   #p-rev .rv-point{margin:5pt 0 0 !important;padding:4pt 7pt !important;font-size:8.6pt !important;background:#fffbeb !important}
   #p-rev del.rv-del{color:#b91c1c !important;background:#fef2f2 !important}
   #p-rev .rv-add{color:#15803d !important;background:#f0fdf4 !important}
+  .del-old,.rev27-box,.rev27-chip{display:none !important}
+  .del-rev-badge{display:inline-block !important;border:.6pt solid #999 !important;background:#fff !important;color:#333 !important;padding:0 5pt !important;font-size:8pt !important}
+  .del-rev-badge.is-27{border-color:#b91c1c !important;color:#b91c1c !important}
 }
