@@ -222,8 +222,24 @@ rep('<title>승진고시 마스터</title>', '<title>승진고시 마스터</tit
 open(P('orgmaster.html'), 'w', encoding='utf8', newline='\n').write(body)
 print('body chars', len(body), 'bytes', len(body.encode('utf8')))
 
-# 테스트용: 게시 때 자동으로 붙는 외곽 틀(viewport meta 포함)을 붙인 복사본
-wrapped = s[:i] + body + '\n</body></html>'
+# 테스트·Cloudflare 배포용: 외곽 틀(viewport meta + PWA 매니페스트·아이콘·서비스워커)을 붙인 복사본
+PWA_HEAD = (
+    '<meta name="theme-color" content="#c8102e" media="(prefers-color-scheme: light)">'
+    '<meta name="theme-color" content="#1f2125" media="(prefers-color-scheme: dark)">'
+    '<meta name="mobile-web-app-capable" content="yes">'
+    '<meta name="apple-mobile-web-app-capable" content="yes">'
+    '<meta name="apple-mobile-web-app-title" content="승진고시">'
+    '<link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">'
+    '<link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">'
+    '<link rel="apple-touch-icon" href="/icons/icon-192.png">'
+)
+PWA_SW = (
+    "<script>if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))"
+    "{window.addEventListener('load',()=>{navigator.serviceWorker.register('/sw.js',{scope:'/'}).catch(()=>{});});}</script>"
+)
+head = s[:i].replace('</head>', PWA_HEAD + '</head>', 1)
+assert 'rel="manifest"' in head
+wrapped = head + body + '\n' + PWA_SW + '\n</body></html>'
 open(P('orgmaster.wrapped.html'), 'w', encoding='utf8', newline='\n').write(wrapped)
 # 규정 파일과 같은 폴더 구조로 둔 테스트 사이트 (로컬 서버로 띄워 fetch 까지 점검)
 os.makedirs(P('site'), exist_ok=True)
