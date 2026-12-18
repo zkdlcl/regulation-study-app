@@ -5,8 +5,9 @@
 site/data/quiz 의 기출(past-*)·문제지(sen-*)를 읽는다.
 - site/data/export/lockscreen-quiz.json : 2024~2026 기출 + 2026 스터디
 - site/data/export/lockscreen-quiz-all.json : 연도 제한 없는 같은 변환
-연도는 quizindex 이름에서 뽑는다. 다시 실행해도 같은 파일 안에서는 같은 문항이 같은 id 다.
-두 파일의 id 번호는 서로 잇지 않고, 각 파일에서 1000부터 매긴다.
+연도는 quizindex 이름에서 뽑는다. 각 파일을 쓰기 전에 그 파일의 sourceId→id 를 읽는다.
+이미 있는 문항은 id 를 그대로 두고, 새 문항만 그 파일의 최대 id 다음(없으면 1000)부터 매긴다.
+빠진 문항은 빠지기만 하고 남은 문항의 id 는 밀지 않는다. 두 파일의 번호는 서로 잇지 않는다.
 
 포함
 - 객관식이고 정답 기호가 하나(①~⑥)
@@ -246,7 +247,58 @@ def classify(item):
     return {'options': options, 'answer': answer, 'question': question}, None
 
 
-def collect(scope='recent'):
+def load_existing_ids(path):
+    """기존 내보내기 파일의 sourceId → id. 파일이 없으면 빈 맵."""
+    if not path.is_file():
+        return {}
+    data = json.loads(path.read_text(encoding='utf-8'))
+    if not isinstance(data, list):
+        raise ValueError(f'{path.name} 는 문항 배열이어야 합니다')
+    mapping = {}
+    for row in data:
+        if not isinstance(row, dict):
+            continue
+        sid = row.get('sourceId')
+        iid = row.get('id')
+        if not isinstance(sid, str) or sid in mapping:
+            continue
+        if isinstance(iid, bool) or not isinstance(iid, int):
+            continue
+        mapping[sid] = iid
+    return mapping
+
+
+def stamp_ids(rows, existing):
+    """있는 sourceId 는 기존 id 를 유지하고, 새 문항은 최대 id 다음 빈 번호를 받는다."""
+    used = set(existing.values())
+    nxt = (max(used) if used else 999) + 1
+    stamped = []
+    for row in rows:
+        sid = row['sourceId']
+        if sid in existing:
+            iid = existing[sid]
+        else:
+            while nxt in used:
+                nxt += 1
+            iid = nxt
+            used.add(iid)
+            nxt += 1
+        stamped.append({
+            'id': iid,
+            'sourceId': sid,
+            'question': row['question'],
+            'options': row['options'],
+            'answer': row['answer'],
+            'explanation': row['explanation'],
+            'subject': row['subject'],
+            'source': row['source'],
+            'category': row['category'],
+            'core': row['core'],
+        })
+    return stamped
+
+
+def collect(scope='recent', existing=None):
     index = json.loads(INDEX_PATH.read_text(encoding='utf-8'))
     freq = load_freq()
     rows, skipped = [], {}
@@ -275,22 +327,7 @@ def collect(scope='recent'):
                 'core': is_core(area, made['question'], ex, freq),
             })
     rows.sort(key=lambda r: source_key(r['sourceId']))
-    for i, row in enumerate(rows):
-        row['id'] = 1000 + i
-        # 키 순서를 고정한다
-        rows[i] = {
-            'id': row['id'],
-            'sourceId': row['sourceId'],
-            'question': row['question'],
-            'options': row['options'],
-            'answer': row['answer'],
-            'explanation': row['explanation'],
-            'subject': row['subject'],
-            'source': row['source'],
-            'category': row['category'],
-            'core': row['core'],
-        }
-    return rows, skipped
+    return stamp_ids(rows, existing or {}), skipped
 
 
 def _dump(path, rows):
@@ -300,7 +337,7 @@ def _dump(path, rows):
 
 def main():
     for scope, path in (('recent', OUT_PATH), ('all', OUT_ALL_PATH)):
-        rows, skipped = collect(scope)
+        rows, skipped = collect(scope, load_existing_ids(path))
         _dump(path, rows)
         core_n = sum(1 for r in rows if r['core'])
         by_cat = {}
