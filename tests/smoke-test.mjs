@@ -2,7 +2,7 @@ import puppeteer from "puppeteer-core";
 
 /* 공통 스모크: 페이지가 뜨고, 모든 탭 패널이 열리고, 스크립트 오류가 없다. tools/rt.py 가 항상 함께 돌린다(약 5초) */
 const URL = "http://localhost:8765/index.html";
-const browser = await puppeteer.launch({ executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: "new", args: ["--no-sandbox"] });
+const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH || "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: "new", args: ["--no-sandbox"] });
 const res = [], errors = [];
 const ok = (n, c, x = "") => res.push(`${c ? "PASS" : "FAIL"}  ${n} ${x}`);
 const page = await browser.newPage();

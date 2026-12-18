@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import puppeteer from 'puppeteer-core';
-const browser=await puppeteer.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true,args:['--no-sandbox']});
+const browser=await puppeteer.launch({executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true,args:['--no-sandbox']});
 try {
   const p=await browser.newPage(),errors=[];
   p.on('pageerror',e=>errors.push(e.message));
@@ -19,7 +19,7 @@ try {
   const count=await p.evaluate(()=>{
     const dates=SCHED.map(s=>s.d),result={};
     try {
-      for(const n of [9,10,15,16,25]){
+      for(const n of [9,10,11,14,15,16,25]){
         SCHED.forEach(s=>s.d='2000-01-01');SCHED.find(s=>s.n===n).d='2099-01-01';
         Q.group=null;Q.scope=false;Q.mode='all';Q.limit=0;Q.topics.clear();
         drawQuizHome();result[n]={scope:Q.group,topics:[...new Set(buildQueue().map(c=>c.t))],count:buildQueue().filter(c=>c.id[0]!=='t').length};
@@ -31,12 +31,14 @@ try {
     } finally {SCHED.forEach((s,i)=>s.d=dates[i]);}
     return result;
   });
-  assert.equal(count[9].count,145);
-  assert.equal(count[10].count,277);
-  assert.equal(count[15].count,201);
-  assert.equal(count[16].count,319);
+  assert.equal(count[9].count,146);
+  assert.equal(count[10].count,226);
+  assert.equal(count[11].count,56);
+  assert.equal(count[14].count,101);
+  assert.equal(count[15].count,204);
+  assert.equal(count[16].count,326);
   assert.equal(count[25].count,101);
-  assert.equal(count.after.scope,'all');assert.equal(count.after.count,621);assert.match(count.after.label,/자율 복습/);
+  assert.equal(count.after.scope,'all');assert.equal(count.after.count,631);assert.match(count.after.label,/자율 복습/);
   assert.ok(count.finance>0);
   assert.equal(await p.evaluate(()=>JSON.stringify(S)),snapshot);
   console.log('PASS 고정 과목 선택, 9~25차 결합 범위, 일정 종료 후 전체·과목별 복습, 기록 보존');

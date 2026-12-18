@@ -2,7 +2,7 @@ import puppeteer from "puppeteer-core";
 import { freezeDate } from "./fixed-date.mjs";
 
 const FILE = "http://localhost:8765/index.html";
-const browser = await puppeteer.launch({ executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: "new", args: ["--no-sandbox"], defaultViewport: { width: 420, height: 900 } });
+const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH || "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: "new", args: ["--no-sandbox"], defaultViewport: { width: 420, height: 900 } });
 const page = await browser.newPage();
 await page.evaluateOnNewDocument(freezeDate("2026-10-19"));   /* 3차(운영규정 6~7장) 준비 기간으로 고정 */
 const errors = [];
@@ -29,7 +29,7 @@ ok("옛 #cho 주소로 와도 오늘 탭으로", await page.evaluate(() => docum
 const hd = await page.evaluate(() => ({ dday: document.getElementById("dday").textContent, n: SCHED.length, exams: SCHED.filter((s) => s.n && !s.prep).length, preps: SCHED.filter((s) => s.prep).length, edu: SCHED.filter((s) => s.edu).length, list: examList().length, last: SCHED[SCHED.length - 1].d }));
 console.log("오늘:", today, "헤더:", hd.dday);
 ok("일정 27행 = 25차 + 교육 + 교육시험", hd.n === 27 && hd.edu === 1 && hd.last === "2027-04-08", JSON.stringify(hd));
-ok("시험 23회(교육시험 포함) + 정비 3회", hd.exams === 23 && hd.preps === 3, `${hd.exams}/${hd.preps}`);
+ok("시험 24회(교육시험 포함) + 정비 2회", hd.exams === 24 && hd.preps === 2, `${hd.exams}/${hd.preps}`);
 ok("D-day 헤더가 다음 시험", /^D-\d+ · \d+차/.test(hd.dday) || /D-DAY/.test(hd.dday), hd.dday);
 
 /* 오늘 탭 일정 카드 */
@@ -64,7 +64,9 @@ ok("회독 준비 버튼 → 회독 탭 + 범위", await page.evaluate(() => doc
 /* 파서: 과목 → 규정 연결 */
 const sp = await page.evaluate(() => SCHED.filter((s) => s.n).map((s) => ({ n: s.n, o: schedPrep(s).out.map((x) => x.l).join("+"), m: schedPrep(s).miss.join("+") })));
 ok("1~4차 모두 앱 규정에 연결", sp[0].o === "조직법+정관" && sp[1].o === "운영규정 1~5장" && sp[2].o === "운영규정 6~7장" && sp[3].o === "인사관리시행규칙" && !sp[3].m, JSON.stringify([sp[0], sp[3], sp[9]]));
-{ const s10 = sp.find((x) => x.n === 10); ok("10차: 운영규정+인사관리시행규칙 연결", s10.o.includes("운영규정") && s10.o.includes("인사관리시행규칙") && !s10.m, JSON.stringify(s10)); };
+{ const byN = (n) => sp.find((x) => x.n === n);
+  const s10 = byN(10), s11 = byN(11), s12 = byN(12), s13 = byN(13), s14 = byN(14);
+  ok("2회독 10~14차 규정 연결", s10.o === "운영규정" && s11.o === "인사관리시행규칙" && s12.o === "보수운영규정" && s13.o === "재무규정+여비규정+감사운영규정" && s14.o === "국제인도법+국제적십자규약" && ![s10, s11, s12, s13, s14].some((x) => x.m), JSON.stringify([s10, s11, s12, s13, s14])); };
 
 /* 초성 옵션 */
 await page.evaluate(() => showTab("bt")); await sleep(200);
