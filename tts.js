@@ -61,7 +61,7 @@ const TTS = (() => {
     const s = b.querySelector('#tts-seek');
     s.addEventListener('input', () => { seek(+s.value); paint(); });
     const f = document.createElement('button'); f.id = 'tts-fab'; f.hidden = true; f.innerHTML = I.head; f.setAttribute('aria-label', '규정 듣기'); f.title = '규정 듣기';
-    f.addEventListener('click', openBar); fab = f;
+    f.addEventListener('click', () => openBar()); fab = f;
     return b;
   }
   const hereNo = () => {
@@ -81,15 +81,37 @@ const TTS = (() => {
     }
     return false;
   }
-  function openBar(){
-    bar(); st.open = true; st.law = R.law; let p = store()[st.law]; const r = store().rate;
+  function openBar(law){
+    const target = typeof law === 'string' && law ? law : R.law;
+    if (!(D.tts || {})[target]) return;
+    bar();
+    /* 이미 같은 규정으로 열려 있으면 재생/일시정지 토글 */
+    if (st.open && st.law === target && st.ti >= 0){
+      A.paused ? A.play().catch(fail) : A.pause();
+      sync(); return;
+    }
+    if (st.law && st.law !== target){ if (st.open) keep(true); st.ti = -1; }
+    st.open = true; st.law = target; let p = store()[st.law]; const r = store().rate;
     if (r) A.playbackRate = r;
     /* 다른 기기에서 더 나중에 들었거나 이 기기 저장소가 비워졌으면 학습 기록의 자리에서 잇는다 */
     const L = lrec(st.law), ct = L.cur && man().tracks.find(x => tkey(x) === L.cur);
     if (ct && (!p || (L.at || 0) > (p.at || 0))) p = {f: ct.file, t: resumeAt(ct)};
     if (p && p.f){ const i = man().tracks.findIndex(x => x.file === p.f); if (i >= 0) p.ti = i; else p = null; }   /* 트랙 순서가 바뀌어도 같은 파일에서 이어 듣는다 */
-    if (p && man().tracks[p.ti]) load(p.ti, p.t, true); else if (!goHere(true)) load(0, 0, true);
+    const onReadSame = typeof curTab === 'function' && curTab() === 'read' && st.law === R.law;
+    if (p && man().tracks[p.ti]) load(p.ti, p.t, true); else if (!(onReadSame && goHere(true))) load(0, 0, true);
     drawList(); sync();
+  }
+  function summary(law){
+    const m = (D.tts || {})[law]; if (!m) return null;
+    const L = lrec(law), ts = m.tracks;
+    const done = ts.filter(t => (L.tr[tkey(t)] || {}).n > 0).length;
+    const p = store()[law];
+    const at = Math.max(L.at || 0, (p && p.at) || 0);
+    return {law, done, total: ts.length, at, open: st.open && st.law === law, playing: st.open && st.law === law && !A.paused};
+  }
+  function laws(){
+    const list = Object.keys(D.tts || {}).map(summary).filter(Boolean);
+    return list.sort((a, b) => (b.playing - a.playing) || (b.at - a.at) || ((b.law === '국제인도법') - (a.law === '국제인도법')) || (b.total - a.total));
   }
   function load(ti, t, play){
     const m = man(); if (!m || !m.tracks[ti]) return;
@@ -185,15 +207,28 @@ const TTS = (() => {
       try { navigator.mediaSession.metadata = new MediaMetadata({title: l, artist: st.law, album: t.title}); } catch(e){}
     }
   }
+  const qsvg = play => play
+    ? '<svg viewBox="0 0 16 16" width="12" height="12" fill="currentColor" aria-hidden="true"><rect x="3" y="2.5" width="3.5" height="11" rx="1"/><rect x="9.5" y="2.5" width="3.5" height="11" rx="1"/></svg>'
+    : '<svg viewBox="0 0 16 16" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M4 2.5v11l9.5-5.5z"/></svg>';
+  function paintQuick(){
+    document.querySelectorAll('[data-tts-go]').forEach(btn => {
+      const info = summary(btn.dataset.ttsGo); if (!info) return;
+      btn.setAttribute('aria-pressed', info.playing ? 'true' : 'false');
+      btn.classList.toggle('is-open', info.open);
+      const ic = btn.querySelector('.tts-q-ic'), cnt = btn.querySelector('.tts-q-cnt');
+      if (ic) ic.innerHTML = qsvg(info.playing);
+      if (cnt) cnt.textContent = `${info.done}/${info.total}`;
+    });
+  }
   function sync(){
     bar();
     const b = document.getElementById('tts-bar'), f = fab, fs = document.getElementById('fabs');
     if (fs && f.parentNode !== fs) fs.prepend(f);    /* #fabs 는 회독 화면에서 나중에 생기고 다시 그려진다 */
     const tab = typeof curTab === 'function' ? curTab() : '';
     b.hidden = !st.open; f.hidden = st.open || !(tab === 'read' && (D.tts || {})[R.law]);
-    document.body.classList.toggle('tts-open', st.open); paint();
+    document.body.classList.toggle('tts-open', st.open); paint(); paintQuick();
   }
-  ['play', 'pause', 'ratechange', 'durationchange', 'seeked'].forEach(e => A.addEventListener(e, paint));
+  ['play', 'pause', 'ratechange', 'durationchange', 'seeked'].forEach(e => A.addEventListener(e, () => { paint(); paintQuick(); }));
   A.addEventListener('pause', () => keep(true));
   let tick = 0;
   A.addEventListener('timeupdate', () => { paint(); if (++tick % 20 === 0) keep(); });
@@ -203,7 +238,17 @@ const TTS = (() => {
     on('previoustrack', () => act('prev')); on('nexttrack', () => act('next'));
     on('seekto', d => seek(d.seekTime));
   }
-  return {sync, A, st, openBar, act, badges, heard};
+  /* PWA 숏컷(?tts=국제인도법 등)으로 진입하면 플레이어를 바로 열어 둔다 */
+  window.addEventListener('load', () => {
+    try {
+      const q = new URLSearchParams(location.search).get('tts');
+      if (q && (D.tts || {})[q]){
+        openBar(q);
+        if (history.replaceState){ const u = new URL(location.href); u.searchParams.delete('tts'); history.replaceState(null, '', u.pathname + u.search + u.hash); }
+      }
+    } catch(e){}
+  });
+  return {sync, A, st, openBar, act, badges, heard, summary, laws, paintQuick};
 })();
 { const _s = showTab; showTab = function(id){ _s(id); try { TTS.sync(); } catch(e){ console.warn(e); } };
   const _c = syncChips; syncChips = function(){ _c(); try { TTS.sync(); } catch(e){ console.warn(e); } };

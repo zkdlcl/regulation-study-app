@@ -130,6 +130,18 @@ const NOWQ = (() => {
     try { const hot = ((D.revBuiltin && D.revBuiltin.changes) || []).filter(c => c.exam !== false), seen = S.revSeen || {};
       return {left: hot.filter(c => !seen[revHotKey(c)]).length, tot: hot.length}; } catch (e){ return {left: 0, tot: 0}; }
   }
+  function ttsQuick(){
+    if (typeof TTS === 'undefined' || !TTS.laws) return '';
+    const ls = TTS.laws(); if (!ls.length) return '';
+    const head = '<svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14v-2a9 9 0 0 1 18 0v2"/><path d="M21 15a2 2 0 0 1-2 2h-1a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1h3zM3 15a2 2 0 0 0 2 2h1a1 1 0 0 0 1-1v-3a1 1 0 0 0-1-1H3z"/></svg>';
+    const qic = p => p
+      ? '<svg viewBox="0 0 16 16" width="12" height="12" fill="currentColor" aria-hidden="true"><rect x="3" y="2.5" width="3.5" height="11" rx="1"/><rect x="9.5" y="2.5" width="3.5" height="11" rx="1"/></svg>'
+      : '<svg viewBox="0 0 16 16" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M4 2.5v11l9.5-5.5z"/></svg>';
+    return `<div class="now-tts" role="group" aria-label="이동 중 바로 듣기">
+      <span class="now-tts-h" title="이동 중 바로 듣기" aria-hidden="true">${head}</span>
+      <div class="now-tts-cs">${ls.map(x => `<button type="button" class="now-tts-btn${x.open ? ' is-open' : ''}" data-tts-go="${esc(x.law)}" aria-pressed="${x.playing ? 'true' : 'false'}"><span class="tts-q-ic" aria-hidden="true">${qic(x.playing)}</span><span class="tts-q-nm">${esc(x.law)}</span><small class="tts-q-cnt">${x.done}/${x.total}</small></button>`).join('')}</div>
+    </div>`;
+  }
   function card(){
     const {sc, steps} = plan(), done = doneGet(), next = steps.find(s => !done.has(s.k));
     const tot = steps.filter(s => !done.has(s.k)).reduce((a, s) => a + s.min, 0), rv = revNew(), rh = revHotLeft();
@@ -137,6 +149,7 @@ const NOWQ = (() => {
     return `<div class="card now-card">
       <div class="now-h"><b class="grow">▶ 지금 할 것</b>${tot ? `<span class="mute small">약 ${tot}분</span>` : ''}</div>
       <p class="small mute now-why">기억이 사라질 때가 된 것·확신하고 틀린 것부터${scopeTxt ? ' · ' + scopeTxt : ''}</p>
+      ${ttsQuick()}
       ${steps.length ? steps.map(s => `<div class="now-row${done.has(s.k) ? ' done' : ''}">
           <span class="now-ic" aria-hidden="true">${done.has(s.k) ? '✅' : s.ic}</span>
           <span class="now-t"><b>${esc(s.label)} ${s.n}${s.unit}</b>${s.sub ? `<small class="mute">${esc(s.sub)}</small>` : ''}</span>
@@ -159,6 +172,7 @@ const NOWQ = (() => {
     } catch (e){ console.warn(e); }
   };
   document.addEventListener('click', e => {
+    const tg = e.target.closest('[data-tts-go]'); if (tg && typeof TTS !== 'undefined'){ TTS.openBar(tg.dataset.ttsGo); return; }
     const g = e.target.closest('[data-nowgo]'); if (g){ go(g.dataset.nowgo); return; }
     const nr = e.target.closest('[data-nowrev]'); if (nr){ RV.sub = nr.dataset.nowrev; RV.law = '전체'; showTab('rev'); return; }
     if (e.target.closest('[data-nowtoday]')) showTab('today');

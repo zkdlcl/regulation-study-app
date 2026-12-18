@@ -20,6 +20,17 @@
 .now-foot{display:flex;align-items:center;gap:8px;margin-top:10px;padding-top:8px;border-top:1px dashed var(--line)}
 .now-empty{margin:6px 0 0}
 .now-next{display:flex;flex-wrap:wrap;align-items:center;gap:10px;border-color:color-mix(in srgb,var(--red) 35%,var(--line))}
+.now-tts{display:flex;align-items:center;gap:8px;margin:0 0 10px;padding:7px 9px;border-radius:10px;background:var(--soft);border:1px solid var(--line)}
+.now-tts-h{display:inline-grid;place-items:center;width:28px;height:28px;flex:none;border-radius:8px;background:var(--card);border:1px solid var(--line);color:var(--mute)}
+.now-tts-h .ic{width:16px;height:16px;margin:0}
+.now-tts-cs{display:flex;flex-wrap:wrap;gap:6px;flex:1;min-width:0}
+.now-tts-btn{display:inline-flex;align-items:center;gap:5px;min-height:36px;padding:4px 10px;border:1px solid var(--line2);border-radius:999px;background:var(--card);color:var(--ink);font:inherit;font-size:.83rem;font-weight:600;cursor:pointer;white-space:nowrap}
+.now-tts-btn:hover{border-color:var(--red);color:var(--red-d)}
+.now-tts-btn .tts-q-ic{display:inline-grid;place-items:center;color:var(--red)}
+.now-tts-btn .tts-q-cnt{font-size:.73rem;font-weight:700;color:var(--mute);font-variant-numeric:tabular-nums}
+.now-tts-btn[aria-pressed="true"]{background:var(--red);border-color:var(--red);color:#fff}
+.now-tts-btn[aria-pressed="true"] .tts-q-ic,.now-tts-btn[aria-pressed="true"] .tts-q-cnt{color:#fff}
+.now-tts-btn.is-open:not([aria-pressed="true"]){border-color:var(--red);background:var(--red-bg);color:var(--red-d)}
 
 /* ═════ 시험 직전 모드 (exam-mode.js) ═════ */
 .em-card{border-color:color-mix(in srgb,var(--warn) 50%,var(--line));box-shadow:0 0 0 3px color-mix(in srgb,var(--warn) 12%,transparent)}
