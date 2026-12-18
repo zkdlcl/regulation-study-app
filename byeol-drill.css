@@ -1,0 +1,39 @@
+/* 대조·숫자 22번: 인사관리시행규칙 별표 압축공식표 · 상황 판정 칩 드릴 */
+#p-table .pd-chips{gap:6px;flex-wrap:wrap;margin:6px 0 12px}
+#p-table .pd-chips .chip{min-height:44px;padding:6px 16px}
+#p-table .pd-h{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:18px 0 6px;font-size:.98rem}
+#p-table .pd-h .kbchip{font-size:.78rem;min-height:30px;padding:2px 10px}
+#p-table .pd-cta{margin:14px 0 4px}
+#p-table .pd-cta button{min-height:44px}
+#p-table .pd-cats{gap:6px;flex-wrap:wrap;margin:4px 0 12px}
+#p-table .pd-cats .chip{min-height:40px;padding:5px 12px;font-size:.84rem}
+#p-table .pd-card{border:1px solid var(--line2);border-radius:14px;background:var(--card);padding:18px;box-shadow:var(--shadow)}
+#p-table .pd-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+#p-table .pd-badge{display:inline-block;font-size:.76rem;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--soft);border:1px solid var(--line2);color:var(--ink)}
+#p-table .pd-prog{font-size:.82rem;color:var(--mute);font-variant-numeric:tabular-nums}
+#p-table .pd-q{font-size:1.05rem;font-weight:700;line-height:1.65;margin:6px 0 14px}
+#p-table .pd-opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#p-table .pd-opt{font:inherit;font-size:.94rem;font-weight:650;min-height:48px;padding:10px 14px;border:1px solid var(--line2);border-radius:11px;background:var(--soft);color:var(--ink);text-align:left;cursor:pointer;line-height:1.45;transition:border-color .12s,background .12s}
+#p-table .pd-opt:not(:disabled):hover{border-color:var(--red-line);background:var(--card)}
+#p-table .pd-opt:disabled{cursor:default}
+#p-table .pd-opt.is-ans{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,var(--card));color:var(--ink)}
+#p-table .pd-opt.is-ng{border-color:var(--red);background:var(--red-bg);color:var(--red-d)}
+#p-table .pd-ex{margin-top:14px;padding:12px 14px;border-radius:11px;border:1px solid var(--line2);background:var(--soft)}
+#p-table .pd-ex.ok{border-color:var(--ok)}
+#p-table .pd-ex.ng{border-color:var(--red-line)}
+#p-table .pd-ex-h{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:6px}
+#p-table .pd-ex-h .kbchip{font-size:.8rem;min-height:32px;padding:2px 10px}
+#p-table .pd-tip{margin:4px 0 10px;font-size:.93rem;line-height:1.6}
+#p-table .pd-next-row{display:flex;justify-content:flex-end}
+#p-table .pd-next-row button{min-height:44px;padding:8px 18px}
+#p-table .pd-score-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;font-size:1.1rem}
+#p-table .pd-perfect{margin:8px 0 14px;font-weight:650;color:var(--ok)}
+#p-table .pd-wrong-list h5{margin:10px 0 8px;font-size:.92rem}
+#p-table .pd-wrong-list ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
+#p-table .pd-wrong-list li{padding:10px 12px;border:1px solid var(--line2);border-radius:10px;background:var(--soft);font-size:.9rem;line-height:1.55}
+#p-table .pd-wq{font-weight:700;margin-bottom:4px}
+#p-table .pd-wa{color:var(--red-d);margin-bottom:3px}
+#p-table .pd-wt{color:var(--mute);margin-bottom:6px;font-size:.86rem}
+#p-table .pd-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+#p-table .pd-actions button{min-height:44px}
+@media (max-width:640px){#p-table .pd-opts{grid-template-columns:1fr}#p-table .pd-card{padding:14px}}

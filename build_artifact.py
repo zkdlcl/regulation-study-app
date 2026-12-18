@@ -27,8 +27,9 @@ import study_tables
 study_tables.enrich(D)
 # 대조·숫자 탭: 규정별 주체 표(원문 대조)·암기 그림·규정별 칩 (study_subject.py)
 sys.path.insert(0, P('kb'))
-import kb_lib, study_subject
+import kb_lib, study_personnel, study_subject
 D['tableHtml'] = study_subject.extend(D['tableHtml'], kb_lib.articles(), SP)
+D['pDrill'] = study_personnel.drill_payload()
 D['lawIndex'] = json.load(open(P(os.path.join('site', 'lawindex.json')), encoding='utf8'))
 D['quizIndex'] = json.load(open(P(os.path.join('site', 'quizindex.json')), encoding='utf8'))
 # 원문 복원본 2024·2025 기출은 선배 앱 기출(past-07·past-08)과 같은 시험이라 빼고, 기록은 번호 대응표로 옮긴다
@@ -208,10 +209,10 @@ rep('<section class="pane" id="p-read"></section>', '<section class="pane" id="p
 rep("['read','📖 회독'],", "['read','📖 회독'],['bt','🕳 뻥뚫'],")
 rep("['cho','🔤 자음퀴즈'],", "")
 
-css = ''.join(rd(n) for n in ['rev-tab.css', 'ux-polish.css', 'ux2.css', 'ux4.css', 'ui7.css', 'ux8.css', 'op-study.css', 'card-review.css', 'case-bl.css', 'tts.css', 'wage.css', 'ihl-study.css', 'ihl-terms.css', 'ask-tab.css', 'weak-db.css', 'trap-drill.css', 'now.css', 'blank-mark.css', 'read-crumb.css', 'art-memo.css', 'card-ref.css', 'print-a4.css', 'games/hr-desk/game/date-cal.css', 'exam-ui.css'])
+css = ''.join(rd(n) for n in ['rev-tab.css', 'ux-polish.css', 'ux2.css', 'ux4.css', 'ui7.css', 'ux8.css', 'op-study.css', 'card-review.css', 'case-bl.css', 'tts.css', 'wage.css', 'byeol-drill.css', 'ihl-study.css', 'ihl-terms.css', 'ask-tab.css', 'weak-db.css', 'trap-drill.css', 'now.css', 'blank-mark.css', 'read-crumb.css', 'art-memo.css', 'card-ref.css', 'print-a4.css', 'games/hr-desk/game/date-cal.css', 'exam-ui.css'])
 k = body.index('</style>')
 body = body[:k] + css + '\n' + body[k:]
-js = ''.join(rd(n) for n in ['lawdata.js', 'rev-tab.js', 'ux-polish.js', 'ux2.js', 'ux3.js', 'plan-gen.js', 'ux4.js', 'ux5.js', 'ux6.js', 'ui7.js', 'kb-ui.js', 'ux8.js', 'op-study.js', 'card-review.js', 'case-bl.js', 'tts.js', 'table-cat.js', 'resume.js', 'ihl-terms.js', 'ihl-study.js', 'gen-ctx.js', 'bt-fill.js', 'quiz-tap.js', 'ask-tab.js', 'weak-db.js', 'trap-drill.js', 'rec-io.js', 'cf-sync.js', 'conf.js', 'now-queue.js', 'lab-diag.js', 'exam-ui.js', 'exam-mode.js', 'nav5.js', 'art-memo.js', 'blank-mark.js', 'card-ref.js', 'read-crumb.js', 'print-a4.js', 'games/hr-desk/game/date-cal.js'])
+js = ''.join(rd(n) for n in ['lawdata.js', 'rev-tab.js', 'ux-polish.js', 'ux2.js', 'ux3.js', 'plan-gen.js', 'ux4.js', 'ux5.js', 'ux6.js', 'ui7.js', 'kb-ui.js', 'ux8.js', 'op-study.js', 'card-review.js', 'case-bl.js', 'tts.js', 'table-cat.js', 'byeol-drill.js', 'resume.js', 'ihl-terms.js', 'ihl-study.js', 'gen-ctx.js', 'bt-fill.js', 'quiz-tap.js', 'ask-tab.js', 'weak-db.js', 'trap-drill.js', 'rec-io.js', 'cf-sync.js', 'conf.js', 'now-queue.js', 'lab-diag.js', 'exam-ui.js', 'exam-mode.js', 'nav5.js', 'art-memo.js', 'blank-mark.js', 'card-ref.js', 'read-crumb.js', 'print-a4.js', 'games/hr-desk/game/date-cal.js'])
 rep('/* 시작 */', js + '\n/* 시작 */')
 # ui7 디자인 층: 첫 화면을 그린 뒤 시작 (아이콘·칩·테마 전환)
 rep("|| 'today');\n</script>", "|| 'today');\nUI7.start();\n</script>")

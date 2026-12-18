@@ -2,7 +2,7 @@ import puppeteer from "puppeteer-core";
 
 /* 대조·숫자: 규정별 칩·주체 표 빈칸·암기 그림·과제 이동 시 숨은 표 열기·화면 캡처 */
 const URL = process.env.TEST_URL || "http://localhost:8765/index.html";
-const browser = await puppeteer.launch({ executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: "new", args: ["--no-sandbox"] });
+const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH || "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: "new", args: ["--no-sandbox"] });
 const res = [], errors = [];
 const ok = (n, c, x = "") => res.push(`${c ? "PASS" : "FAIL"}  ${n} ${x}`);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -18,8 +18,8 @@ try {
   const snapshot = await ev(() => JSON.stringify(S));
 
   await ev(() => showTab("table")); await sleep(300);
-  ok("칩 8개", (await ev(() => document.querySelectorAll("#p-table .tchips [data-tcat]").length)) === 8);
-  ok("기본 전체 21개 표", (await shown()).length === 21);
+  ok("칩 9개", (await ev(() => document.querySelectorAll("#p-table .tchips [data-tcat]").length)) === 9);
+  ok("기본 전체 22개 표", (await shown()).length === 22);
   ok("운영규정 위임 표", await ev(() => {
     const h = document.getElementById("table-19");
     const t = h && h.closest(".tsec").innerText;

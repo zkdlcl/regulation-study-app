@@ -190,7 +190,7 @@ const OPStudy = (() => {
       <div class="om-sticky"><nav class="om-laws" aria-label="구조도 과목">${subjects.map(s=>`<button type="button" data-om-law="${esc(s)}" aria-pressed="${law===s}">${esc(s)}</button>`).join('')}</nav>
       ${phase==='loading'?'<div class="om-loading" role="status">원문 목차를 불러오는 중…</div>':phase==='error'?'<div class="om-loading" role="alert">목차를 불러오지 못했습니다. 연결을 확인한 뒤 다시 시도해 주세요.<br><button type="button" class="b-line" data-om-retry>다시 시도</button></div>':`
       <nav class="om-nav ${m.chapters.length>10?'om-many':''}" aria-label="구조도 범위">${hasRange?`<button type="button" class="om-today" data-om-view="-1" aria-pressed="${view===-1}">오늘 범위</button>`:''}<button type="button" data-om-view="0" aria-pressed="${view===0}">전체 구조</button>${m.chapters.map(c=>`<button type="button" data-om-view="${c.n}" aria-pressed="${view===c.n}" title="${esc(c.title)}">${esc(c.title)}</button>`).join('')}</nav></div>
-      <div class="om-canvas">${current?detail():view===-1&&hasRange?rangeView():overview()}</div><div class="om-footer"><button type="button" class="b-line" data-om-view="${target}">${view===0?'이어서 · '+(next?next.title:'전체 구조'):next?'다음 묶음 보기':'전체 구조 보기'}</button><button type="button" class="b-red" data-om-read>${current&&current.isByeol?'별표 원문 보기':'이제 원문 읽기'}</button></div>`}</div>`;
+      <div class="om-canvas">${current?detail():view===-1&&hasRange?rangeView():overview()}</div><div class="om-footer"><button type="button" class="b-line" data-om-view="${target}">${view===0?'이어서 · '+(next?next.title:'전체 구조'):next?'다음 묶음 보기':'전체 구조 보기'}</button>${current&&current.isByeol?'<button type="button" class="b-line" data-om-drill>⚡ 별표 드릴</button>':''}<button type="button" class="b-red" data-om-read>${current&&current.isByeol?'별표 원문 보기':'이제 원문 읽기'}</button></div>`}</div>`;
     dialog.scrollTop=0;
     // 다시 그려도 칩 줄의 가로 위치를 유지하고, 선택한 칩을 가운데로 — 매번 옆으로 끌지 않게
     dialog.querySelectorAll('.om-laws,.om-nav').forEach((nav,i)=>{
@@ -240,6 +240,9 @@ const OPStudy = (() => {
     if(b.hasAttribute('data-om-law')){select(b.dataset.omLaw);return;}
     if(b.hasAttribute('data-om-retry')){select(law);return;}
     if(b.hasAttribute('data-om-view')){view=+b.dataset.omView;draw();document.querySelector('#op-map [data-om-view="'+view+'"]').focus({preventScroll:true});return;}
+    if(b.hasAttribute('data-om-drill')){
+      close();if(typeof ByeolDrill!=='undefined')ByeolDrill.open('drill');return;
+    }
     if(b.hasAttribute('data-om-ref')){
       const ref=b.dataset.omRef;
       close();R.law=law;R.topic='0';showTab('read');goRef(ref);return;
