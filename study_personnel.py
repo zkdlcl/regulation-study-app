@@ -48,6 +48,22 @@ VERIFY = [
     ]),
 ]
 
+# 징계 6단계 기준 사다리 원문 검증 (운영규정 제57조⑤·제58조)
+VERIFY_OP = [
+    ('운영규정:57', ['중징계인 파면, 해임, 강등, 정직과 경징계인 감봉, 견책']),
+    ('운영규정:58', ['1계급 아래로 계급을 내리고', '1개월 이상 3개월 이하', '1개월 이상 6개월 이하', '훈계하고 회개하게 한다']),
+]
+
+# (순위, 징계명, 구분, 핵심 효력, 별표5의6 1단계 감경, 스타일 클래스, 감경 보조 태그)
+LADDER = [
+    (1, '파면', '중징계', '신분 배제', '해임', 'heavy', ''),
+    (2, '해임', '중징계', '신분 배제', '강등', 'heavy', ''),
+    (3, '강등', '중징계', '1계급↓·3월 무급', '정직', 'heavy', ''),
+    (4, '정직', '중징계', '1~3월 무급', '감봉', 'heavy', '경징계로'),
+    (5, '감봉', '경징계', '1~6월 감액', '견책', 'light', ''),
+    (6, '견책', '경징계', '훈계·회개', '경고', 'light', '징계외'),
+]
+
 # 상황 판정 칩 드릴 문항 은행 (총 36문항, 현행 8개 별표 전 범위)
 # cat: drink(5의3) | hire(5의4) | clean(5의2) | disc(5·5의5·5의6) | hr(1·4)
 # q: 상황 질문, opts: 칩 보기(4~5개), a: 정답 인덱스, art: 근거 별표 키, tip: 암기 공식 1줄 해설
@@ -349,6 +365,10 @@ def chip(no, label):
     return f'<button class="kbchip" data-kbart="{LAW}:{no}">{e(label)}</button>'
 
 
+def chip_law(law, no, label):
+    return f'<button class="kbchip" data-kbart="{law}:{no}">{e(label)}</button>'
+
+
 def check(arts):
     for key, quotes in VERIFY:
         full = f'{LAW}:{key}'
@@ -359,6 +379,14 @@ def check(arts):
         for q in quotes:
             if _norm(q) not in nt:
                 raise ValueError(f'인사관리시행규칙 별표 원문 불일치: {full} / {q}')
+    for full, quotes in VERIFY_OP:
+        a = arts.get(full)
+        if not a:
+            raise ValueError(f'징계 기준 사다리 원문 없음: {full}')
+        nt = _norm(a['text'])
+        for q in quotes:
+            if _norm(q) not in nt:
+                raise ValueError(f'징계 기준 사다리 원문 불일치: {full} / {q}')
     ids = [x['id'] for x in DRILL_ITEMS]
     if len(ids) != len(set(ids)):
         raise ValueError('인사별표 드릴 id 중복')
@@ -374,6 +402,40 @@ def drill_payload():
     return {'cats': DRILL_CATS, 'items': DRILL_ITEMS}
 
 
+def ladder_html():
+    cards = []
+    for idx, name, kind, eff, mit, cls, note in LADDER:
+        note_html = f'<span class="pd-mit-note">{e(note)}</span>' if note else ''
+        cards.append(
+            f'<div class="pd-step is-{cls}" data-rank="{idx}">'
+            f'<div class="pd-step-top"><span class="pd-rank">{idx}</span><span class="pd-kind">{e(kind)}</span></div>'
+            f'<div class="pd-step-name">{e(name)}</div>'
+            f'<div class="pd-step-eff">{e(eff)}</div>'
+            f'<div class="pd-mit"><span class="pd-mit-l">감경 ↓</span><b>[[{e(mit)}]]</b>{note_html}</div>'
+            '</div>'
+        )
+    return (
+        '<div class="pd-ladder-box" data-pdladder data-dir="heavy">\n'
+        '<div class="pd-ladder-head">'
+        '<div><span class="pd-ladder-eyebrow">모든 징계 별표의 뼈대</span>'
+        '<h4 class="pd-ladder-title">🪜 징계 6단계 기준 사다리 · 1단계 감경표</h4></div>'
+        '<div class="row pd-dir-chips" role="group" aria-label="징계 순서 방향">'
+        '<button type="button" class="chip on" data-pddir="heavy" aria-pressed="true">무거운 순 (파면→견책)</button>'
+        '<button type="button" class="chip" data-pddir="light" aria-pressed="false">가벼운 순 (견책→파면)</button>'
+        '</div></div>\n'
+        '<div class="pd-ladder blankable">' + ''.join(cards) + '</div>\n'
+        '<div class="pd-ladder-foot">'
+        '<div class="pd-ladder-line"><b>무거운 순</b>: 파면 &gt; 해임 &gt; 강등 &gt; 정직 <span class="pd-sep">│</span> 감봉 &gt; 견책 &nbsp;·&nbsp; '
+        '<b>가벼운 순</b>: (경고) &lt; 견책 &lt; 감봉 <span class="pd-sep">│</span> 정직 &lt; 강등 &lt; 해임 &lt; 파면</div>'
+        '<div class="pd-ladder-refs">'
+        + chip_law('운영규정', '57', '운영규정 제57조⑤') + ' '
+        + chip_law('운영규정', '58', '운영규정 제58조') + ' '
+        + chip('별표5의6', '별표 제5호의6 감경') +
+        '</div></div>\n'
+        '</div>\n'
+    )
+
+
 def section(arts):
     check(arts)
     return (
@@ -386,6 +448,7 @@ def section(arts):
 
         # ── 1단계: 압축 공식표 ──
         '<div class="pd-pane" data-pdpane="sheet">\n'
+        + ladder_html() +
         '<div class="wg-mn">'
         '<p class="wg-mnt">한눈에 잡는 별표 8종 핵심 공식</p>'
         '<p>① <b>음주운전(5의3 · 기출5)</b>: 결과 딱 5종 역매핑 · 견책 없음 · <code>정직-감봉</code>은 최초 0.08% 미만 1개뿐</p>'

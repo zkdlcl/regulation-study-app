@@ -39,8 +39,10 @@ const ByeolDrill = (() => {
       `<button type="button" class="chip${cat === k ? ' on' : ''}" data-pdcat="${esc(k)}" aria-pressed="${cat === k}">${esc(lb)}</button>`
     ).join('')}</div>`;
 
+    const miniLadder = `<details class="pd-mini-ladder"><summary>🪜 징계 6단계 순서 확인 (중징계 4 · 경징계 2)</summary><div class="pd-mini-bar"><span class="is-heavy"><b>중징계</b> 파면 → 해임 → 강등 → 정직</span><span class="is-light"><b>경징계</b> 감봉 → 견책</span></div></details>`;
+
     if (!queue.length){
-      box.innerHTML = catBar + '<div class="pd-card"><p class="mute">문항이 없습니다.</p></div>';
+      box.innerHTML = catBar + miniLadder + '<div class="pd-card"><p class="mute">문항이 없습니다.</p></div>';
       return;
     }
 
@@ -51,7 +53,7 @@ const ByeolDrill = (() => {
             `<li><div class="pd-wq">${esc(it.q)}</div><div class="pd-wa">정답: <b>${esc(it.opts[it.a])}</b></div><div class="pd-wt">${esc(it.tip)}</div><button type="button" class="kbchip" data-kbart="${esc(it.art)}">${esc(artLabel(it.art))} 원문 ↗</button></li>`
           ).join('')}</ul></div>`
         : '<p class="pd-perfect">전부 맞혔습니다! 다른 별표 범위도 눌러서 확인해 보세요.</p>';
-      box.innerHTML = catBar + `<div class="pd-card pd-done">
+      box.innerHTML = catBar + miniLadder + `<div class="pd-card pd-done">
         <div class="pd-score-row"><span class="pd-badge">회차 완료</span><strong>${rightCount} / ${total} 정답 (${pct}%)</strong></div>
         ${wrongHtml}
         <div class="pd-actions">
@@ -82,7 +84,7 @@ const ByeolDrill = (() => {
         </div>`
       : '';
 
-    box.innerHTML = catBar + `<div class="pd-card" data-pd-qid="${esc(it.id)}">
+    box.innerHTML = catBar + miniLadder + `<div class="pd-card" data-pd-qid="${esc(it.id)}">
       <div class="pd-meta">
         <span class="pd-badge">${esc(it.tag)}</span>
         <span class="pd-prog">${idx + 1} / ${queue.length} · 맞음 ${rightCount}</span>
@@ -107,6 +109,21 @@ const ByeolDrill = (() => {
     }
   }
 
+  function setLadderDir(dir){
+    const box = document.querySelector('#p-table [data-pdladder]'); if (!box) return;
+    const d = dir === 'light' ? 'light' : 'heavy';
+    box.dataset.dir = d;
+    box.querySelectorAll('[data-pddir]').forEach(b => {
+      const on = b.dataset.pddir === d;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', String(on));
+    });
+    const grid = box.querySelector('.pd-ladder'); if (!grid) return;
+    const cards = [...grid.querySelectorAll('.pd-step')];
+    cards.sort((a, b) => d === 'light' ? (+b.dataset.rank - +a.dataset.rank) : (+a.dataset.rank - +b.dataset.rank));
+    cards.forEach(c => grid.appendChild(c));
+  }
+
   function open(step){
     showTab('table');
     if (typeof tcatSet === 'function') tcatSet('per');
@@ -118,6 +135,9 @@ const ByeolDrill = (() => {
   document.addEventListener('click', e => {
     const pd = e.target.closest('#p-table .pd');
     if (!pd || e.target.closest('[data-kbart]')) return;
+
+    const dir = e.target.closest('[data-pddir]');
+    if (dir){ setLadderDir(dir.dataset.pddir); return; }
 
     const st = e.target.closest('[data-pdstep]');
     if (st){
@@ -150,5 +170,5 @@ const ByeolDrill = (() => {
     }
   });
 
-  return {start, setStep, open};
+  return {start, setStep, setLadderDir, open};
 })();

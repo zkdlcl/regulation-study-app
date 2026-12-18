@@ -36,4 +36,41 @@
 #p-table .pd-wt{color:var(--mute);margin-bottom:6px;font-size:.86rem}
 #p-table .pd-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
 #p-table .pd-actions button{min-height:44px}
-@media (max-width:640px){#p-table .pd-opts{grid-template-columns:1fr}#p-table .pd-card{padding:14px}}
+/* 징계 6단계 기준 사다리 · 1단계 감경표 */
+#p-table .pd-ladder-box{margin:8px 0 14px;padding:16px;border:1px solid var(--line2);border-radius:14px;background:var(--card);box-shadow:var(--shadow)}
+#p-table .pd-ladder-head{display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+#p-table .pd-ladder-eyebrow{display:block;font-size:.72rem;color:var(--mute);letter-spacing:.04em}
+#p-table .pd-ladder-title{margin:2px 0 0;font-size:1.02rem}
+#p-table .pd-dir-chips{gap:6px;flex-wrap:wrap}
+#p-table .pd-dir-chips .chip{min-height:36px;padding:4px 12px;font-size:.8rem}
+#p-table .pd-ladder{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+#p-table .pd-step{display:flex;flex-direction:column;gap:4px;padding:11px 10px 9px;border:1px solid var(--line2);border-radius:12px;background:var(--soft);min-width:0}
+#p-table .pd-step.is-heavy{border-top:3px solid var(--red)}
+#p-table .pd-step.is-light{border-top:3px solid #0e7490}
+#p-table .pd-step-top{display:flex;align-items:center;justify-content:space-between;gap:4px}
+#p-table .pd-rank{font-family:var(--f-mono);font-size:.74rem;font-weight:700;color:var(--mute)}
+#p-table .pd-kind{font-size:.68rem;font-weight:700;padding:1px 6px;border-radius:999px}
+#p-table .pd-step.is-heavy .pd-kind{background:var(--red-bg);color:var(--red-d)}
+#p-table .pd-step.is-light .pd-kind{background:color-mix(in srgb,#06b6d4 14%,var(--card));color:#0e7490}
+#p-table .pd-step-name{font-size:1.12rem;font-weight:800;letter-spacing:-.02em;margin-top:2px}
+#p-table .pd-step-eff{font-size:.74rem;color:var(--mute);line-height:1.35;min-height:1.4em}
+#p-table .pd-mit{margin-top:auto;padding-top:7px;border-top:1px dashed var(--line2);display:flex;align-items:center;flex-wrap:wrap;gap:4px;font-size:.82rem}
+#p-table .pd-mit-l{font-size:.7rem;color:var(--mute)}
+#p-table .pd-mit-note{font-size:.66rem;padding:1px 5px;border-radius:5px;background:var(--card);border:1px solid var(--line2);color:var(--mute)}
+#p-table .pd-ladder-foot{margin-top:12px;padding-top:10px;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+#p-table .pd-ladder-line{font-size:.82rem;color:var(--mute);line-height:1.6}
+#p-table .pd-sep{color:var(--red-d);font-weight:700;margin:0 2px}
+#p-table .pd-ladder-refs{display:flex;flex-wrap:wrap;gap:5px}
+#p-table .pd-ladder-refs .kbchip{font-size:.76rem;min-height:30px;padding:2px 9px}
+/* 드릴 상단 접이식 순서 확인 바 */
+#p-table .pd-mini-ladder{margin:0 0 10px;border:1px solid var(--line2);border-radius:10px;background:var(--soft);padding:6px 12px}
+#p-table .pd-mini-ladder>summary{cursor:pointer;list-style:none;font-size:.84rem;font-weight:650;min-height:34px;display:flex;align-items:center;gap:6px}
+#p-table .pd-mini-ladder>summary::-webkit-details-marker{display:none}
+#p-table .pd-mini-ladder>summary::after{content:'▾';margin-left:auto;color:var(--mute)}
+#p-table .pd-mini-ladder[open]>summary::after{content:'▴'}
+#p-table .pd-mini-bar{display:flex;flex-wrap:wrap;gap:6px;padding:6px 0 4px;font-size:.82rem}
+#p-table .pd-mini-bar span{padding:4px 10px;border-radius:8px;background:var(--card);border:1px solid var(--line2)}
+#p-table .pd-mini-bar .is-heavy b{color:var(--red-d);margin-right:4px}
+#p-table .pd-mini-bar .is-light b{color:#0e7490;margin-right:4px}
+@media (max-width:960px){#p-table .pd-ladder{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:640px){#p-table .pd-opts{grid-template-columns:1fr}#p-table .pd-card{padding:14px}#p-table .pd-ladder{grid-template-columns:repeat(2,minmax(0,1fr))}#p-table .pd-ladder-box{padding:12px}}

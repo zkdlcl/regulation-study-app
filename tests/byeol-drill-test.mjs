@@ -27,10 +27,18 @@ try {
   const shown = await ev(() => [...document.querySelectorAll("#p-table .tsec:not([hidden]) h3")].map((h) => h.id));
   ok("인사규칙 칩: 22번 + 백지", JSON.stringify(shown) === JSON.stringify(["table-22", "table-14"]), shown.join(","));
 
-  // 2) 압축 공식표 빈칸 가리기 + 원문 칩 참조 패널 열림
+  // 2) 징계 6단계 기준 사다리: 기본 무거운 순 → 가벼운 순 전환 + 감경 빈칸 가리기 + 원문 칩 참조 패널 열림
+  const heavyNames = await ev(() => [...document.querySelectorAll("#p-table .pd-ladder .pd-step-name")].map((x) => x.textContent));
+  ok("사다리 기본(무거운 순) 6단계", JSON.stringify(heavyNames) === JSON.stringify(["파면", "해임", "강등", "정직", "감봉", "견책"]), heavyNames.join(","));
+  await ev(() => document.querySelector('#p-table [data-pddir="light"]').click());
+  const lightNames = await ev(() => [...document.querySelectorAll("#p-table .pd-ladder .pd-step-name")].map((x) => x.textContent));
+  ok("사다리 가벼운 순 전환", JSON.stringify(lightNames) === JSON.stringify(["견책", "감봉", "정직", "강등", "해임", "파면"]), lightNames.join(","));
+  await ev(() => document.querySelector('#p-table [data-pddir="heavy"]').click());
+
   await ev(() => document.querySelector("#p-table #hideall").click());
   const blankCount = await ev(() => document.querySelectorAll("#table-22 ~ .pd [data-pdpane='sheet'] .bk").length);
-  ok("압축 공식표 빈칸 40칸 이상", blankCount >= 40, String(blankCount));
+  const ladderBlanks = await ev(() => document.querySelectorAll("#p-table .pd-ladder .bk").length);
+  ok("압축 공식표 빈칸 46칸 이상(사다리 감경 6칸 포함)", blankCount >= 46 && ladderBlanks === 6, `${blankCount}/${ladderBlanks}`);
   await ev(() => document.querySelector("#p-table #hideall").click());
 
   await ev(() => document.querySelector('#table-22 ~ .pd [data-kbart="인사관리시행규칙:별표5의3"]').click());
@@ -39,13 +47,14 @@ try {
   ok("별표5의3 원문 칩 → 참조 패널 열림", peekOk);
   await page.keyboard.press("Escape"); await sleep(150);
 
-  // 3) 상황 판정 드릴 전환: 채점 전 해설 숨김 → 채점 후 해설·원문 칩 표시 → 완주·오답 재풀이
+  // 3) 상황 판정 드릴 전환: 채점 전 해설 숨김 + 접이식 순서 바 존재 → 채점 후 해설·원문 칩 표시 → 완주·오답 재풀이
   await ev(() => document.querySelector('#p-table .pd [data-pdstep="drill"]').click()); await sleep(150);
-  ok("드릴 전환 및 첫 문항 표시(채점 전 해설 숨김)", await ev(() => {
+  ok("드릴 전환 및 첫 문항 표시(채점 전 해설 숨김·보조 사다리 기본 접힘)", await ev(() => {
     const drillPane = document.querySelector('#p-table .pd [data-pdpane="drill"]');
     const opts = drillPane.querySelectorAll("[data-pdopt]").length;
     const ex = drillPane.querySelector(".pd-ex");
-    return !drillPane.hidden && opts >= 4 && !ex;
+    const mini = drillPane.querySelector(".pd-mini-ladder");
+    return !drillPane.hidden && opts >= 4 && !ex && !!mini && !mini.open;
   }));
 
   // 카테고리 칩(채용비위 7문항)으로 전환 후 전체 완주 (첫 문항 일부러 오답, 나머지 정답)
