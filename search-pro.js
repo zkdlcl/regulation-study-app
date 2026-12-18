@@ -1060,6 +1060,8 @@
       const pk = e.target.closest('[data-fpeekbtn]');
       if (pk){
         if (F.q.trim().length >= 2) pushSearchHist(F.q.trim());
+        const pats = buildHlPatterns(F.q);
+        pendingPeekHl = pats.length ? { query: F.q.trim(), pats } : null;
         if (typeof openPeek === 'function') openPeek(pk.dataset.fpeekbtn, false, pk.dataset.fsub || '');
         return;
       }
@@ -1067,6 +1069,7 @@
       const tb = e.target.closest('[data-ftable]');
       if (tb){
         const tid = tb.dataset.ftable;
+        const pats = buildHlPatterns(F.q), qStr = F.q.trim();
         showTab('table');
         requestAnimationFrame(() => {
           if (typeof tcatReveal === 'function') tcatReveal(tid);
@@ -1075,7 +1078,14 @@
           $$('#p-table .table-target').forEach(el => el.classList.remove('table-target'));
           target.classList.add('table-target');
           target.focus({ preventScroll: true });
-          target.scrollIntoView({ block: 'start' });
+          const sec = target.closest('.tsec') || target;
+          clearDomHighlights($('#p-table'));
+          const hits = pats.length ? applyDomHighlights([sec], pats) : [];
+          if (hits.length){
+            showHlBar(qStr, hits, $('#p-table'), true);
+          } else {
+            target.scrollIntoView({ block: 'start' });
+          }
         });
         return;
       }
@@ -1083,6 +1093,313 @@
       const rv = e.target.closest('[data-frev]');
       if (rv){ showTab('rev'); return; }
     });
+
+    /* [원문 보기] / [↗ 회독 이동] 클릭 시 이동 후 검색어 하이라이트 예약 (캡처 단계에서 기존 핸들러보다 먼저 설정) */
+    pFind.addEventListener('click', e => {
+      const goBtn = e.target.closest('[data-fgo], [data-fref]');
+      if (!goBtn) return;
+      const pats = buildHlPatterns(F.q);
+      if (!pats.length){ pendingReadHl = null; return; }
+      const qStr = F.q.trim();
+      if (qStr.length >= 2) pushSearchHist(qStr);
+      if (goBtn.dataset.fref && /^b\|인사관리시행규칙:서/.test(goBtn.dataset.fref)){
+        pendingPeekHl = { query: qStr, pats };
+      } else {
+        pendingReadHl = { query: qStr, pats };
+      }
+    }, true);
+  }
+
+  /* ── 12-B. 원문 이동 / 참조 패널 하이라이트 엔진 & 상단 미니 탐색 바 ── */
+  let pendingReadHl = null;
+  let pendingPeekHl = null;
+  let activeHlState = null; // { hits, idx, scope }
+  let inGoRef = false;
+
+  function buildHlPatterns(rawQ){
+    const s = String(rawQ || '').trim();
+    if (!s || parseDirectRef(s)) return [];
+    const pq = parseQuery(s);
+    const pats = [];
+    const seen = new Set();
+    pq.groups.forEach(grp => grp.forEach(mt => {
+      if (seen.has(mt.raw)) return;
+      seen.add(mt.raw);
+      if (mt.isCho){
+        pats.push({ isCho: true, cho: mt.cho });
+      } else if (mt.raw.includes(' ')){
+        pats.push({ isCho: false, rxs: [new RegExp(rxEsc(mt.raw).replace(/\s+/g, '\\s+'), 'gi')] });
+      } else {
+        const rxs = expandTokenPatterns(mt.raw).map(rx => new RegExp(rx.source, rx.flags.includes('g') ? rx.flags : rx.flags + 'g'));
+        pats.push({ isCho: false, rxs });
+      }
+    }));
+    return pats;
+  }
+
+  function findChoRanges(text, cho){
+    const map = [];
+    let choStr = '';
+    for (let i = 0; i < text.length; i++){
+      const ch = text[i];
+      if (/\s/.test(ch)) continue;
+      const code = ch.charCodeAt(0);
+      map.push(i);
+      if (code >= 0xAC00 && code <= 0xD7A3) choStr += CHO_LIST[Math.floor((code - 0xAC00) / 588)];
+      else choStr += ch.toLowerCase();
+    }
+    const ranges = [];
+    let pos = 0;
+    while ((pos = choStr.indexOf(cho, pos)) >= 0){
+      const s = map[pos];
+      const e = map[pos + cho.length - 1] + 1;
+      ranges.push([s, e]);
+      pos += cho.length;
+    }
+    return ranges;
+  }
+
+  function matchTextRanges(text, pats){
+    const ranges = [];
+    pats.forEach(p => {
+      if (p.isCho){
+        findChoRanges(text, p.cho).forEach(r => ranges.push(r));
+      } else {
+        p.rxs.forEach(rx => {
+          rx.lastIndex = 0;
+          let m;
+          while ((m = rx.exec(text))){
+            if (!m[0]){ rx.lastIndex++; continue; }
+            ranges.push([m.index, m.index + m[0].length]);
+          }
+        });
+      }
+    });
+    if (!ranges.length) return [];
+    ranges.sort((a, b) => a[0] - b[0] || b[1] - a[1]);
+    const merged = [ranges[0]];
+    for (let i = 1; i < ranges.length; i++){
+      const prev = merged[merged.length - 1], cur = ranges[i];
+      if (cur[0] <= prev[1]) prev[1] = Math.max(prev[1], cur[1]);
+      else merged.push(cur);
+    }
+    return merged;
+  }
+
+  function textMatchesAny(text, pats){
+    for (let i = 0; i < pats.length; i++){
+      const p = pats[i];
+      if (p.isCho){
+        if (findChoRanges(text, p.cho).length) return true;
+      } else {
+        for (let j = 0; j < p.rxs.length; j++){
+          p.rxs[j].lastIndex = 0;
+          if (p.rxs[j].test(text)) return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  function removeHlBar(){
+    const bar = $('#f-hl-bar');
+    if (bar) bar.remove();
+    activeHlState = null;
+  }
+
+  function clearDomHighlights(root){
+    if (!root) return;
+    $$('mark.f-hl', root).forEach(m => {
+      const parent = m.parentNode;
+      if (!parent) return;
+      parent.replaceChild(document.createTextNode(m.textContent), m);
+      parent.normalize();
+    });
+    $$('.f-hl-b', root).forEach(b => b.classList.remove('f-hl-b', 'f-hl-cur'));
+    $$('.f-hl-ln', root).forEach(l => l.classList.remove('f-hl-ln'));
+    $$('.f-hl-cur', root).forEach(c => c.classList.remove('f-hl-cur'));
+  }
+
+  function applyDomHighlights(roots, pats){
+    if (!roots || !roots.length || !pats || !pats.length) return [];
+    const hits = [];
+    const markLn = el => {
+      const ln = el.closest && el.closest('.ln, td, th, li, p');
+      if (ln) ln.classList.add('f-hl-ln');
+    };
+    roots.forEach(root => {
+      if (!root) return;
+      const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      const tNodes = [];
+      while (w.nextNode()){
+        const n = w.currentNode;
+        const pe = n.parentElement;
+        if (!pe || pe.closest('.b, .amend, .memo-note, .f-hl, script, style, button')) continue;
+        if (n.nodeValue && /\S/.test(n.nodeValue)) tNodes.push(n);
+      }
+      tNodes.forEach(n => {
+        const t = n.nodeValue;
+        const ranges = matchTextRanges(t, pats);
+        if (!ranges.length) return;
+        const frag = document.createDocumentFragment();
+        let last = 0;
+        ranges.forEach(([s, e]) => {
+          if (s > last) frag.appendChild(document.createTextNode(t.slice(last, s)));
+          const mk = document.createElement('mark');
+          mk.className = 'f-hl';
+          mk.textContent = t.slice(s, e);
+          frag.appendChild(mk);
+          last = e;
+        });
+        if (last < t.length) frag.appendChild(document.createTextNode(t.slice(last)));
+        n.parentNode.replaceChild(frag, n);
+      });
+
+      $$('.b', root).forEach(b => {
+        const real = b.querySelector(':scope > .b-real');
+        const txt = real ? real.textContent : b.textContent;
+        if (txt && textMatchesAny(txt, pats)){
+          b.classList.add('f-hl-b');
+          markLn(b);
+        }
+      });
+
+      $$('mark.f-hl, .f-hl-b', root).forEach(el => {
+        markLn(el);
+        hits.push(el);
+      });
+    });
+    return [...new Set(hits)];
+  }
+
+  function focusHlHit(idx, smooth){
+    if (!activeHlState || !activeHlState.hits.length) return;
+    const hits = activeHlState.hits;
+    const n = hits.length;
+    activeHlState.idx = ((idx % n) + n) % n;
+    hits.forEach(h => h.classList.remove('f-hl-cur'));
+    const cur = hits[activeHlState.idx];
+    if (cur){
+      cur.classList.add('f-hl-cur');
+      cur.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'center' });
+    }
+    const cntEl = $('#f-hl-cnt');
+    if (cntEl) cntEl.textContent = `${activeHlState.idx + 1} / ${n}`;
+  }
+
+  function showHlBar(query, hits, scope, scrollNow){
+    removeHlBar();
+    if (!hits || !hits.length) return;
+    activeHlState = { hits, idx: 0, scope };
+    const bar = document.createElement('div');
+    bar.id = 'f-hl-bar';
+    bar.setAttribute('role', 'region');
+    bar.setAttribute('aria-label', '검색어 하이라이트 이동');
+    bar.innerHTML = `<span class="f-hl-q">🔍 ${esc(query)}</span><span id="f-hl-cnt" class="f-hl-cnt">1 / ${hits.length}</span>` +
+      `<button type="button" class="f-hl-btn" data-fhl="prev" aria-label="이전 일치">◀</button>` +
+      `<button type="button" class="f-hl-btn" data-fhl="next" aria-label="다음 일치">▶</button>` +
+      `<button type="button" class="f-hl-btn f-hl-x" data-fhl="close" aria-label="하이라이트 닫기">✕</button>`;
+    document.body.appendChild(bar);
+    bar.addEventListener('click', e => {
+      const b = e.target.closest('[data-fhl]');
+      if (!b) return;
+      const act = b.dataset.fhl;
+      if (act === 'close'){ clearDomHighlights(scope); removeHlBar(); }
+      else if (act === 'prev') focusHlHit(activeHlState.idx - 1, true);
+      else if (act === 'next') focusHlHit(activeHlState.idx + 1, true);
+    });
+    if (scrollNow) focusHlHit(0, false);
+    else {
+      hits[0].classList.add('f-hl-cur');
+    }
+  }
+
+  function byeolNodes(head){
+    const list = [head];
+    for (let x = head.nextElementSibling; x && !x.matches('.chap, .art, .ch-h, .sc-h'); x = x.nextElementSibling){
+      list.push(x);
+    }
+    return list;
+  }
+
+  function applyReadHighlight(x, hl){
+    const [kind, key] = String(x || '').split('|');
+    const [law, no] = (key || '').split(':');
+    clearDomHighlights($('#p-read'));
+    removeHlBar();
+    let roots = [];
+    if (kind === 'b'){
+      const head = document.getElementById('byeol-' + law + '-' + no);
+      if (head) roots = byeolNodes(head);
+    } else {
+      const art = document.getElementById('a-' + key);
+      if (art) roots = [art];
+    }
+    if (!roots.length) roots = [$('#r-body')];
+    const hits = applyDomHighlights(roots, hl.pats);
+    if (!hits.length) return;
+    if (kind === 'b'){
+      showHlBar(hl.query, hits, $('#p-read'), false);
+      setTimeout(() => { if (activeHlState && activeHlState.hits === hits) focusHlHit(0, true); }, 420);
+    } else {
+      showHlBar(hl.query, hits, $('#p-read'), true);
+    }
+  }
+
+  if (typeof goRef === 'function'){
+    const _goRefPro = goRef;
+    goRef = async function(x){
+      const hl = pendingReadHl;
+      pendingReadHl = null;
+      inGoRef = true;
+      try {
+        await _goRefPro.apply(this, arguments);
+      } finally {
+        inGoRef = false;
+      }
+      if (hl && hl.pats.length) applyReadHighlight(x, hl);
+    };
+  }
+
+  if (typeof renderPeek === 'function'){
+    const _renderPeekPro = renderPeek;
+    renderPeek = async function(){
+      const hl = pendingPeekHl;
+      pendingPeekHl = null;
+      await _renderPeekPro.apply(this, arguments);
+      if (hl && hl.pats.length){
+        const body = $('#pk-body');
+        const hits = applyDomHighlights([body], hl.pats);
+        if (hits.length){
+          hits[0].classList.add('f-hl-cur');
+          if (!body.querySelector('.pk-hit')) hits[0].scrollIntoView({ block: 'center' });
+        }
+      }
+    };
+  }
+
+  if (typeof closePeek === 'function'){
+    const _closePeekPro = closePeek;
+    closePeek = function(){
+      pendingPeekHl = null;
+      return _closePeekPro.apply(this, arguments);
+    };
+  }
+
+  if (typeof drawRead === 'function'){
+    const _drawReadPro = drawRead;
+    drawRead = function(){
+      if (!inGoRef) removeHlBar();
+      return _drawReadPro.apply(this, arguments);
+    };
+  }
+
+  if (typeof showTab === 'function'){
+    const _showTabPro = showTab;
+    showTab = function(id){
+      if (id !== 'read' && id !== 'table') removeHlBar();
+      return _showTabPro.apply(this, arguments);
+    };
   }
 
   /* ── 13. 키보드 내비게이션 (↑ / ↓ / Enter / Shift+Enter) ── */

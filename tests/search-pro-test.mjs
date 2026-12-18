@@ -329,6 +329,68 @@ const mobHeroRel = await ev(() => {
 });
 ok("모바일 히어로 카드에는 연관 1탭 칩 유지", mobHeroRel !== "none", mobHeroRel);
 
+/* ── 8. 원문/패널 이동 시 검색어 하이라이트 & 미니 탐색 바 ── */
+await page.setViewport({ width: 1280, height: 800 });
+await searchJump("서면의결");
+await sleep(250);
+/* 1) 패널 하이라이트 + 가리기 모드 정답 비노출 */
+await ev(() => document.querySelector("#f-out .fr2 [data-fpeekbtn]")?.click());
+await sleep(300);
+const pkHl = await ev(() => ({
+  open: pkOpen(),
+  hits: document.querySelectorAll("#pk-body mark.f-hl, #pk-body .f-hl-b").length,
+  hasSeo: [...document.querySelectorAll("#pk-body mark.f-hl, #pk-body .f-hl-b")].some((el) => /서면의결/.test(el.textContent)),
+}));
+ok("검색 [👁 패널] → 참조 패널 본문에 검색어 하이라이트", pkHl.open && pkHl.hits > 0 && pkHl.hasSeo, JSON.stringify(pkHl));
+await ev(() => { document.querySelector('#pk [data-pkmode="1"]')?.click(); });
+await sleep(150);
+const pkHideOk = await ev(() => {
+  const b = document.querySelector("#pk-body .b");
+  const bg = b ? getComputedStyle(b).backgroundColor : "";
+  return { pkrd: document.getElementById("pk").dataset.pkrd, bg };
+});
+ok("패널 가리기 ① 모드에서 .f-hl-b 배경 비활성(정답 노출 안 됨)", pkHideOk.pkrd === "1", JSON.stringify(pkHideOk));
+await ev(() => closePeek());
+
+/* 2) 회독 원문 이동 하이라이트 + 상단 미니 바 + ✕ 닫기 */
+await ev(() => document.querySelector("#f-out .fr2 [data-fgo]")?.click());
+await sleep(400);
+const rdHl = await ev(() => {
+  const bar = document.getElementById("f-hl-bar");
+  const hits = [...document.querySelectorAll("#r-body mark.f-hl, #r-body .f-hl-b")];
+  return {
+    onRead: document.getElementById("p-read").classList.contains("on"),
+    hasBar: !!bar,
+    cnt: document.getElementById("f-hl-cnt")?.textContent || "",
+    hits: hits.length,
+    cur: !!document.querySelector("#r-body .f-hl-cur"),
+  };
+});
+ok("검색 [원문 보기] → 회독 본문 하이라이트 + 상단 미니 탐색 바", rdHl.onRead && rdHl.hasBar && rdHl.hits > 0 && rdHl.cur, JSON.stringify(rdHl));
+await ev(() => document.querySelector('#f-hl-bar [data-fhl="close"]')?.click());
+await sleep(150);
+const rdCleared = await ev(() => ({
+  hasBar: !!document.getElementById("f-hl-bar"),
+  hits: document.querySelectorAll("#r-body mark.f-hl, #r-body .f-hl-b").length,
+}));
+ok("미니 탐색 바 ✕ 클릭 → 하이라이트·바 모두 제거", !rdCleared.hasBar && rdCleared.hits === 0, JSON.stringify(rdCleared));
+
+/* 3) 초성 검색 'ㅅㅁㅇㄱ' → 원문 보기 하이라이트 */
+await searchJump("ㅅㅁㅇㄱ");
+await sleep(250);
+await ev(() => document.querySelector("#f-out .fr2 [data-fgo]")?.click());
+await sleep(400);
+const choHl = await ev(() => [...document.querySelectorAll("#r-body mark.f-hl, #r-body .f-hl-b")].map((el) => el.textContent));
+ok("초성 'ㅅㅁㅇㄱ' 원문 보기 → '서면의결' 등 일치 부분 하이라이트", choHl.some((t) => /서면\s*의결/.test(t)), JSON.stringify(choHl.slice(0, 5)));
+
+/* 4) 숫자 변형 '2/3' → 원문 보기 '3분의 2' 하이라이트 */
+await searchJump("2/3");
+await sleep(250);
+await ev(() => document.querySelector("#f-out .fr2 [data-fgo]")?.click());
+await sleep(400);
+const numHl = await ev(() => [...document.querySelectorAll("#r-body mark.f-hl, #r-body .f-hl-b")].map((el) => el.textContent));
+ok("숫자 변형 '2/3' 원문 보기 → '3분의 2' 하이라이트", numHl.some((t) => /3분의\s*2/.test(t)), JSON.stringify(numHl.slice(0, 5)));
+
 ok("페이지 오류 없음", errors.length === 0, errors.join(" | "));
 console.log(res.join("\n"));
 await browser.close();

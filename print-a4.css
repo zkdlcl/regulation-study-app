@@ -65,6 +65,8 @@
   #r-body .art-h .badge,#r-body .art-h button{display:none !important}
   #r-body .ln{line-height:1.58 !important;padding-top:1.2pt !important;padding-bottom:1.2pt !important;color:#000 !important}
   #r-body .xr,#r-body .xr-ext{color:inherit !important;text-decoration:none !important;border-bottom:0 !important}
+  #f-hl-bar{display:none !important}
+  mark.f-hl,.f-hl-ln,.f-hl-b{background:transparent !important;box-shadow:none !important;border-left:0 !important;padding-left:0 !important;color:inherit !important}
   /* 원문 회독 인쇄 시 숫자·주체(b1)·동사(b2)를 또렷하게 강조 (가리기 1·2단계일 때는 빈칸 유지) */
   body:not([data-rd="1"]):not([data-rd="2"]) #r-body .b1{color:#b91c1c !important;font-weight:700 !important}
   body:not([data-rd="1"]):not([data-rd="2"]) #r-body .b2{color:#1d4ed8 !important;font-weight:600 !important}
