@@ -208,6 +208,11 @@ rep("['exam','🗂 기출·오답'],", "['exam','🗂 기출·오답'],['weak','
 rep('<section class="pane" id="p-read"></section>', '<section class="pane" id="p-read"></section>\n<section class="pane" id="p-bt"></section>')
 rep("['read','📖 회독'],", "['read','📖 회독'],['bt','🕳 뻥뚫'],")
 rep("['cho','🔤 자음퀴즈'],", "")
+rep("['ask','💬 Claude 질문']", "['ask','💬 AI 질문']")
+rep("'Claude 질문 후'", "'AI 질문 후'")
+rep('<h2>Claude와 같이 외우기</h2>', '<h2>AI와 같이 외우기</h2>')
+rep('<p class="mute small">아래 문장을 복사해 Claude에 붙여 넣으세요. 저장소가 연결된 Claude Code에서는 원문 MD와 기출 파일을 읽고 답합니다. 폰의 일반 Claude 대화에는 원문이 없으니, 조문 본문을 함께 붙여 넣으세요. <b>빈칸 정답은 원문 글자 그대로</b>여야 합니다.</p>', '<p class="mute small">아래 문장을 복사해 원하는 AI 대화에 붙여 넣으세요. <b>빈칸 정답은 원문 글자 그대로</b>여야 합니다.</p>')
+rep("copyText(txt, '복사했습니다. Claude에 붙여 넣으세요.');", "copyText(txt, '복사했습니다. AI 대화에 붙여 넣으세요.');")
 
 css = ''.join(rd(n) for n in ['rev-tab.css', 'ux-polish.css', 'ux2.css', 'ux4.css', 'ui7.css', 'ux8.css', 'op-study.css', 'card-review.css', 'case-bl.css', 'tts.css', 'wage.css', 'byeol-drill.css', 'ihl-study.css', 'ihl-terms.css', 'ask-tab.css', 'weak-db.css', 'trap-drill.css', 'now.css', 'blank-mark.css', 'read-crumb.css', 'art-memo.css', 'card-ref.css', 'print-a4.css', 'games/hr-desk/game/date-cal.css', 'exam-ui.css'])
 k = body.index('</style>')

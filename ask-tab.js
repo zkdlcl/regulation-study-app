@@ -101,8 +101,8 @@
   let seq = 0;   /* 늦게 끝난 이전 범위의 결과가 새 결과를 덮지 않게 */
   async function render(){
     const my = ++seq, nx = nextExam(), law = A.next ? '' : A.law;
-    P.innerHTML = `<h2>💬 Claude와 같이 외우기</h2>
-      <p class="mute small">범위와 공부 방식을 고르면 그 조문의 <b>원문과 기출 함정</b>을 넣은 프롬프트를 만듭니다. 폰의 Claude 대화에 그대로 붙여 넣어도 원문 기준으로 채점합니다. 빈칸 외우기는 🕳 뻥뚫·🧠 복습 카드가 더 빠릅니다.</p>
+    P.innerHTML = `<h2>💬 AI와 같이 외우기</h2>
+      <p class="mute small">범위와 공부 방식을 고르면 그 조문의 <b>원문과 기출 함정</b>을 넣은 프롬프트를 만듭니다. 어떤 AI 대화에 그대로 붙여 넣어도 원문 기준으로 채점합니다. 빈칸 외우기는 🕳 뻥뚫·🧠 복습 카드가 더 빠릅니다.</p>
       <div class="cs-box ask-box">
         <div class="cs-row"><span class="cs-lab">범위</span><div class="cs">${nx ? chip('data-asknext', 1, `📅 다음 시험 ${schN(nx)}`, A.next) : ''}${LAW_LIST.map(l => chip('data-asklaw', l, esc(l), law === l)).join('')}</div></div>
         ${law ? `<div class="cs-row"><span class="cs-lab">장·주제</span><div class="cs">${btTopics(law).filter(t => !t.g || law === '운영규정').map(t => chip('data-asktopic', t.v, esc(t.l), (A.topic || '0') === t.v)).join('')}</div></div>` : ''}
@@ -125,7 +125,7 @@
     else if (t.dataset.asklaw){ A.next = 0; A.law = t.dataset.asklaw; A.topic = '0'; }
     else if (t.dataset.asktopic !== undefined){ A.topic = t.dataset.asktopic; }
     else if (t.dataset.askkind){ A.kind = t.dataset.askkind; }
-    else if (t.id === 'ask-copy'){ if (cache.txt) copyText(cache.txt, '복사했습니다. Claude 대화에 붙여 넣으세요.'); return; }
+    else if (t.id === 'ask-copy'){ if (cache.txt) copyText(cache.txt, '복사했습니다. AI 대화에 붙여 넣으세요.'); return; }
     else return;
     e.stopPropagation(); savePrefs(); render();
   });

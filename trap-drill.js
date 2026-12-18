@@ -178,7 +178,7 @@
       let fb = '';
       if (q.done){
         const good = q.marks[i] === truth(r);
-        fb = `<div class="td-fb ${good ? 'good' : 'bad'}" data-law="${esc(lawOf(r))}"><b>${r.o ? '◯ 원문 그대로' : '✕ 원문 낱말 바꿈'}</b> · 내 표시 ${q.marks[i] === 'o' ? '◯' : '✕'} ${good ? '맞음' : '<b>틀림</b>'} <span class="mute">· ${refHtml(r)}${r.y === 'Claude' ? ' · Claude 출제' : r.y ? ' · ' + esc(r.y) + ' 기출' : ''}</span>`
+        fb = `<div class="td-fb ${good ? 'good' : 'bad'}" data-law="${esc(lawOf(r))}"><b>${r.o ? '◯ 원문 그대로' : '✕ 원문 낱말 바꿈'}</b> · 내 표시 ${q.marks[i] === 'o' ? '◯' : '✕'} ${good ? '맞음' : '<b>틀림</b>'} <span class="mute">· ${refHtml(r)}${r.y === 'Claude' ? ' · AI 출제' : r.y ? ' · ' + esc(r.y) + ' 기출' : ''}</span>`
           + (r.o ? '' : `<div class="td-orig">원문: ${hl(r.q, r.t[0])}</div><div class="td-chg"><span class="td-k">${esc(r.k)}</span> '${esc(r.t[0] || '—')}' → '${esc(r.t[1])}'${r.w ? ` · ${esc(r.w)}` : ''}</div>`)
           + (!good ? `<div class="td-tip">💡 ${esc(TIP[r.o ? 'O' : r.k] || '')}</div>` : '') + '</div>';
       }
@@ -215,7 +215,7 @@
       <div class="card"><p>걸린 시간 ${fmtT(secs)}${lim ? ` (목표 ${fmtT(lim)}${secs > lim ? ', <b>넘음</b>' : ''})` : ''}</p>
       ${Object.keys(misC).length ? `<p>흔들린 이유: ${Object.entries(misC).map(([k, v]) => `<b>${esc(k)}</b> ${v}`).join(' · ')}</p>` : ''}
       ${wrong.length ? `<p class="mute small">다시 볼 문장 (다음 회차에 먼저 나옵니다)</p><ul class="td-wl">${wrong.map(r => `<li data-law="${esc(lawOf(r))}">${r.o ? '◯' : '✕'} ${esc(r.s)}<br><span class="mute small">${refHtml(r)}${r.o ? '' : ` · '${esc(r.t[0] || '—')}' → '${esc(r.t[1])}'`}</span></li>`).join('')}</ul>` : ''}
-      <div class="td-next"><button type="button" class="b-red" data-tdgo>다음 5문제</button> <button type="button" data-tdcopy>결과 복사 (Claude에게)</button> <button type="button" data-tdhome>처음으로</button></div></div>`;
+      <div class="td-next"><button type="button" class="b-red" data-tdgo>다음 5문제</button> <button type="button" data-tdcopy>결과 복사 (AI에게)</button> <button type="button" data-tdhome>처음으로</button></div></div>`;
     X.summary = [`[함정 훈련 결과] 첫 시도 ${X.first}/${X.n}, 쌍둥이 ${X.twins}문항, ${fmtT(secs)}${lim ? `(목표 ${fmtT(lim)})` : ''}`,
       Object.keys(misC).length ? '흔들린 이유: ' + Object.entries(misC).map(([k, v]) => `${k} ${v}`).join(', ') : '',
       ...wrong.map(r => `- ${r.o ? 'O' : 'X'} ${r.s} (${ref(r)}${r.o ? '' : `, 원문 '${r.t[0]}' → '${r.t[1]}'`})`),
@@ -246,8 +246,8 @@
         ${kd.length ? `<p class="small">갈래별 판정 정확도: ${kd.map(x => `<span class="td-k">${x.k === 'O' ? '원문 그대로(◯)' : esc(x.k)}</span> ${x.r}% <span class="mute">(${x.n})</span>`).join(' ')}</p>` : '<p class="mute small">문제를 풀면 함정 갈래별(주체·어미·단서·숫자, 원문 그대로를 의심) 정확도가 쌓이고, 약한 갈래부터 나옵니다.</p>'}
         ${misTop.length ? `<p class="small">자주 흔들린 이유: ${misTop.map(([k, v]) => `<b>${esc(k)}</b> ${v}`).join(' · ')}</p>` : ''}
       </div>
-      ${NOTE.length ? `<details class="card td-note"><summary>📋 Claude 채팅 오답 노트 ${NOTE.length}개${due.length ? ` · 오늘 차례 ${due.length}` : ''}</summary>
-        <p class="mute small">Claude 대화에서 틀린 것(kb/study/오답.jsonl, 게시 때 갱신). 이 조문들의 문장은 함정 훈련에서 더 자주 나오고, 📥 범위로 모아 풀 수 있습니다. 여기서 틀린 문장은 학습 기록 백업 뒤 Claude 가 이어서 냅니다.</p>
+      ${NOTE.length ? `<details class="card td-note"><summary>📋 AI 채팅 오답 노트 ${NOTE.length}개${due.length ? ` · 오늘 차례 ${due.length}` : ''}</summary>
+        <p class="mute small">AI 대화에서 틀린 것(kb/study/오답.jsonl). 이 조문들의 문장은 함정 훈련에서 더 자주 나오고, 📥 범위로 모아 풀 수 있습니다. 여기서 틀린 문장은 학습 기록 백업 뒤 AI가 이어서 냅니다.</p>
         <ul>${NOTE.slice().sort((p, q) => (p.due || '').localeCompare(q.due || '')).map(n => `<li><span class="mute small">${esc(n.art)}${BANK.some(r => r.a === n.art) ? ` · 문장 ${BANK.filter(r => r.a === n.art).length}` : ''} · 상자 ${n.box}${n.due ? ' · ' + esc(n.due) : ''}</span><br>${esc(n.stmt)}<br><span class="small">정답 <b>${esc(n.ans)}</b> · 함정 ${esc(n.trap)}</span></li>`).join('')}</ul></details>` : ''}`;
   }
 
@@ -262,7 +262,7 @@
     else if (d.tdsec !== undefined){ T.p.sec = +d.tdsec; }
     else if (d.tdgo !== undefined){ save(); return start(); }
     else if (d.tdhome !== undefined || d.tdquit !== undefined){ X = null; }
-    else if (d.tdcopy !== undefined){ if (X && X.summary) copyText(X.summary, '복사했습니다. Claude 대화에 붙여 넣으세요.'); return; }
+    else if (d.tdcopy !== undefined){ if (X && X.summary) copyText(X.summary, '복사했습니다. AI 대화에 붙여 넣으세요.'); return; }
     else if (d.tdstem && q && !q.done){
       const want = q.stemX ? 'x' : 'o';
       if (d.tdstem !== want){ q.stemMiss++; toast('발문 끝을 다시 읽으세요: ' + (q.stemX ? '옳지 않은 것' : '옳은 것')); }

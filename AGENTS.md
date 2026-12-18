@@ -77,7 +77,7 @@ Codex 는 `.agents/skills`, Antigravity 는 `.agent/skills` 링크로 같은 원
 | 묶음 | 세부 |
 |---|---|
 | 🎯 오늘 `today` | 지금 할 것 `now-queue.js`, 시험 직전 `exam-mode.js` |
-| 📖 읽기 | 회독 `read`, 구조도(탭 버튼 `op-study.js` 의 `.om-global`, 묶음 키 `@map`), 💬 Claude 질문 `ask` (`ask-tab.js`) |
+| 📖 읽기 | 회독 `read`, 구조도(탭 버튼 `op-study.js` 의 `.om-global`, 묶음 키 `@map`), 💬 AI 질문 `ask` (`ask-tab.js`) |
 | ✍ 풀기 | 🕳 뻥뚫 `bt`, 🧠 복습 카드 `quiz`, 🗂 기출·오답 `exam`, ⚡ 함정 훈련 `trap` (`trap-drill.js` 가 기출 다음에 끼움), 🎮 결재 `game-chip` (`nav5.js`, `@game` → `/games/hr-desk/`) |
 | 🧭 약점 | 약점 `weak`, 🔬 진단·기록 `lab` (`lab-diag.js` 가 실험실 이름을 바꿈) |
 | 📚 자료 | 🆕 개정 `rev`, 📊 대조·숫자 `table`. 🔍 검색 `find` 버튼은 숨기고 머리줄 통합검색을 쓴다 |

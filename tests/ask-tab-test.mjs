@@ -1,8 +1,8 @@
 import puppeteer from "puppeteer-core";
 
-/* 💬 Claude와 같이 외우기(ask-tab.js): 범위 원문·기출 함정·채점 규칙이 든 프롬프트, 다섯 방식, 없는 파일 경로 없음, 복사 */
+/* 💬 AI와 같이 외우기(ask-tab.js): 범위 원문·기출 함정·채점 규칙이 든 프롬프트, 다섯 방식, 없는 파일 경로 없음, 복사 */
 const URL = process.env.TEST_URL || "http://localhost:8765/index.html";
-const browser = await puppeteer.launch({ executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: "new", args: ["--no-sandbox"] });
+const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH || "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: "new", args: ["--no-sandbox"] });
 const res = [], errors = [];
 const ok = (n, c, x = "") => res.push(`${c ? "PASS" : "FAIL"}  ${n} ${x}`);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -14,6 +14,7 @@ await page.evaluate(() => localStorage.clear()); await page.reload({ waitUntil: 
 const ev = (f, ...a) => page.evaluate(f, ...a);
 const txt = () => ev(() => document.getElementById("ask-pre").textContent);
 await ev(() => showTab("ask")); await sleep(1500);
+ok("AI 질문 화면에 Claude 문구 없음", await ev(() => !/claude|클로드/i.test(document.getElementById("p-ask").textContent) && /AI와 같이 외우기/.test(document.getElementById("p-ask").textContent)));
 ok("방식 칩 5개", (await ev(() => document.querySelectorAll("[data-askkind]").length)) === 5);
 await page.click('[data-asklaw="조직법"]'); await sleep(1000);
 let t = await txt();

@@ -26,7 +26,7 @@ for (const [tag, w, h] of [["태블릿", 1280, 800], ["폰", 390, 844]]) {
   await ev(() => document.querySelector('#tabs [data-id="exam"]').click()); await sleep(300);
   await ev(() => document.querySelector('#gnav [data-g="read"]').click()); await sleep(300);
   s = await st();
-  ok(`${tag} 읽기: 회독·구조도·Claude 질문`, s.g === "read" && s.tab === "read" && s.sub.join(",") === "회독,구조도,Claude 질문", JSON.stringify(s));
+  ok(`${tag} 읽기: 회독·구조도·AI 질문`, s.g === "read" && s.tab === "read" && s.sub.join(",") === "회독,구조도,AI 질문", JSON.stringify(s));
   await ev(() => document.querySelector('#gnav [data-g="solve"]').click()); await sleep(300);
   ok(`${tag} 풀기로 돌아오면 마지막 본 기출·오답`, (await st()).tab === "exam");
   await ev(() => document.querySelector('#gnav [data-g="weak"]').click()); await sleep(300);
