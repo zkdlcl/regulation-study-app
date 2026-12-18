@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import puppeteer from 'puppeteer-core';
 
-const browser=await puppeteer.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true,args:['--no-sandbox']});
+const browser=await puppeteer.launch({executablePath:process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true,args:['--no-sandbox']});
 const url=process.env.TEST_URL || 'http://127.0.0.1:8766/index.html';
 try {
   const page=await browser.newPage(), errors=[];
@@ -18,7 +18,7 @@ try {
     await page.$eval('.om-nav [data-om-view="0"]',e=>e.click());
     const result=await page.evaluate(law=>{
       const m=OPStudy.model(law), expected=D.articles.filter(a=>a.law===law&&a.type==='a');
-      return {count:m.count,expected:expected.map(a=>[artId(a),a.title]),actual:m.chapters.flatMap(c=>c.groups.flatMap(g=>g.arts.map(a=>[artId(a),a.title]))),chapters:m.chapters.map(c=>({n:c.n,title:c.title,groups:c.groups.map(g=>g.title)}))};
+      return {count:m.count,byeolCount:m.byeolCount||0,expected:expected.map(a=>[artId(a),a.title]),actual:m.chapters.filter(c=>!c.isByeol).flatMap(c=>c.groups.flatMap(g=>g.arts.map(a=>[artId(a),a.title]))),chapters:m.chapters.map(c=>({n:c.n,title:c.title,isByeol:!!c.isByeol,groups:c.groups.map(g=>g.title)}))};
     },law);
     assert.deepEqual(result.actual,result.expected,law+' 조문·문단 제목 및 순서 일치');
     assert.equal(await page.$$eval('.om-chapter',es=>es.length),result.chapters.length);
@@ -32,11 +32,37 @@ try {
     if(law==='정관') assert.ok(result.chapters[1].groups.includes('제1절 전국대의원총회'));
     if(law==='국제적십자규약') assert.equal(result.chapters[0].title,'전문');
     if(law==='국제인도법') assert.equal(result.chapters[0].title,'머릿글');
+    if(law==='인사관리시행규칙'){
+      const bCh=result.chapters.find(c=>c.isByeol);
+      assert.ok(bCh,'인사관리시행규칙 별표 묶음 존재');
+      assert.equal(bCh.title,'별표');
+      assert.equal(result.byeolCount,8,'인사관리시행규칙 현행 별표 8개(제5호의6 포함)');
+      await page.$eval(`.om-nav [data-om-view="${bCh.n}"]`,e=>e.click());
+      assert.equal(await page.$eval('[data-om-read]',e=>e.textContent),'별표 원문 보기');
+      assert.equal(await page.$$eval('[data-om-ref]',es=>es.length),8,'개별 별표 이동 버튼 8개');
+      assert.match(await page.$eval('[data-om-ref="b|인사관리시행규칙:5의6"] .om-art-title',e=>e.textContent),/징계의 감경기준/,'별표 제5호의6 제목 추출');
+    }
     total+=result.count;
-    console.log(`PASS ${law}: ${result.chapters.length}개 묶음, ${result.count}개 조문·문단`);
+    console.log(`PASS ${law}: ${result.chapters.length}개 묶음, ${result.count}개 조문·문단${result.byeolCount?', 별표 '+result.byeolCount+'개':''}`);
   }
   assert.equal(total,649);
   assert.equal(await page.evaluate(()=>JSON.stringify(S)),before,'모든 지도 열람 시 학습 기록 보존');
+  // 인사관리시행규칙 별표 묶음 -> '별표 원문 보기' 및 개별 별표 클릭 시 해당 별표 영역 이동 확인
+  await page.evaluate(()=>OPStudy.launch('인사관리시행규칙'));
+  await page.$eval('.om-nav [data-om-view="7"]',e=>e.click());
+  await page.$eval('[data-om-read]',e=>e.click());
+  await page.waitForFunction(()=>document.getElementById('byeol-인사관리시행규칙-1')?.classList.contains('flash'));
+  assert.equal(await page.evaluate(()=>R.law),'인사관리시행규칙');
+  assert.equal(await page.$eval('#op-map',e=>e.open),false);
+  await page.evaluate(()=>OPStudy.launch('인사관리시행규칙'));
+  await page.$eval('.om-nav [data-om-view="7"]',e=>e.click());
+  await page.$eval('[data-om-ref="b|인사관리시행규칙:5의3"]',e=>e.click());
+  await page.waitForFunction(()=>document.getElementById('byeol-인사관리시행규칙-5의3')?.classList.contains('flash'));
+  await page.evaluate(()=>OPStudy.launch('인사관리시행규칙'));
+  await page.$eval('.om-nav [data-om-view="7"]',e=>e.click());
+  await page.$eval('[data-om-ref="b|인사관리시행규칙:5의6"]',e=>e.click());
+  await page.waitForFunction(()=>document.getElementById('byeol-인사관리시행규칙-5의6')?.classList.contains('flash'));
+  console.log('PASS 인사관리시행규칙 별표 묶음 및 개별 별표 영역 이동');
   for(const [law,view] of [['조직법',2],['정관',2],['국제인도법',2]]){
     await page.evaluate(law=>OPStudy.launch(law),law);
     await page.$eval(`.om-nav [data-om-view="${view}"]`,e=>e.click());

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import puppeteer from 'puppeteer-core';
 import { freezeDate } from './fixed-date.mjs';
-const browser = await puppeteer.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true,args:['--no-sandbox']});
+const browser = await puppeteer.launch({executablePath:process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true,args:['--no-sandbox']});
 const errors = [];
 try {
  const p = await browser.newPage(); await p.evaluateOnNewDocument(freezeDate('2026-10-19')); p.on('pageerror',e => errors.push(e.message));

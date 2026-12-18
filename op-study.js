@@ -14,15 +14,43 @@ const OPStudy = (() => {
   const subjects = LAW_LIST.slice();
   let law = '운영규정', view = 0, forced = null, focusBefore = null, request = 0, phase = 'ready', explicitDay = null;
   function entryNo(a){
+    if (a.isByeol) return a.label;
     if (law === '국제인도법') return (a.no.match(/(\d+(?:-\d+)?)\)$/) || [])[1] ? '문단 ' + a.no.match(/(\d+(?:-\d+)?)\)$/)[1] : a.no;
     if (law === '유관법령') return (a.no.match(/제\d+조(?:의\d+)?$/) || [a.no])[0];
     return nl(a.no);
   }
   const range = as => {
     if (!as.length) return '';
+    if (as[0].isByeol) return as[0].label+(as.length > 1 ? '–'+as[as.length-1].label : '');
     if (law === '국제인도법') return as.length+'개 문단';
     return entryNo(as[0])+(as.length > 1 ? '–'+entryNo(as[as.length-1]) : '');
   };
+  // 인사관리시행규칙 별표 파싱(삭제 별표·인사서식 제외). 회독 본문 byeolIdOf 규칙과 같은 키를 쓴다.
+  function byeolItems(name){
+    if (name !== '인사관리시행규칙') return [];
+    const html = (D.extra && D.extra[name]) || '';
+    if (!html) return [];
+    const doc = new DOMParser().parseFromString('<div>'+html+'</div>', 'text/html');
+    const items = [];
+    for (const h of doc.querySelectorAll('.chap')){
+      const clone = h.cloneNode(true);
+      clone.querySelectorAll('.amend, .chap-rc').forEach(x => x.remove());
+      const m = /^\[별표\s*제(\d+)호(?:의(\d+))?\](.*)$/.exec(clone.textContent.trim());
+      if (!m) continue;
+      const no = m[1] + (m[2] ? '의' + m[2] : '');
+      const label = '별표 제' + m[1] + '호' + (m[2] ? '의' + m[2] : '');
+      let title = (m[3] || '').trim();
+      if (!title && h.nextElementSibling && h.nextElementSibling.matches('.ln')){
+        const nxt = h.nextElementSibling.cloneNode(true);
+        nxt.querySelectorAll('.amend').forEach(x => x.remove());
+        title = nxt.textContent.trim();
+      }
+      title = title.replace(/\s+/g, ' ').trim();
+      if (!title || /^삭제/.test(title)) continue;
+      items.push({law:name, no, label, title, ref:'b|'+name+':'+no, isByeol:true});
+    }
+    return items;
+  }
   function model(name){
     if (models.has(name)) return models.get(name);
     if (!lawReady(name)) return null;
@@ -56,9 +84,20 @@ const OPStudy = (() => {
         });
       }
     });
-    const result = {law:name,chapters,count:source.filter(a => a.type==='a').length};
-    const all = result.chapters.flatMap(c => c.groups.flatMap(g => g.arts));
+    const byeols = byeolItems(name);
+    if (byeols.length){
+      const general = byeols.filter(b => !/^5(?:$|의)/.test(b.no));
+      const disc = byeols.filter(b => /^5(?:$|의)/.test(b.no));
+      const bGroups = [];
+      if (general.length) bGroups.push({title:'임용·평정 기준', arts:general});
+      if (disc.length) bGroups.push({title:'징계양정 기준 (제24조의4)', arts:disc});
+      chapters.push({n:chapters.length+1, title:'별표', isByeol:true, arts:byeols, sections:[], groups:bGroups});
+    }
+    const result = {law:name,chapters,count:source.filter(a => a.type==='a').length,byeolCount:byeols.length};
+    const all = result.chapters.filter(c => !c.isByeol).flatMap(c => c.groups.flatMap(g => g.arts));
     if(all.length !== result.count || new Set(all.map(artId)).size !== result.count) throw new Error(name+' 구조도 조문 누락·중복');
+    const allB = result.chapters.filter(c => c.isByeol).flatMap(c => c.groups.flatMap(g => g.arts));
+    if(allB.length !== byeols.length || new Set(allB.map(b => b.no)).size !== byeols.length) throw new Error(name+' 구조도 별표 누락·중복');
     models.set(name,result); return result;
   }
   function daySubjects(text){
@@ -97,7 +136,7 @@ const OPStudy = (() => {
   }
   function wanted(){
     const set = new Set(rangeArts().map(artId));
-    return set.size ? model(law).chapters.filter(c => c.arts.some(a => set.has(artId(a)))).map(c => c.n) : [];
+    return set.size ? model(law).chapters.filter(c => !c.isByeol && c.arts.some(a => set.has(artId(a)))).map(c => c.n) : [];
   }
   function caption(c){
     if(law === '운영규정') return hints[c.n];
@@ -107,15 +146,22 @@ const OPStudy = (() => {
   }
   function overview(){
     const m=model(law), selected=wanted(), countLabel=law==='국제인도법' ? '개 문단' : '개 조문';
-    return `<div class="om-root"><span class="om-eyebrow">전체 지도</span><strong>${esc(law === '운영규정' ? '직원 운영규정' : law)}</strong><span>${m.chapters.length}개 묶음 · ${m.count}${countLabel}</span></div>
-      <div class="om-branches">${m.chapters.map(c=>`<button type="button" class="om-chapter ${selected.includes(c.n)?'om-focus':''}" data-om-view="${c.n}"><div class="om-node-head"><span class="om-number">${String(c.n).padStart(2,'0')}</span>${selected.includes(c.n)?'<span class="om-tag">공부 범위</span>':''}</div><strong>${esc(c.title.replace(/^제\d+장\s*/,''))}</strong><span>${esc(caption(c))}</span><small>${esc(range(c.arts))} · ${c.arts.length}${countLabel} ↗</small></button>`).join('')}</div>
+    return `<div class="om-root"><span class="om-eyebrow">전체 지도</span><strong>${esc(law === '운영규정' ? '직원 운영규정' : law)}</strong><span>${m.chapters.length}개 묶음 · ${m.count}${countLabel}${m.byeolCount ? ' · 별표 '+m.byeolCount+'개' : ''}</span></div>
+      <div class="om-branches">${m.chapters.map(c=>`<button type="button" class="om-chapter ${selected.includes(c.n)?'om-focus':''}${c.isByeol?' om-byeol-ch':''}" data-om-view="${c.n}"><div class="om-node-head"><span class="om-number">${String(c.n).padStart(2,'0')}</span>${selected.includes(c.n)?'<span class="om-tag">공부 범위</span>':c.isByeol?'<span class="om-tag om-tag-b">별표 이동</span>':''}</div><strong>${esc(c.title.replace(/^제\d+장\s*/,''))}</strong><span>${esc(caption(c))}</span><small>${esc(range(c.arts))} · ${c.arts.length}${c.isByeol?'개 별표':countLabel} ↗</small></button>`).join('')}</div>
       <p class="om-caption">묶음을 누르면 그 안의 내용이 펼쳐집니다. 전체에서 어디쯤인지 가볍게 살펴보세요.${law === '유관법령' ? ' 유관법령은 앱에 수록된 발췌 조문만 보여 줍니다.' : ''}</p>`;
   }
   const unit = () => law==='국제인도법' ? '개 문단' : '개 조문';
-  const entity = (g,arts) => `<section class="om-entity"><div class="om-entity-head"><span class="om-node-dot" aria-hidden="true"></span><h3>${esc(g.title)}</h3><small>${arts.length}${unit()}</small></div><ul>${arts.map(a=>`<li data-map-art="${esc(artId(a))}"><span class="om-art-no">${esc(entryNo(a))}</span><span class="om-art-title">${esc(a.title)}</span></li>`).join('')}</ul></section>`;
+  const entity = (g,arts) => {
+    const isB = !!(arts[0] && arts[0].isByeol);
+    const u = isB ? '개 별표' : unit();
+    return `<section class="om-entity${isB?' om-entity-byeol':''}"><div class="om-entity-head"><span class="om-node-dot" aria-hidden="true"></span><h3>${esc(g.title)}</h3><small>${arts.length}${u}</small></div><ul>${arts.map(a=>isB
+      ? `<li class="om-byeol-item" data-map-byeol="${esc(a.ref)}"><button type="button" class="om-jump-btn" data-om-ref="${esc(a.ref)}"><span class="om-art-no">${esc(entryNo(a))}</span><span class="om-art-title">${esc(a.title)}</span><span class="om-go" aria-hidden="true">↗</span></button></li>`
+      : `<li data-map-art="${esc(artId(a))}"><span class="om-art-no">${esc(entryNo(a))}</span><span class="om-art-title">${esc(a.title)}</span></li>`
+    ).join('')}</ul></section>`;
+  };
   // 오늘 범위: 범위에 든 묶음만 구조도 → 펼치면 상세구조도
   function rangeView(){
-    const set=new Set(rangeArts().map(artId)), cs=model(law).chapters.filter(c=>c.arts.some(a=>set.has(artId(a))));
+    const set=new Set(rangeArts().map(artId)), cs=model(law).chapters.filter(c=>!c.isByeol && c.arts.some(a=>set.has(artId(a))));
     const open=set.size<=30;
     return `<div class="om-root"><span class="om-eyebrow">오늘 읽을 범위</span><strong>${esc(rangeLabel())}</strong><span>${cs.length}개 묶음 · ${set.size}${unit()}</span></div>
       <div class="om-range">${cs.map((c,i)=>{
@@ -124,10 +170,15 @@ const OPStudy = (() => {
       <p class="om-caption">묶음을 누르면 상세 구조(조문·문단 목록)가 접히고 펼쳐집니다. 선은 포함 관계일 뿐 절차의 선후가 아닙니다.</p>`;
   }
   function detail(){
-    const c=model(law).chapters.find(c=>c.n===view);
+    const m=model(law), c=m.chapters.find(c=>c.n===view);
+    const note=c.isByeol
+      ? '별표를 누르면 회독 탭의 해당 별표 영역으로 바로 이동합니다. 삭제된 별표와 인사서식은 제외했습니다.'
+      : m.byeolCount
+        ? '조문·문단 제목은 수록된 원문에서 가져왔습니다. 선은 내용의 포함 관계를 뜻하며, 법적 절차나 선후 요건을 뜻하지 않습니다. 별표는 ‘별표’ 묶음에서 바로 이동할 수 있습니다.'
+        : '조문·문단 제목은 수록된 원문에서 가져왔습니다. 선은 내용의 포함 관계를 뜻하며, 법적 절차나 선후 요건을 뜻하지 않습니다. 별표·부록은 원문 회독에서 확인하세요.';
     return `<div class="om-root"><span class="om-eyebrow">묶음 안의 지도</span><strong>${esc(c.title)}</strong><span>${esc(caption(c))}</span></div>
       <div class="om-entities">${c.groups.map(g=>entity(g,g.arts)).join('')}</div>
-      <p class="om-caption">조문·문단 제목은 수록된 원문에서 가져왔습니다. 선은 내용의 포함 관계를 뜻하며, 법적 절차나 선후 요건을 뜻하지 않습니다. 별표·부록은 원문 회독에서 확인하세요.</p>`;
+      <p class="om-caption">${note}</p>`;
   }
   function draw(){
     const dialog=document.getElementById('op-map'), m=model(law), current=m&&m.chapters.find(c=>c.n===view);
@@ -139,7 +190,7 @@ const OPStudy = (() => {
       <div class="om-sticky"><nav class="om-laws" aria-label="구조도 과목">${subjects.map(s=>`<button type="button" data-om-law="${esc(s)}" aria-pressed="${law===s}">${esc(s)}</button>`).join('')}</nav>
       ${phase==='loading'?'<div class="om-loading" role="status">원문 목차를 불러오는 중…</div>':phase==='error'?'<div class="om-loading" role="alert">목차를 불러오지 못했습니다. 연결을 확인한 뒤 다시 시도해 주세요.<br><button type="button" class="b-line" data-om-retry>다시 시도</button></div>':`
       <nav class="om-nav ${m.chapters.length>10?'om-many':''}" aria-label="구조도 범위">${hasRange?`<button type="button" class="om-today" data-om-view="-1" aria-pressed="${view===-1}">오늘 범위</button>`:''}<button type="button" data-om-view="0" aria-pressed="${view===0}">전체 구조</button>${m.chapters.map(c=>`<button type="button" data-om-view="${c.n}" aria-pressed="${view===c.n}" title="${esc(c.title)}">${esc(c.title)}</button>`).join('')}</nav></div>
-      <div class="om-canvas">${current?detail():view===-1&&hasRange?rangeView():overview()}</div><div class="om-footer"><button type="button" class="b-line" data-om-view="${target}">${view===0?'이어서 · '+(next?next.title:'전체 구조'):next?'다음 묶음 보기':'전체 구조 보기'}</button><button type="button" class="b-red" data-om-read>이제 원문 읽기</button></div>`}</div>`;
+      <div class="om-canvas">${current?detail():view===-1&&hasRange?rangeView():overview()}</div><div class="om-footer"><button type="button" class="b-line" data-om-view="${target}">${view===0?'이어서 · '+(next?next.title:'전체 구조'):next?'다음 묶음 보기':'전체 구조 보기'}</button><button type="button" class="b-red" data-om-read>${current&&current.isByeol?'별표 원문 보기':'이제 원문 읽기'}</button></div>`}</div>`;
     dialog.scrollTop=0;
     // 다시 그려도 칩 줄의 가로 위치를 유지하고, 선택한 칩을 가운데로 — 매번 옆으로 끌지 않게
     dialog.querySelectorAll('.om-laws,.om-nav').forEach((nav,i)=>{
@@ -189,9 +240,14 @@ const OPStudy = (() => {
     if(b.hasAttribute('data-om-law')){select(b.dataset.omLaw);return;}
     if(b.hasAttribute('data-om-retry')){select(law);return;}
     if(b.hasAttribute('data-om-view')){view=+b.dataset.omView;draw();document.querySelector('#op-map [data-om-view="'+view+'"]').focus({preventScroll:true});return;}
+    if(b.hasAttribute('data-om-ref')){
+      const ref=b.dataset.omRef;
+      close();R.law=law;R.topic='0';showTab('read');goRef(ref);return;
+    }
     if(b.hasAttribute('data-om-read')){
-      const topic=view<=0?topicOf(law):'0',art=view>0?model(law).chapters.find(c=>c.n===view).arts[0]:null;
-      close();R.law=law;R.topic=topic;showTab('read');if(art)goRef('a|'+artId(art));
+      const cur=view>0?model(law).chapters.find(c=>c.n===view):null;
+      const topic=view<=0?topicOf(law):'0',first=cur?cur.arts[0]:null;
+      close();R.law=law;R.topic=topic;showTab('read');if(first)goRef(first.isByeol?first.ref:'a|'+artId(first));
     }
   });
   // 읽기 탭: 읽기 전에 지금 범위의 구조도·상세구조도를 본다
