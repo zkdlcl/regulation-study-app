@@ -346,38 +346,51 @@ def parse_md(path: Path) -> dict[int, dict[str, str]]:
                     raise ValueError(f'답지 MD에 {cur_no}번 섹션이 중복되었습니다.')
                 sections[cur_no] = []
                 continue
+            if re.match(r'^##\s+', line):
+                cur_no = None
+                continue
         if cur_no is not None:
             sections[cur_no].append(line)
 
     parsed: dict[int, dict[str, str]] = {}
     for no, body in sections.items():
         ans_raw = ''
-        basis = ''
+        basis_lines: list[str] = []
         ex_lines: list[str] = []
-        in_ex = False
+        mode = 'head'
         for line in body:
-            if not in_ex:
-                m_ans = re.match(r'^-\s*정답\s*:\s*(.*)$', line)
-                if m_ans:
-                    ans_raw = m_ans.group(1).strip()
-                    continue
-                m_bas = re.match(r'^-\s*근거조문\s*:\s*(.*)$', line)
-                if m_bas:
-                    basis = m_bas.group(1).strip()
-                    continue
-                m_ex = re.match(r'^-\s*해설\s*:\s*(.*)$', line)
-                if m_ex:
-                    in_ex = True
-                    first = m_ex.group(1).strip()
-                    if first:
-                        ex_lines.append(first)
-                    continue
-            else:
+            m_ans = re.match(r'^-\s*정답\s*:\s*(.*)$', line)
+            if m_ans and mode != 'ex':
+                ans_raw = m_ans.group(1).strip()
+                mode = 'ans'
+                continue
+            m_bas = re.match(r'^-\s*근거조문\s*:\s*(.*)$', line)
+            if m_bas and mode != 'ex':
+                mode = 'basis'
+                first = m_bas.group(1).strip()
+                if first:
+                    basis_lines.append(first)
+                continue
+            m_ex = re.match(r'^-\s*해설\s*:\s*(.*)$', line)
+            if m_ex:
+                mode = 'ex'
+                first = m_ex.group(1).strip()
+                if first:
+                    ex_lines.append(first)
+                continue
+            if mode == 'basis':
+                if line.strip():
+                    basis_lines.append(line.rstrip())
+            elif mode == 'ex':
                 ex_lines.append(line.rstrip())
 
-        while ex_lines and not ex_lines[0].strip():
+        basis = basis_lines[0] if basis_lines else ''
+        if len(basis_lines) > 1:
+            ex_lines = basis_lines[1:] + ([''] if ex_lines else []) + ex_lines
+
+        while ex_lines and (not ex_lines[0].strip() or ex_lines[0].strip() == '---'):
             ex_lines.pop(0)
-        while ex_lines and not ex_lines[-1].strip():
+        while ex_lines and (not ex_lines[-1].strip() or ex_lines[-1].strip() == '---'):
             ex_lines.pop()
         ex_text = '\n'.join(ex_lines)
         if basis and basis not in ex_text:

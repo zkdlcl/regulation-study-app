@@ -62,26 +62,40 @@ if (await page.evaluate(() => !!document.getElementById("x-retry"))) {
   await click("#x-end"); await click("#x-home");
 } else { await click("#x-home"); }
 
-/* ── 2026년 전직시험(past-13) 답지 미등록 안전장치 ── */
+/* ── 2026년 전직시험(past-13) 등록(1번) 채점 + 미등록 안전장치 ── */
 const wrBefore13 = await page.evaluate(() => exWrongCount());
 await click('[data-xstart="past-13"]');
 ok("past-13 25문제 로드", await waitFor(page, () => X.sess && X.queue.length === 25 && X.queue[0].id === "past-13-1"));
-const p13Pre = await page.evaluate(() => ({
-  badge: !!document.querySelector("#p-exam .badge-pending"),
-  next: !!document.getElementById("x-next"),
-  box: !!document.querySelector("#p-exam .xq-box"),
-  btns: document.querySelectorAll("#p-exam .xc.xc-rich").length,
+await click('#p-exam .xc[data-xc="④"]');
+const p13First = await page.evaluate(() => ({
+  ok: !!(S.ex["past-13-1"] && S.ex["past-13-1"].last === true),
+  del: !!document.querySelector("#p-exam .xex del"),
+  xr: !!document.querySelector("#p-exam .xex .xr"),
 }));
-ok("past-13-1 답지 대기 배지·보기상자·선지 분리·바로 넘기기 버튼", p13Pre.badge && p13Pre.next && p13Pre.box && p13Pre.btns === 4, JSON.stringify(p13Pre));
-await click('#p-exam .xc[data-xc="①"]');
-const p13Post = await page.evaluate(() => ({
-  rec: !!S.ex["past-13-1"],
-  wrAfter: exWrongCount(),
-  xres: document.querySelector("#p-exam .xres")?.textContent || "",
-  noCls: document.querySelectorAll("#p-exam .xc.no").length,
-  selCls: document.querySelectorAll("#p-exam .xc.sel").length,
-}));
-ok("past-13-1 미등록 문항 선지 클릭 시 오답노트 미기록", !p13Post.rec && p13Post.wrAfter === wrBefore13 && /답지 작성 대기/.test(p13Post.xres) && p13Post.noCls === 0 && p13Post.selCls === 1, JSON.stringify(p13Post));
+ok("past-13-1 정답 ④ 채점 + 해설 del/조문링크 표시", p13First.ok && p13First.del && p13First.xr, JSON.stringify(p13First));
+
+const pendIdx = await page.evaluate(() => X.queue.findIndex((e) => !(e.a || "").trim()));
+if (pendIdx >= 0) {
+  const pendId = await page.evaluate((idx) => { X.i = idx; X.picked = null; X.shown = false; drawX(); return X.queue[idx].id; }, pendIdx);
+  await sleep(150);
+  const p13Pre = await page.evaluate(() => ({
+    badge: !!document.querySelector("#p-exam .badge-pending"),
+    next: !!document.getElementById("x-next"),
+    btns: document.querySelectorAll("#p-exam .xc.xc-rich").length,
+  }));
+  ok("past-13 미등록 문항 답지 대기 배지·선지 분리·바로 넘기기 버튼", p13Pre.badge && p13Pre.next && p13Pre.btns === 4, `${pendId} ${JSON.stringify(p13Pre)}`);
+  await click('#p-exam .xc[data-xc="①"]');
+  const p13Post = await page.evaluate((pid) => ({
+    rec: !!(S.ex && S.ex[pid]),
+    wrAfter: exWrongCount(),
+    xres: document.querySelector("#p-exam .xres")?.textContent || "",
+    noCls: document.querySelectorAll("#p-exam .xc.no").length,
+    selCls: document.querySelectorAll("#p-exam .xc.sel").length,
+  }), pendId);
+  ok("past-13 미등록 문항 선지 클릭 시 오답노트 미기록", !p13Post.rec && p13Post.wrAfter === wrBefore13 && /답지 작성 대기/.test(p13Post.xres) && p13Post.noCls === 0 && p13Post.selCls === 1, JSON.stringify(p13Post));
+} else {
+  res.push("SKIP  past-13 전 문항 정답 등록 완료");
+}
 await click("#x-end"); await click("#x-home");
 
 /* ── 법령별 모아 풀기 ── */
