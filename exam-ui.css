@@ -147,6 +147,55 @@
 .xc:disabled{cursor:default;opacity:1}
 .xc:disabled:not(.ok):not(.no):not(.sel){opacity:.72}
 
+/* 해설 정정 UI: 틀린 표현 가로줄(del) → 정답 강조(ins) · O/X 판정 배지 */
+.xex{word-break:keep-all;overflow-wrap:anywhere}
+.xex del,.xex .ex-del{
+  display:inline;
+  padding:1px 5px;
+  border-radius:4px;
+  background:var(--red-bg);
+  color:var(--red);
+  text-decoration:line-through;
+  text-decoration-thickness:2px;
+  text-decoration-color:var(--red);
+  font-weight:600;
+  box-decoration-break:clone;
+  -webkit-box-decoration-break:clone;
+}
+.xex ins,.xex .ex-ins{
+  display:inline;
+  padding:1px 6px;
+  border-radius:4px;
+  background:var(--ok-bg);
+  color:var(--ok);
+  text-decoration:none;
+  font-weight:700;
+  box-decoration-break:clone;
+  -webkit-box-decoration-break:clone;
+}
+.xex .ex-arr{
+  display:inline-block;
+  margin:0 4px;
+  color:var(--mute);
+  font-weight:800;
+}
+.xex .ex-ox{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-width:1.45em;
+  height:1.35em;
+  padding:0 4px;
+  margin:0 2px;
+  border-radius:999px;
+  font-size:.78em;
+  font-weight:800;
+  line-height:1;
+  vertical-align:0.06em;
+}
+.xex .ex-ox-o{background:var(--ok-bg);color:var(--ok);border:1px solid color-mix(in srgb,var(--ok) 32%,transparent)}
+.xex .ex-ox-x{background:var(--red-bg);color:var(--red);border:1px solid color-mix(in srgb,var(--red) 32%,transparent)}
+
 @media (max-width:640px){
   .xcs.xcs-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .xq-box{padding:10px 12px}

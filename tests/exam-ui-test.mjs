@@ -150,6 +150,51 @@ ok("st5-전권능-5 그림(.xq + img) 유지", await page.evaluate(() => {
   const img = document.querySelector("#p-exam .xq + img");
   return !!(img && img.naturalWidth > 0);
 }));
+// 7. 해설 정정 UI: 명시적 del/ins, 부정 괄호 자동 취소선, 괄호 화살표 정정, 조건 화살표 비오탐
+await page.setViewport({ width: 390, height: 844 });
+await page.evaluate(async () => {
+  await Promise.all([loadQuizGroup("sen-006"), loadQuizGroup("sen-007"), loadQuizGroup("sen-002"), loadQuizGroup("past-07")]);
+});
+await page.evaluate(() => {
+  showTab("exam");
+  X.queue = [exById("sen-006-1"), exById("sen-007-33"), exById("sen-002-18"), exById("past-07-8")];
+  X.i = 0; X.picked = null; X.shown = false; X.sess = true; X.done = false;
+  drawX();
+});
+await sleep(200);
+ok("sen-006-1 채점 전 해설(.xex) 비노출", await page.evaluate(() => !document.querySelector("#p-exam .xex")));
+await page.evaluate(() => document.querySelector('#p-exam .xc[data-xc="④"]').click());
+await sleep(250);
+const ex1 = await page.evaluate(() => {
+  const xex = document.querySelector("#p-exam .xex");
+  const del = xex?.querySelector("del"), ins = xex?.querySelector("ins");
+  return {
+    del: del?.textContent || "",
+    delLine: del ? getComputedStyle(del).textDecorationLine : "",
+    ins: ins?.textContent || "",
+    ox: !!xex?.querySelector(".ex-ox-x"),
+    xr: !!xex?.querySelector(".xr"),
+    overflow: document.documentElement.scrollWidth > innerWidth + 1
+  };
+});
+ok("sen-006-1 틀린말 가로줄(별정직원) → 정답 강조(특정직원) + 조문링크 유지", ex1.del === "별정직원" && ex1.delLine.includes("line-through") && ex1.ins === "특정직원" && ex1.ox && ex1.xr && !ex1.overflow, JSON.stringify(ex1));
+await page.screenshot({ path: "tests/exam-ui-ex-mobile.png" });
+
+const exAuto = await page.evaluate(() => {
+  const check = (idx) => {
+    X.i = idx; X.picked = X.queue[idx].a; X.shown = true; drawX();
+    const xex = document.querySelector("#p-exam .xex");
+    return {
+      dels: [...(xex?.querySelectorAll("del") || [])].map((e) => e.textContent),
+      inss: [...(xex?.querySelectorAll("ins") || [])].map((e) => e.textContent)
+    };
+  };
+  return { negParen: check(1), parenArr: check(2), condGuard: check(3) };
+});
+ok("부정 괄호 (15일 X) → 자동 취소선 변환", exAuto.negParen.dels.includes("15일"), JSON.stringify(exAuto.negParen));
+ok("괄호 화살표 (국제적십자회의→대표자회의) → del/ins 자동 변환", exAuto.parenArr.dels.includes("국제적십자회의") && exAuto.parenArr.inss.includes("대표자회의"), JSON.stringify(exAuto.parenArr));
+ok("조건→결과 화살표(0.08 미만 → 정직) 오탐 없음", !exAuto.condGuard.dels.some((t) => /0\.08/.test(t)), JSON.stringify(exAuto.condGuard));
+
 ok("페이지 오류(pageerror) 0건", errors.length === 0, errors.join(" | "));
 
 console.log(res.join("\n"));

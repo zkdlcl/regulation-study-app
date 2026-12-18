@@ -185,6 +185,81 @@
     return renderExamLines(lines);
   }
 
+  /* 해설(.xex) 내 오답 정정·부정 괄호·판정 기호를 가로줄(del)·정답 강조(ins)·O/X 배지로 시각화한다 */
+  const EX_SKIP_SEL = 'del,ins,a,.xr,.ex-ox,.ex-arr,code,script,style';
+  function formatExText(txt){
+    let s = esc(txt);
+    let changed = false;
+    const mark = (re, fn) => {
+      const next = s.replace(re, (...args) => { changed = true; return fn(...args); });
+      s = next;
+    };
+    // 1) 명시적 X → O 쌍: 예) "기부금 X -> 수입금 O", "보수액 X → 봉급액"
+    mark(/([가-힣A-Za-z0-9·ㆍ'‘’"]{1,18}(?:\s+[가-힣A-Za-z0-9·ㆍ'‘’"]{1,10}){0,2})\s+[Xx✕×]\s*(?:→|-&gt;|⇒)\s*([가-힣A-Za-z0-9·ㆍ'‘’"]{1,18}(?:\s+[가-힣A-Za-z0-9·ㆍ'‘’"]{1,10}){0,2})(?:\s+[Oo○](?=$|[\s,.)]))?/g,
+      (_, w, r) => `<del class="ex-del">${w.trim()}</del><span class="ex-arr">→</span><ins class="ex-ins">${r.trim()}</ins>`);
+    // 2) 공백 구분 X / O 대조 쌍: 예) "위원 X 대의원 O", "관리부원장 X 관리부장 O"
+    mark(/([가-힣A-Za-z0-9·ㆍ]{2,12})\s+[Xx✕×]\s+([가-힣A-Za-z0-9·ㆍ]{2,12})\s+[Oo○](?=$|[\s,.)])/g,
+      (_, w, r) => `<del class="ex-del">${w}</del><span class="ex-arr">→</span><ins class="ex-ins">${r}</ins>`);
+    // 3) 괄호 안 화살표 정정: 예) "(전형고시 없이→를 거쳐)", "(국제적십자회의→대표자회의)"
+    mark(/\(([^()→\n,:;]{1,20}?)\s*(?:→|-&gt;)\s*([^()→\n,:;]{1,24}?)\)/g,
+      (m, w, r) => {
+        if (/^(?:O|X|○|✕|×|답|정답)$/i.test(w.trim())) return m;
+        return `(<del class="ex-del">${w.trim()}</del><span class="ex-arr">→</span><ins class="ex-ins">${r.trim()}</ins>)`;
+      });
+    // 4) 괄호 안 부정 표기: 예) "(15일 X)", "(30일X)", "(숙박비 아님)", "(금품 X)", "(대표자회의 X)"
+    mark(/\(([^()→\n]{1,20}?)\s*(?:[Xx✕×]|아님)\)/g,
+      (m, w) => {
+        const t = w.trim();
+        if (!t || /^(?:[OX○✕×]|정답|해설|참고)$/i.test(t) || /→|-&gt;|<del|<ins/.test(t)) return m;
+        return ` <del class="ex-del">${t}</del>`;
+      });
+    // 5) 항목 앞 O/X가 아닌 오답 정정 화살표: 예) "나. X : 일간신문 → 홈페이지", "① 예산집행지침 -> 예산편성지침"
+    if (!/(?:^|[\s.])(?:O|○|옳음|옳은)\s*[:：]/.test(txt)){
+      mark(/(^|[:：,]\s*|[①-⑥㉠-㉤가-마]\.?\s+)(?!정답|해설|참고)([가-힣A-Za-z0-9·ㆍ'‘’"\s]{1,18}?)\s*(?:→|-&gt;)\s*([가-힣A-Za-z0-9·ㆍ'‘’"\s]{1,22})(?=$|[.,)\s]|$)/g,
+        (m, pre, w, r) => {
+          const wt = w.trim(), rt = r.trim();
+          if (!wt || !rt || wt.length > 18 || rt.length > 22) return m;
+          if (/^(?:O|X|○|✕|×|가|나|다|라|마|\d+개|\d+번)$/i.test(wt) || /<del|<ins/.test(wt + rt)) return m;
+          if (/(?:미만|이상|이내|초과|불응|경우|때|시|은|는)$/.test(wt)) return m;
+          if (/(?:불가|가능|해당|제외|포함|기준)$/.test(rt) && !/아님/.test(wt)) return m;
+          return `${pre}<del class="ex-del">${wt}</del><span class="ex-arr">→</span><ins class="ex-ins">${rt}</ins>`;
+        });
+    }
+    // 6) 판정 기호 (O) / (X) 배지화
+    mark(/\(([OX])\)/g, (_, ox) => `<span class="ex-ox ${ox === 'O' ? 'ex-ox-o' : 'ex-ox-x'}">${ox}</span>`);
+    // 7) 명시적 <del> → <ins> 사이의 단독 화살표 스타일 통일
+    mark(/(^|\s)(→|-&gt;)(\s|$)/g, (_, a, _arr, b) => `${a}<span class="ex-arr">→</span>${b}`);
+    return changed ? s : null;
+  }
+
+  function enhanceExamEx(){
+    const exEl = document.querySelector('#p-exam .xex:not(.bl-cite)');
+    if (!exEl || exEl.dataset.exEnh) return;
+    exEl.dataset.exEnh = '1';
+    const nodes = [];
+    const walk = (node) => {
+      for (let c = node.firstChild; c; c = c.nextSibling){
+        if (c.nodeType === 3){
+          if (c.nodeValue && c.nodeValue.trim()) nodes.push(c);
+        } else if (c.nodeType === 1){
+          if (c.tagName === 'B' && /^정답\b/.test(c.textContent || '')) continue;
+          if (c.matches(EX_SKIP_SEL)) continue;
+          walk(c);
+        }
+      }
+    };
+    walk(exEl);
+    nodes.forEach(tn => {
+      const html = formatExText(tn.nodeValue);
+      if (!html) return;
+      const tmp = document.createElement('span');
+      tmp.innerHTML = html;
+      const frag = document.createDocumentFragment();
+      while (tmp.firstChild) frag.appendChild(tmp.firstChild);
+      tn.parentNode.replaceChild(frag, tn);
+    });
+  }
+
   function enhanceExamView(){
     if (typeof X === 'undefined' || X.done) return;
     const e = X.queue && X.queue[X.i];
@@ -217,6 +292,7 @@
 
     qEl.classList.add('xq-rich');
     qEl.innerHTML = renderExamStem(stemText);
+    enhanceExamEx();
   }
 
   if (typeof drawX === 'function'){
