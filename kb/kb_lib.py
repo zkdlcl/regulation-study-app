@@ -11,7 +11,7 @@ CHAP = re.compile(r'<div class="chap">\[(별표[^\]]*)\](?:\s*<span class="amend
 
 # 4급·전직 기출만 (스터디원이 만든 st1·st2 문제는 기준에서 뺀다)
 EXAM_GROUPS = {'past-01', 'past-02', 'past-03', 'past-04', 'past-05', 'past-06', 'past-07', 'past-08',
-               'past-09', 'past-10', 'past-11', 'past-12', '2026'}
+               'past-09', 'past-10', 'past-11', 'past-12', 'past-13', '2026'}
 LAWS = ['조직법', '정관', '운영규정', '인사관리시행규칙', '보수운영규정', '재무규정', '여비규정', '감사운영규정',
         '유관법령', '국제인도법', '국제적십자규약']
 

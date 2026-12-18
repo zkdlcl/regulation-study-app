@@ -12,7 +12,7 @@ const EXAMMODE = (() => {
   /* 실제 기출 중 범위에 들고, 최근 30일 안에 안 푼 객관식·OX */
   function mockPool(laws){
     const now = Date.now(), all = D.exam.filter(e => e.grp === '2026').concat(...pastIds().map(id => QLOADED[id] || []));
-    return all.filter(e => (e.kind === 'mc' || e.kind === 'ox') && laws.includes(lawOfEx(e)))
+    return all.filter(e => (e.kind === 'mc' || e.kind === 'ox') && (e.a || '').trim() && laws.includes(lawOfEx(e)))
       .filter(e => { const r = exRec(e.id); return !r || now - (r.t || 0) > SAVE_DAYS * DAY; });
   }
   let poolCache = null;

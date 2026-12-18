@@ -74,7 +74,7 @@ async function startLawQuiz(laws){
   try { await withLoadingToast(loadQuizGroups(gids), '문제 ' + gids.length + '개 묶음 불러오는 중…'); }
   catch (e){ toast('문제 파일을 불러오지 못했습니다. 인터넷 연결을 확인하세요.'); return; }
   const seen = new Set(), items = [];
-  gids.forEach(id => QLOADED[id].forEach(e => { if (!laws.includes(e.area)) return; const k = e.q + '|' + e.a; if (seen.has(k)) return; seen.add(k); items.push(e); }));
+  gids.forEach(id => QLOADED[id].forEach(e => { if (!laws.includes(e.area) || !(e.a || '').trim()) return; const k = e.q + '|' + e.a; if (seen.has(k)) return; seen.add(k); items.push(e); }));
   X.custom = items;
   if (X.mode === 'order') X.mode = 'rand';
   _xStart('custom');
@@ -112,7 +112,7 @@ drawXHome = function(){
   <div class="pk-grid"><div class="pk"><div class="pk-m"><b>틀린 문제만</b><span class="small mute">전체 묶음의 오답 ${wr}문제</span></div><button class="b-red" data-xstart="wrong" ${wr ? '' : 'disabled'}>풀기 (${wr})</button></div></div>
   <h3>📚 법령별로 모아 풀기 <span class="mute small">모든 기출·스터디 문제에서 그 법령만 골라 위의 '모아 풀기' 개수만큼</span></h3>
   <div class="pk-grid">${LAW_LIST.map(lawCard).join('')}</div>
-  <h3>🗂 기출 (선배 앱) <span class="mute small">2018~2025년 4급 · 전직시험</span></h3>
+  <h3>🗂 기출 (선배 앱) <span class="mute small">2018~2026년 4급 · 전직시험</span></h3>
   <div class="pk-grid">${past.map(grpCard).join('')}</div>
   <h3>📝 2026 기출 · 스터디 문제 <span class="mute small">원문 복원본 (선배 앱에 없는 문제)</span></h3>
   <div class="pk-grid">${XG.map(([g, l]) => { const c = local(g); return card(g, l.replace(/^📕 /, ''), c.t + '문제', c.d, c.w, c.t); }).join('')}</div>
@@ -127,3 +127,50 @@ $('#p-exam').addEventListener('click', e => {
   const sf = e.target.closest('[data-xsf]'); if (sf){ X.sf = sf.dataset.xsf; X.sfOpen = true; drawXHome(); }
 });
 $('#p-exam').addEventListener('toggle', e => { if (e.target.id === 'x-sen') X.sfOpen = e.target.open; }, true);
+
+/* 정답 미등록 문항(답지 작성 대기 중) 안전장치: 오답노트·모의고사 오염 방지 및 열람 지원 */
+const _xGradePending = xGrade;
+xGrade = function(ok, pick){
+  const e = X.queue && X.queue[X.i];
+  if (e && !(e.a || '').trim()){
+    if (X.picked !== null) return;
+    X.picked = pick; X.shown = true; X.sel = [];
+    drawX();
+    return;
+  }
+  return _xGradePending.apply(this, arguments);
+};
+const _drawXPending = drawX;
+drawX = function(){
+  _drawXPending.apply(this, arguments);
+  if (X.done) return;
+  const e = X.queue && X.queue[X.i];
+  if (!e || (e.a || '').trim()) return;
+  const p = document.getElementById('p-exam');
+  const card = p && p.querySelector('.card');
+  if (!card) return;
+  if (!card.querySelector('.badge-pending')){
+    const b = document.createElement('span');
+    b.className = 'badge badge-pending';
+    b.textContent = '📝 답지 대기';
+    card.insertBefore(b, card.firstChild);
+  }
+  if (X.picked !== null){
+    card.querySelectorAll('.xc.no').forEach(btn => { btn.classList.remove('no'); btn.classList.add('sel'); });
+    const res = card.querySelector('.xres');
+    if (res) res.textContent = '📝 정답 미등록 — 답지 작성 대기 중 (오답노트에 기록되지 않음)';
+    const xex = card.querySelector('.xex');
+    if (xex){
+      xex.innerHTML = e.ex
+        ? `<b>해설</b><br>${e.ex}`
+        : '<b>답지 작성 대기 중</b><br><span class="mute small">quiz/2026년_전직시험_답지.md 작성 후 반영됩니다.</span>';
+    }
+  } else if (!document.getElementById('x-next')){
+    const btn = document.createElement('button');
+    btn.className = 'b-line';
+    btn.id = 'x-next';
+    btn.style.marginTop = '8px';
+    btn.textContent = X.i + 1 < X.queue.length ? '답지 미등록 · 다음 문제 ▶' : '결과 보기';
+    card.appendChild(btn);
+  }
+};
