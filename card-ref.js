@@ -9,19 +9,22 @@ const CARDREF = (() => {
   const rxEscStr = s => (typeof rxEsc === 'function' ? rxEsc(s) : String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
 
   function refLawFromPre(pre, def){
-    let m = pre.match(/[「｢]([^」｣]{1,30})[」｣]\s*$/);
+    let m = pre.match(/[「｢]([^」｣]{1,35})[」｣]\s*$/);
     if (m){
       const key = m[1].replace(/^대한적십자사\s*/, '').replace(/\s+/g, '');
       return (typeof LAW_ALIAS !== 'undefined' && LAW_ALIAS.get(key)) || null;
     }
     if (/(?:^|[^가-힣])(?:본|이)\s*(?:운영규정|시행규칙|규정|규약|정관|법)\s*$/.test(pre)) return def || null;
-    m = pre.match(/(?:^|[^가-힣])(조직법|정관|직원\s*운영규정|운영규정|인사관리\s*시행규칙|보수\s*운영규정|재무규정|여비규정|감사\s*운영규정|국제인도법|규약)\s*$/);
+    if (/(?:^|[^가-힣])(?:같은\s*법|동법)\s*$/.test(pre)) return null;
+    if (def === '정관' && /(?:^|[^가-힣])법\s*$/.test(pre)) return '조직법';
+    m = pre.match(/(?:^|[^가-힣])(조직법|정관|직원\s*운영규정|직원\s*보수\s*운영규정|운영규정|인사관리\s*시행규칙|보수\s*운영규정|재무규정|여비규정|감사\s*운영규정|국제인도법|규약)\s*$/);
     if (m){
       const clean = m[1].replace(/\s+/g, '');
       if (clean === '운영규정' && def && def !== '운영규정') return null;
       return (typeof LAW_ALIAS !== 'undefined' && LAW_ALIAS.get(clean)) || null;
     }
     if (/[」｣]\s*$/.test(pre)) return null;
+    if (/[가-힣·ㆍ․․]+(?:법률|법|시행령|시행규칙|규정|규칙|협약|헌장)\s*$/.test(pre)) return null;
     return def || null;
   }
 

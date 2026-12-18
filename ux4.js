@@ -16,23 +16,32 @@ const byeolDomKey = id => { const [, law, no] = id.split('-'); return byeolReadK
 const XRE2 = /(인사서식|별표)(?:\s*(?:제\s*)?(\d+)\s*호?(?:\s*의\s*(\d+)(?=[에와과의을를이가는은도로,.)\s]|$))?)?|제\s*(\d+)\s*조(?:\s*의\s*(\d+))?(?:\s*(?:제\s*)?\d+\s*항(?:\s*(?:제\s*)?\d+\s*호(?:\s*의\s*\d+)?|\s*[a-zA-Z]+\)|\s*[가-힣]목)?|\s*(?:제\s*)?\d+\s*호(?:\s*의\s*\d+)?(?:\s*[가-힣]목)?|\s*[①-⑳](?:\s*(?:제\s*)?\d+\s*호)?)?|제\s*(\d+)\s*호(?:\s*의\s*(\d+)(?=[에와과의을를이가는은도로,.)\s]|$))?/g;
 /* 원문 글자와 실제 서식이 다른 참조: 제3조의2 '별표 제25호의 선임증' 은 인사서식 제25호 */
 const XB_ALIAS = new Map([['인사관리시행규칙:25', '인사관리시행규칙:서25']]);
-/* 본문 속 '제N조'·'별표 제N호'·'인사서식 제N호' 를 눌러서 열 수 있는 링크로 바꾼다 (회독 본문의 규칙과 동일) */
+/* 본문 속 '제N조'·'별표 제N호'·'인사서식 제N호' 를 눌러서 열 수 있는 링크로 바꾼다 (외부 국가법령은 유관법령 패널 또는 law.go.kr 연결) */
 function linkifyNodes(els, lawOf){
   els.forEach(el => {
     const defLaw = lawOf(el), w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), nodes = [];
-    while (w.nextNode()){ const n = w.currentNode; if (!n.parentElement.closest('.b, .xr')) nodes.push(n); }
+    while (w.nextNode()){ const n = w.currentNode; if (!n.parentElement.closest('.b, .xr, .xr-ext')) nodes.push(n); }
     nodes.forEach(n => {
       const t = n.nodeValue; XRE2.lastIndex = 0; let m, last = 0, out = null, prev = null;
       while ((m = XRE2.exec(t))){
-        let key, kind, law;
+        let key, kind, law, ext = null;
         if (m[6]){   /* '별표 제5호 내지 제5호의6' 의 뒤쪽 끝: 앞 참조와 같은 규정·종류로 따로 링크 */
           if (!prev || !/^\s*(?:내지|~|∼|및|,)\s*$/.test(t.slice(prev.end, m.index))) continue;
           law = prev.law; kind = 'b'; key = law + ':' + (prev.pfx === '인사서식' ? '서' : '') + m[6] + (m[7] ? '의' + m[7] : '');
           if (!XB.has(key)) continue;
         } else {
-          law = lawFromPre(t.slice(Math.max(0, m.index - 30), m.index), defLaw);
-          if (!law) continue;
-          if (m[1]){
+          law = lawFromPre(t.slice(Math.max(0, m.index - 35), m.index), defLaw);
+          if (!law){
+            if (m[4] && typeof resolveExternalLaw === 'function'){
+              const artNo = m[4] + (m[5] ? '의' + m[5] : '');
+              const r = resolveExternalLaw(t, m.index, artNo);
+              if (r){
+                if (r.kind === 'related'){ key = r.key; kind = 'a'; law = '유관법령'; }
+                else if (r.kind === 'ext'){ ext = r; }
+              }
+            }
+            if (!ext && !law) continue;
+          } else if (m[1]){
             if (m[1] === '인사서식' && !m[2]) continue;
             kind = 'b'; key = law + ':' + (m[1] === '인사서식' ? '서' : '') + (m[2] || 1) + (m[3] ? '의' + m[3] : '');
             if (!XB.has(key)){ const al = XB_ALIAS.get(key); if (!al || !XB.has(al)) continue; key = al; }
@@ -40,13 +49,40 @@ function linkifyNodes(els, lawOf){
         }
         if (!out) out = document.createDocumentFragment();
         out.appendChild(document.createTextNode(t.slice(last, m.index)));
-        const sp = document.createElement('span'); sp.className = 'xr'; sp.dataset.x = kind + '|' + key; sp.title = '누르면 팝업으로 열기'; sp.textContent = m[0];
-        if (m[4]){ const tail = m[0].replace(/^제\s*\d+\s*조(?:\s*의\s*\d+)?\s*/, ''); if (tail) sp.dataset.sub = tail; }
-        out.appendChild(sp); last = m.index + m[0].length;
-        prev = kind === 'b' ? {end: last, law, pfx: m[1] || (prev && prev.pfx)} : null;
+        if (ext){
+          const a = document.createElement('a'); a.className = 'xr-ext'; a.href = ext.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+          a.title = `${ext.lawName} ${nl(ext.artNo)} — 국가법령정보센터 새 탭에서 보기`; a.textContent = m[0];
+          out.appendChild(a); last = m.index + m[0].length; prev = null;
+        } else {
+          const sp = document.createElement('span'); sp.className = 'xr'; sp.dataset.x = kind + '|' + key; sp.title = '누르면 팝업으로 열기'; sp.textContent = m[0];
+          if (m[4]){ const tail = m[0].replace(/^제\s*\d+\s*조(?:\s*의\s*\d+)?\s*/, ''); if (tail) sp.dataset.sub = tail; }
+          out.appendChild(sp); last = m.index + m[0].length;
+          prev = kind === 'b' ? {end: last, law, pfx: m[1] || (prev && prev.pfx)} : null;
+        }
       }
       if (out){ out.appendChild(document.createTextNode(t.slice(last))); n.parentNode.replaceChild(out, n); }
     });
+    /* 2차 패스: 조문 번호 없이 단독으로 쓰인 「국가법령명」도 법제처(law.go.kr)로 연결 */
+    if (typeof isNationalLawName === 'function' && typeof lawGoKrUrl === 'function'){
+      const w2 = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), nodes2 = [];
+      while (w2.nextNode()){ const n = w2.currentNode; if (!n.parentElement.closest('.b, .xr, .xr-ext')) nodes2.push(n); }
+      const QLAW_RE = /[「｢]([^」｣]{2,35})[」｣]/g;
+      nodes2.forEach(n => {
+        const t = n.nodeValue; QLAW_RE.lastIndex = 0; let m, last = 0, out = null;
+        while ((m = QLAW_RE.exec(t))){
+          const after = t.slice(m.index + m[0].length);
+          if (/^\s*제\s*\d+\s*조/.test(after)) continue;
+          const name = m[1].trim();
+          if (LAW_ALIAS.get(normExtName(name)) || !isNationalLawName(name)) continue;
+          if (!out) out = document.createDocumentFragment();
+          out.appendChild(document.createTextNode(t.slice(last, m.index)));
+          const a = document.createElement('a'); a.className = 'xr-ext'; a.href = lawGoKrUrl(name, ''); a.target = '_blank'; a.rel = 'noopener noreferrer';
+          a.title = `${name} — 국가법령정보센터 새 탭에서 보기`; a.textContent = m[0];
+          out.appendChild(a); last = m.index + m[0].length;
+        }
+        if (out){ out.appendChild(document.createTextNode(t.slice(last))); n.parentNode.replaceChild(out, n); }
+      });
+    }
   });
 }
 function byeolHtml(law, n){
@@ -130,8 +166,14 @@ async function renderPeek(){
     if (!a){ ti.textContent = key; tools.innerHTML = ''; root.innerHTML = '<p class="mute">조문을 찾지 못했습니다.</p>'; }
     else {
       const list = lawArticles(law), i = list.findIndex(z => z.no === a.no), prev = list[i - 1], next = list[i + 1], n = S.reads[artId(a)] || 0;
+      let extBtn = '';
+      if (law === '유관법령' && typeof isNationalLawName === 'function' && typeof lawGoKrUrl === 'function'){
+        const rm = String(a.no || '').match(/^(.+?)\s+(제\s*\d+\s*조(?:\s*의\s*\d+)?)$/);
+        if (rm && isNationalLawName(rm[1])) extBtn = `<a class="pk-ib pk-ext" href="${esc(lawGoKrUrl(rm[1], rm[2]))}" target="_blank" rel="noopener noreferrer" title="국가법령정보센터에서 현행 조문 보기">법제처 ↗</a>`;
+      }
       ti.innerHTML = `<span class="badge">${esc(law)}</span> <b>${esc(nl(a.no))}</b>${a.title ? ` <span class="pk-sub">(${esc(a.title)})</span>` : ''}`;
       tools.innerHTML = '<div class="pk-bar">' + modeSeg + amendBtn + '<span class="pk-sp"></span>'
+        + extBtn
         + ib(`data-pknb="${esc(prev ? artId(prev) : '')}" data-dir="prev"`, '◀', prev ? '이전 ' + nl(prev.no) : '이전 없음', undefined, prev ? '' : 'disabled')
         + ib(`data-pknb="${esc(next ? artId(next) : '')}" data-dir="next"`, '▶', next ? '다음 ' + nl(next.no) : '다음 없음', undefined, next ? '' : 'disabled')
         + ib(`data-pkread="${esc(artId(a))}"`, n ? '✓' + n : '＋1', '회독 +1 (지금 ' + n + '회독)', n > 0)
@@ -177,9 +219,9 @@ function pkFindSub(root, sub){
   }
   return (mh || mp) ? lns[i0] : null;
 }
-/* 참조 링크는 어느 화면에서 눌러도 현재 화면을 떠나지 않고 패널로 연다 */
+/* 참조 링크는 어느 화면에서 눌러도 현재 화면을 떠나지 않고 패널로 연다 (단, 국가법령 외부 링크 a.xr-ext 는 새 탭 그대로 연다) */
 document.addEventListener('click', e => {
-  const x = e.target.closest('.xr'); if (!x) return;
+  const x = e.target.closest('.xr'); if (!x || x.tagName === 'A' || x.classList.contains('xr-ext')) return;
   e.preventDefault(); e.stopPropagation(); const sel = getSelection(); if (sel) sel.removeAllRanges();
   const inPanel = !!x.closest('#pk');
   const top0 = x.getBoundingClientRect().top;

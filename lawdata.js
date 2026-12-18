@@ -48,16 +48,72 @@ topicOpts = function(law){
 };
 /* 참조 링크 대상: 새 규정의 조문·별표도 눌러서 열 수 있게 */
 LAW_INDEX.forEach(l => { l.keys.forEach(k => XA.add(l.law + ':' + k)); l.byeol.forEach(n => XB.add(l.law + ':' + n)); });
-const LAW_ALIAS = new Map([['조직법', '조직법'], ['정관', '정관'], ['직원운영규정', '운영규정'], ['운영규정', '운영규정'], ['인사관리시행규칙', '인사관리시행규칙'], ['보수운영규정', '보수운영규정'],
+const LAW_ALIAS = new Map([['조직법', '조직법'], ['정관', '정관'], ['직원운영규정', '운영규정'], ['운영규정', '운영규정'], ['인사관리시행규칙', '인사관리시행규칙'], ['보수운영규정', '보수운영규정'], ['직원보수운영규정', '보수운영규정'],
   ['재무규정', '재무규정'], ['여비규정', '여비규정'], ['감사운영규정', '감사운영규정'], ['국제인도법', '국제인도법'], ['규약', '국제적십자규약'], ['국제적십자운동규약', '국제적십자규약'], ['적십자운동규약', '국제적십자규약']]);
-/* 참조 앞에 법령 이름이 있으면 그 규정으로, 모르는 법령(「민법」 등)이면 null(링크 안 함), 없으면 현재 규정 */
+/* 참조 앞에 법령 이름이 있으면 그 규정으로, 모르는 법령(「민법」 등)이면 null(외부 법령 해석에 맡김), 없으면 현재 규정 */
 function lawFromPre(pre, def){
-  let m = pre.match(/「([^」]{1,30})」\s*$/);
+  let m = pre.match(/[「｢]([^」｣]{1,35})[」｣]\s*$/);
   if (m) return LAW_ALIAS.get(m[1].replace(/^대한적십자사\s*/, '').replace(/\s+/g, '')) || null;
-  m = pre.match(/(?:^|[^가-힣])(조직법|정관|직원\s*운영규정|인사관리\s*시행규칙|보수\s*운영규정|재무규정|여비규정|감사\s*운영규정|국제인도법|규약)\s*$/);
+  if (/(?:^|[^가-힣])(?:본|이)\s*(?:운영규정|시행규칙|규정|규약|정관|법)\s*$/.test(pre)) return def;
+  if (/(?:^|[^가-힣])(?:같은\s*법|동법)\s*$/.test(pre)) return null;
+  if (def === '정관' && /(?:^|[^가-힣])법\s*$/.test(pre)) return '조직법';
+  m = pre.match(/(?:^|[^가-힣])(조직법|정관|직원\s*운영규정|운영규정|직원\s*보수\s*운영규정|인사관리\s*시행규칙|보수\s*운영규정|재무규정|여비규정|감사\s*운영규정|국제인도법|규약)\s*$/);
   if (m) return LAW_ALIAS.get(m[1].replace(/\s+/g, ''));
-  if (/」\s*$/.test(pre)) return null;
+  if (/[」｣]\s*$/.test(pre)) return null;
+  if (/[가-힣·ㆍ․․]+(?:법률|법|시행령|시행규칙|규정|규칙|협약|헌장)\s*$/.test(pre)) return null;
   return def;
+}
+/* 유관법령 내부 매칭 + 국가법령정보센터(law.go.kr) 외부 링크 해석 */
+const normExtName = s => String(s || '').replace(/^대한적십자사\s*/, '').replace(/[·ㆍ․・\s]+/g, '');
+const RELATED_MAP = (() => {
+  const mp = new Map();
+  const rel = LAW_INDEX.find(l => l.law === '유관법령');
+  if (rel && Array.isArray(rel.keys)) rel.keys.forEach(k => mp.set(normExtName(k), k));
+  return mp;
+})();
+const NON_NAT_LAW = new Set(['고용노동부령', '보건복지부령', '행정안전부령', '기획재정부령', '법무부령', '교육부령', '환경부령', '국토교통부령', '대통령령', '총리령', '부령', '법', '법률', '시행령', '시행규칙', '같은법', '이법', '본법', '동법', '일반규정', '운영규정', '제네바협약', '로마규정']);
+function isNationalLawName(name){
+  const clean = String(name || '').trim().replace(/[ㆍ․・]/g, '·');
+  if (!clean || clean.length < 2) return false;
+  if (!/(?:법률|법|시행령|시행규칙)$/.test(clean)) return false;
+  const compact = normExtName(clean);
+  if (NON_NAT_LAW.has(compact)) return false;
+  if (/(?:운영규정|행동강령|행위기준|일반규정|제네바협약|로마규정)$/.test(compact)) return false;
+  return true;
+}
+function lawGoKrUrl(name, artNo){
+  let clean = String(name || '').trim().replace(/[ㆍ․・]/g, '·').replace(/\s+/g, ' ');
+  clean = clean.replace(/([가-힣])법(시행령|시행규칙)$/, '$1법 $2');
+  let u = 'https://www.law.go.kr/법령/' + encodeURIComponent(clean);
+  if (artNo){
+    const s = String(artNo);
+    const label = /^제/.test(s) ? s : ('제' + (s.includes('의') ? s.replace('의', '조의') : s + '조'));
+    u += '/' + encodeURIComponent(label);
+  }
+  return u;
+}
+function resolveExternalLaw(fullText, matchIdx, artNo){
+  const pre = fullText.slice(Math.max(0, matchIdx - 40), matchIdx);
+  let name = '';
+  let m = pre.match(/[「｢]([^」｣]{1,35})[」｣]\s*$/);
+  if (m) name = m[1].trim();
+  else if (/(?:^|[^가-힣])(?:같은\s*법|동법)\s*$/.test(pre)){
+    const before = fullText.slice(0, matchIdx);
+    const all = [...before.matchAll(/[「｢]([^」｣]{1,35})[」｣]/g)];
+    if (all.length) name = all[all.length - 1][1].trim();
+  } else {
+    m = pre.match(/(?:^|[^가-힣])([가-힣·ㆍ․․]{2,25}(?:법률|법|시행령|시행규칙))\s*$/);
+    if (m) name = m[1].trim();
+  }
+  if (!name) return null;
+  if (LAW_ALIAS.get(normExtName(name))) return null;
+  if (artNo){
+    const artLabel = /^제/.test(String(artNo)) ? String(artNo) : ('제' + (String(artNo).includes('의') ? String(artNo).replace('의', '조의') : artNo + '조'));
+    const rKey = RELATED_MAP.get(normExtName(name + artLabel));
+    if (rKey) return { kind: 'related', key: '유관법령:' + rKey, lawName: name, artNo };
+  }
+  if (isNationalLawName(name)) return { kind: 'ext', url: lawGoKrUrl(name, artNo), lawName: name, artNo: artNo || '' };
+  return null;
 }
 /* 화면이 한가할 때 나머지 규정도 미리 받아 둔다 (검색·개정 탭이 바로 열리도록) */
 setTimeout(() => { (window.requestIdleCallback || (f => setTimeout(f, 300)))(() => loadAllLaws().catch(() => {})); }, 6000);

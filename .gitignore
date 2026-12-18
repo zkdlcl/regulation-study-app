@@ -9,6 +9,7 @@ __pycache__/
 /orgmaster.wrapped.html
 /check.js
 /site/index.html
+/site/data/quiz-*-search.json
 
 # 테스트 화면 캡처 (저장소 루트·tests)
 /*.png

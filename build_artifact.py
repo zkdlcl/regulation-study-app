@@ -214,10 +214,10 @@ rep('<h2>Claude와 같이 외우기</h2>', '<h2>AI와 같이 외우기</h2>')
 rep('<p class="mute small">아래 문장을 복사해 Claude에 붙여 넣으세요. 저장소가 연결된 Claude Code에서는 원문 MD와 기출 파일을 읽고 답합니다. 폰의 일반 Claude 대화에는 원문이 없으니, 조문 본문을 함께 붙여 넣으세요. <b>빈칸 정답은 원문 글자 그대로</b>여야 합니다.</p>', '<p class="mute small">아래 문장을 복사해 원하는 AI 대화에 붙여 넣으세요. <b>빈칸 정답은 원문 글자 그대로</b>여야 합니다.</p>')
 rep("copyText(txt, '복사했습니다. Claude에 붙여 넣으세요.');", "copyText(txt, '복사했습니다. AI 대화에 붙여 넣으세요.');")
 
-css = ''.join(rd(n) for n in ['rev-tab.css', 'ux-polish.css', 'ux2.css', 'ux4.css', 'ui7.css', 'ux8.css', 'op-study.css', 'card-review.css', 'case-bl.css', 'tts.css', 'wage.css', 'byeol-drill.css', 'ihl-study.css', 'ihl-terms.css', 'ask-tab.css', 'weak-db.css', 'trap-drill.css', 'now.css', 'blank-mark.css', 'read-crumb.css', 'art-memo.css', 'card-ref.css', 'print-a4.css', 'games/hr-desk/game/date-cal.css', 'exam-ui.css'])
+css = ''.join(rd(n) for n in ['rev-tab.css', 'ux-polish.css', 'ux2.css', 'ux4.css', 'ui7.css', 'ux8.css', 'search-pro.css', 'op-study.css', 'card-review.css', 'case-bl.css', 'tts.css', 'wage.css', 'byeol-drill.css', 'ihl-study.css', 'ihl-terms.css', 'ask-tab.css', 'weak-db.css', 'trap-drill.css', 'now.css', 'blank-mark.css', 'read-crumb.css', 'art-memo.css', 'card-ref.css', 'print-a4.css', 'games/hr-desk/game/date-cal.css', 'exam-ui.css'])
 k = body.index('</style>')
 body = body[:k] + css + '\n' + body[k:]
-js = ''.join(rd(n) for n in ['lawdata.js', 'rev-tab.js', 'ux-polish.js', 'ux2.js', 'ux3.js', 'plan-gen.js', 'ux4.js', 'ux5.js', 'ux6.js', 'ui7.js', 'kb-ui.js', 'ux8.js', 'op-study.js', 'card-review.js', 'case-bl.js', 'tts.js', 'table-cat.js', 'byeol-drill.js', 'resume.js', 'ihl-terms.js', 'ihl-study.js', 'gen-ctx.js', 'bt-fill.js', 'quiz-tap.js', 'ask-tab.js', 'weak-db.js', 'trap-drill.js', 'rec-io.js', 'cf-sync.js', 'conf.js', 'now-queue.js', 'lab-diag.js', 'exam-ui.js', 'exam-mode.js', 'nav5.js', 'art-memo.js', 'blank-mark.js', 'card-ref.js', 'read-crumb.js', 'print-a4.js', 'games/hr-desk/game/date-cal.js'])
+js = ''.join(rd(n) for n in ['lawdata.js', 'rev-tab.js', 'ux-polish.js', 'ux2.js', 'ux3.js', 'plan-gen.js', 'ux4.js', 'ux5.js', 'ux6.js', 'ui7.js', 'kb-ui.js', 'ux8.js', 'search-pro.js', 'op-study.js', 'card-review.js', 'case-bl.js', 'tts.js', 'table-cat.js', 'byeol-drill.js', 'resume.js', 'ihl-terms.js', 'ihl-study.js', 'gen-ctx.js', 'bt-fill.js', 'quiz-tap.js', 'ask-tab.js', 'weak-db.js', 'trap-drill.js', 'rec-io.js', 'cf-sync.js', 'conf.js', 'now-queue.js', 'lab-diag.js', 'exam-ui.js', 'exam-mode.js', 'nav5.js', 'art-memo.js', 'blank-mark.js', 'card-ref.js', 'read-crumb.js', 'print-a4.js', 'games/hr-desk/game/date-cal.js'])
 rep('/* 시작 */', js + '\n/* 시작 */')
 # ui7 디자인 층: 첫 화면을 그린 뒤 시작 (아이콘·칩·테마 전환)
 rep("|| 'today');\n</script>", "|| 'today');\nUI7.start();\n</script>")
@@ -250,6 +250,27 @@ open(P('orgmaster.wrapped.html'), 'w', encoding='utf8', newline='\n').write(wrap
 # 규정 파일과 같은 폴더 구조로 둔 테스트 사이트 (로컬 서버로 띄워 fetch 까지 점검)
 os.makedirs(P('site'), exist_ok=True)
 open(P(os.path.join('site', 'index.html')), 'w', encoding='utf8', newline='\n').write(wrapped)
+# 통합검색용 경량 퀴즈 인덱스 (공식 기출 past + 선배 스터디 senior 분리)
+def _build_quiz_search():
+    buckets = {'past': {'g': {}, 'i': []}, 'senior': {'g': {}, 'i': []}}
+    for g in D['quizIndex']:
+        k = 'past' if g.get('kind') == 'past' else 'senior'
+        buckets[k]['g'][g['id']] = g['name']
+        qf = P(os.path.join('site', g['file']))
+        if not os.path.exists(qf):
+            continue
+        items = json.load(open(qf, encoding='utf8')).get('items', [])
+        for it in items:
+            buckets[k]['i'].append([
+                it.get('id', ''), it.get('grp', g['id']), it.get('no', ''),
+                it.get('kind', ''), it.get('area', ''),
+                it.get('q', ''), it.get('a', ''), it.get('ex', '')
+            ])
+    for k, payload in buckets.items():
+        outp = P(os.path.join('site', 'data', f'quiz-{k}-search.json'))
+        open(outp, 'w', encoding='utf8', newline='\n').write(json.dumps(payload, ensure_ascii=False, separators=(',', ':')))
+    print(f"퀴즈 검색 인덱스: 기출 {len(buckets['past']['i'])}건 · 선배 {len(buckets['senior']['i'])}건")
+_build_quiz_search()
 # 인사결재 데스크 미니게임(games/hr-desk): cases.py 원문 대조 추출 + site/games/hr-desk/ 정적 동기화
 if os.path.exists(P(os.path.join('tools', 'export_hr_desk.py'))) and os.path.exists(P(os.path.join('games', 'hr-desk', 'game', 'index.html'))):
     sys.path.insert(0, P('tools'))

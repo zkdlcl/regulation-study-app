@@ -1,0 +1,53 @@
+/* ═════════ 통합검색 학습 허브 스타일 (search-pro.css) ═════════ */
+.f-cat{margin:8px 0 6px}
+.f-cat button.fsc-zero,.cs button.fsc-zero{opacity:.48}
+.f-meta{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin:6px 0 10px}
+.f-meta-l{display:flex;align-items:center;flex-wrap:wrap;gap:8px;font-size:.9rem}
+.f-sort{flex:0 0 auto;padding:0}
+.f-sort button{min-height:34px;padding:4px 10px;font-size:.82rem}
+.f-af-chip{display:inline-flex;align-items:center;gap:6px;background:var(--red-bg);color:var(--red-d,var(--red));border:1px solid var(--red);border-radius:99px;padding:3px 10px;font-size:.82rem;font-weight:700}
+.f-af-chip button{border:0;background:none;color:inherit;font:inherit;cursor:pointer;padding:0 2px}
+
+/* 최상단 바로 열기 히어로 카드 */
+.f-hero-wrap{display:grid;gap:10px;margin:6px 0 14px}
+.f-hero{background:var(--card);border:2px solid var(--red);border-radius:14px;padding:14px 18px;box-shadow:0 4px 14px color-mix(in srgb,var(--red) 10%,transparent)}
+.f-hero-top{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px}
+.f-hero-act{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.f-hero-body{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);font-size:.94rem;line-height:1.65;white-space:pre-line}
+
+/* 배지·연관 1탭 칩 */
+.badge.f-b-kb{background:color-mix(in srgb,var(--red) 14%,transparent);color:var(--red-d,var(--red))}
+.badge.f-b-rd{background:var(--ok-bg);color:var(--ok)}
+.badge.f-b-memo{background:color-mix(in srgb,#f59e0b 16%,transparent);color:#b45309}
+.badge.f-b-sub{background:var(--ink);color:var(--card)}
+.badge.f-b-sen{background:color-mix(in srgb,#6366f1 14%,transparent);color:#4338ca}
+.badge.f-b-drill{background:color-mix(in srgb,#f59e0b 18%,transparent);color:#b45309}
+.badge.f-b-wrong{background:var(--red-bg);color:var(--red-d,var(--red))}
+.badge.f-b-ref{background:color-mix(in srgb,#0ea5e9 14%,transparent);color:#0369a1}
+.f-rel-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.f-rel{font:inherit;font-size:.8rem;font-weight:700;padding:4px 10px;min-height:32px;border-radius:99px;border:1px solid var(--line);background:var(--soft);color:var(--ink);cursor:pointer}
+.f-rel:hover{border-color:var(--red);color:var(--red)}
+.f-traps{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);font-size:.88rem;line-height:1.5}
+.f-arts-ref{margin-top:6px}
+.ok-txt{color:var(--ok);font-weight:700}
+
+/* 빈 검색창 홈 */
+.f-home{display:grid;gap:14px;margin:10px 0}
+.f-home-sec{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.f-home-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;font-size:.92rem}
+.f-chips{display:flex;flex-wrap:wrap;gap:8px}
+.f-chip-wrap{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:99px;background:var(--soft);overflow:hidden}
+.f-qchip{font:inherit;font-size:.86rem;font-weight:600;padding:6px 12px;min-height:36px;border:0;background:transparent;color:var(--ink);cursor:pointer}
+.f-chips > .f-qchip{border:1px solid var(--line);border-radius:99px;background:var(--soft)}
+.f-qchip:hover{color:var(--red)}
+.f-chip-x{border:0;border-left:1px solid var(--line);background:transparent;color:var(--mute);padding:0 9px;min-height:36px;cursor:pointer;font-size:.8rem}
+.f-chip-x:hover{color:var(--red);background:var(--red-bg)}
+.f-tips{margin:0;line-height:1.6}
+.f-tips code{background:var(--soft);padding:1px 5px;border-radius:5px;font-size:.84em}
+
+/* 키보드 활성 카드 */
+[data-fcard].f-act{outline:2px solid var(--red);outline-offset:1px}
+@media (max-width:640px){
+  .f-hero{padding:12px 14px}
+  .f-meta{gap:6px}
+}
