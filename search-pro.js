@@ -480,20 +480,30 @@
   F.cat = F.cat || 'all';       // all | law | exam | senior | drill | card | ref | memo
   F.sort = F.sort || 'rel';      // rel | freq | art
   F.artFilter = F.artFilter || null; // { key, cat } | null
+  F.mobLawOpen = !!F.mobLawOpen;
   let activeCardIdx = -1;
   let histTimer = 0;
   let lastRawQ = '';
 
   const CATS = [
-    ['all', '전체'],
-    ['law', '📜 조문·별표'],
-    ['exam', '🗂 기출·스터디'],
-    ['senior', '🧑‍🤝‍🧑 선배문제'],
-    ['drill', '⚡ 함정'],
-    ['card', '🧠 카드'],
-    ['ref', '📊 표·개정·용어'],
-    ['memo', '📝 암기팁']
+    ['all', '전체', '전체'],
+    ['law', '📜 조문·별표', '📜 법령'],
+    ['exam', '🗂 기출·스터디', '🗂 기출'],
+    ['senior', '🧑‍🤝‍🧑 선배문제', '🧑‍🤝‍🧑 선배'],
+    ['drill', '⚡ 함정', '⚡ 함정'],
+    ['card', '🧠 카드', '🧠 카드'],
+    ['ref', '📊 표·개정·용어', '📊 자료'],
+    ['memo', '📝 암기팁', '📝 팁']
   ];
+
+  /* 검색 최우선 순위 티어: 직접 조문(0) → 법령 조문(1) → 별표·서식(2) → 개정·대조표·용어(3) → 기출·함정·카드(4) → 선배문제(5) */
+  function sourceTier(d, isDirect){
+    if (isDirect) return 0;
+    if (d.k === 'law') return d.ref ? 2 : 1;
+    if (d.k === 'ref') return 3;
+    if (d.k === 'senior') return 5;
+    return 4;
+  }
 
   function hasMemo(d){
     return d.k === 'law' && /\[암기팁\]/.test(d.x || '');
@@ -516,58 +526,112 @@
     return n;
   }
 
-  function renderChipsAndMeta(counts, lawCounts, totalShown, directHits){
+  function ensureFindShell(){
     const p = $('#p-find');
-    if (!p) return;
-    let catEl = $('#f-cat');
-    if (!catEl){
-      catEl = document.createElement('div');
-      catEl.id = 'f-cat';
-      catEl.className = 'cs f-cat';
-      const sc = $('#f-sc');
-      if (sc) sc.before(catEl);
-    }
+    if (!p) return null;
+    let shell = $('.f-shell', p);
+    if (shell) return shell;
+    shell = document.createElement('div');
+    shell.className = 'f-shell';
+    const side = document.createElement('aside');
+    side.className = 'f-side';
+    side.setAttribute('aria-label', '검색 필터');
+    const main = document.createElement('div');
+    main.className = 'f-main';
+
+    let catEl = $('#f-cat', p);
+    if (!catEl){ catEl = document.createElement('div'); catEl.id = 'f-cat'; }
+    catEl.className = 'cs f-cat';
+
+    const sc = $('#f-sc', p);
+    const out = $('#f-out', p);
+    let metaEl = $('#f-meta', p);
+    if (!metaEl){ metaEl = document.createElement('div'); metaEl.id = 'f-meta'; }
+    metaEl.className = 'f-meta';
+
+    const hdCat = document.createElement('div');
+    hdCat.className = 'f-side-hd';
+    hdCat.textContent = '분류';
+
+    const mobBar = document.createElement('div');
+    mobBar.className = 'f-mob-lawbar';
+    mobBar.innerHTML = '<button type="button" id="f-law-toggle" class="f-law-toggle" data-flawtoggle="1" aria-expanded="false"></button>';
+
+    const hdLaw = document.createElement('div');
+    hdLaw.className = 'f-side-hd f-side-lawhd';
+    hdLaw.textContent = '법령·규정별';
+
+    side.append(hdCat, catEl, mobBar, hdLaw);
+    if (sc) side.appendChild(sc);
+    main.append(metaEl);
+    if (out) main.appendChild(out);
+    shell.append(side, main);
+    p.appendChild(shell);
+    return shell;
+  }
+
+  function renderChipsAndMeta(counts, lawCounts, totalShown, directHits){
+    const shell = ensureFindShell();
+    if (!shell) return;
+    const qTrim = F.q.trim();
+    const isHome = !qTrim && !F.artFilter;
+    shell.classList.toggle('is-home', isHome);
+
+    const side = $('.f-side', shell);
+    const catEl = $('#f-cat', shell);
     const senLoading = QSEARCH.senior.state === 'loading';
     const pastLoading = QSEARCH.past.state === 'loading';
-    catEl.innerHTML = CATS.map(([id, label]) => {
-      const n = counts[id] || 0;
-      const extra = (id === 'senior' && senLoading) || (id === 'exam' && pastLoading) ? ' …' : '';
-      return `<button type="button" data-fcat="${id}" aria-pressed="${F.cat === id}" class="${n === 0 && id !== 'all' ? 'fsc-zero' : ''}">${label} (${n}${extra})</button>`;
-    }).join('');
+    if (catEl){
+      catEl.innerHTML = CATS.map(([id, longLab, shortLab]) => {
+        const n = counts[id] || 0;
+        const extra = (id === 'senior' && senLoading) || (id === 'exam' && pastLoading) ? ' …' : '';
+        return `<button type="button" data-fcat="${id}" aria-pressed="${F.cat === id}" class="${n === 0 && id !== 'all' ? 'fsc-zero' : ''}"><span class="f-lbl-long">${longLab}</span><span class="f-lbl-short">${shortLab}</span> <span class="f-cnt">(${n}${extra})</span></button>`;
+      }).join('');
+    }
 
-    const sc = $('#f-sc');
+    const sc = $('#f-sc', shell);
+    const mobBar = $('.f-mob-lawbar', shell);
+    const hdLaw = $('.f-side-lawhd', shell);
+    const showLaw = !isHome && (F.cat === 'all' || F.cat === 'law') && !F.artFilter;
+    if (hdLaw) hdLaw.hidden = !showLaw;
+    if (mobBar) mobBar.hidden = !showLaw;
+
     if (sc){
-      const showLaw = (F.cat === 'all' || F.cat === 'law') && !F.artFilter;
       sc.hidden = !showLaw;
-      sc.className = 'cs';
+      sc.className = 'cs f-sc-list';
       if (showLaw){
         const allLawN = LAW_LIST.reduce((s, l) => s + (lawCounts[l] || 0), 0);
-        sc.innerHTML = [['all', '전체', allLawN]].concat(LAW_LIST.map(l => [l, l, lawCounts[l] || 0]))
+        const nonZero = LAW_LIST.filter(l => (lawCounts[l] || 0) > 0);
+        const zero = LAW_LIST.filter(l => !(lawCounts[l] || 0));
+        const ordered = nonZero.concat(zero);
+        sc.innerHTML = [['all', '전체', allLawN]].concat(ordered.map(l => [l, l, lawCounts[l] || 0]))
           .map(([k, lab, n]) => `<button type="button" data-fsc="${esc(k)}" aria-pressed="${F.scope === k}" class="${n === 0 && k !== 'all' ? 'fsc-zero' : ''}">${esc(lab)} (${n})</button>`)
           .join('');
+        const open = F.mobLawOpen || F.scope !== 'all';
+        if (side) side.classList.toggle('mob-law-open', open);
+        const tgl = $('#f-law-toggle', shell);
+        if (tgl){
+          tgl.setAttribute('aria-expanded', open);
+          tgl.innerHTML = `<span>📚 규정 필터${F.scope !== 'all' ? `: <b>${esc(F.scope)}</b>` : ` (${nonZero.length}종 매칭)`}</span><span>${open ? '▴ 접기' : '▾ 펼치기'}</span>`;
+        }
+      } else if (side){
+        side.classList.remove('mob-law-open');
       }
     }
 
-    let metaEl = $('#f-meta');
-    if (!metaEl){
-      metaEl = document.createElement('div');
-      metaEl.id = 'f-meta';
-      metaEl.className = 'f-meta';
-      const out = $('#f-out');
-      if (out) out.before(metaEl);
-    }
-    const qTrim = F.q.trim();
-    if (!qTrim && !F.artFilter){
+    const metaEl = $('#f-meta', shell);
+    if (!metaEl) return;
+    if (isHome){
       metaEl.hidden = true;
       metaEl.innerHTML = '';
       return;
     }
     metaEl.hidden = false;
-    const sorts = [['rel', '관련도순'], ['freq', '기출빈출순'], ['art', '조문순']];
+    const sorts = [['rel', '원문우선'], ['freq', '기출빈출순'], ['art', '조문순']];
     const afBadge = F.artFilter
       ? `<span class="f-af-chip">🔗 ${esc(F.artFilter.key)} 연관 보기 <button type="button" data-fafclear="1" aria-label="연관 필터 해제">✕</button></span>`
       : '';
-    const loadNote = (senLoading || pastLoading) ? '<span class="mute small"> · 기출·선배 문제 불러오는 중…</span>' : '';
+    const loadNote = (senLoading || pastLoading) ? '<span class="mute small f-mob-hide"> · 기출·선배 문제 불러오는 중…</span>' : '';
     metaEl.innerHTML = `
       <div class="f-meta-l">${afBadge}<span><b>${totalShown}</b>건${directHits && directHits.length ? ` · 바로 열기 ${directHits.length}건` : ''}</span>${loadNote}</div>
       <div class="cs f-sort">${sorts.map(([id, lab]) => `<button type="button" data-fsort="${id}" aria-pressed="${F.sort === id}">${lab}</button>`).join('')}</div>
@@ -577,6 +641,7 @@
   function renderEmptyHome(out){
     const hist = getSearchHist();
     const examples = ['조직법 23조', '정관 42조', '운영23-5', '여비 별표1', 'ㅅㅁㅇㄱ', '2/3', '징계 -감봉'];
+    const tipsOpen = (typeof window !== 'undefined' && window.innerWidth > 640) ? ' open' : '';
     out.innerHTML = `
       <div class="f-home">
         ${hist.length ? `
@@ -588,7 +653,7 @@
           <div class="f-home-h"><b>빠른 검색 예시</b></div>
           <div class="f-chips">${examples.map(q => `<button type="button" class="f-qchip" data-fquick="${esc(q)}">${esc(q)}</button>`).join('')}</div>
         </div>
-        <p class="small mute f-tips">💡 <b>검색 팁</b>: 띄어쓰기 무시 · 규정 약칭(<code>ㅈㅈㅂ23</code>, <code>운영23-5</code>, <code>여비 별표1</code>) · 초성(<code>ㅅㅁㅇㄱ</code>) · 숫자 변형(<code>2/3</code>↔<code>3분의 2</code>, <code>①</code>↔<code>1항</code>) · <code>-제외어</code> · <code>"정확 구문"</code> · <code>OR</code></p>
+        <details class="f-tips-det"${tipsOpen}><summary>💡 검색 팁</summary><p class="small mute f-tips">띄어쓰기 무시 · 규정 약칭(<code>ㅈㅈㅂ23</code>, <code>운영23-5</code>, <code>여비 별표1</code>) · 초성(<code>ㅅㅁㅇㄱ</code>) · 숫자 변형(<code>2/3</code>↔<code>3분의 2</code>, <code>①</code>↔<code>1항</code>) · <code>-제외어</code> · <code>"정확 구문"</code> · <code>OR</code></p></details>
       </div>`;
   }
 
@@ -602,9 +667,9 @@
     const rel = !isByeol ? relatedCounts(law, no) : { key: '', examN: 0, seniorN: 0, drillN: 0, cardN: 0 };
     const sub = direct && direct.sub ? direct.sub : '';
     const preview = d.x.split(/\n+/).slice(0, 4).join('\n');
-    const memoBadge = hasMemo(d) ? '<span class="badge f-b-memo">📝 암기팁</span>' : '';
+    const memoBadge = hasMemo(d) ? '<span class="badge f-b-memo f-mob-hide">📝 암기팁</span>' : '';
     const kbBadge = kbN ? `<span class="badge f-b-kb">기출 ${kbN}회</span>` : '';
-    const rdBadge = rdCnt ? `<span class="badge f-b-rd">✓${rdCnt}</span>` : '';
+    const rdBadge = rdCnt ? `<span class="badge f-b-rd f-mob-hide">✓${rdCnt}</span>` : '';
     const subBadge = sub ? `<span class="badge f-b-sub">${esc(sub)}</span>` : '';
 
     return `<div class="f-hero" data-fcard="1" data-fpeek="${esc(ref)}" data-fsub="${esc(sub)}">
@@ -621,10 +686,10 @@
       <div class="f-hero-body">${esc(preview)}</div>
       ${!isByeol && (rel.examN || rel.seniorN || rel.drillN || rel.cardN) ? `
         <div class="f-rel-row">
-          ${rel.examN ? `<button type="button" class="f-rel" data-frel="${esc(rel.key)}" data-frelcat="exam">🗂 관련 기출 ${rel.examN}</button>` : ''}
+          ${rel.examN ? `<button type="button" class="f-rel" data-frel="${esc(rel.key)}" data-frelcat="exam">🗂 기출 ${rel.examN}</button>` : ''}
           ${rel.seniorN ? `<button type="button" class="f-rel" data-frel="${esc(rel.key)}" data-frelcat="senior">🧑‍🤝‍🧑 선배 ${rel.seniorN}</button>` : ''}
-          ${rel.drillN ? `<button type="button" class="f-rel" data-frel="${esc(rel.key)}" data-frelcat="drill">⚡ 관련 함정 ${rel.drillN}</button>` : ''}
-          ${rel.cardN ? `<button type="button" class="f-rel" data-frel="${esc(rel.key)}" data-frelcat="card">🧠 관련 카드 ${rel.cardN}</button>` : ''}
+          ${rel.drillN ? `<button type="button" class="f-rel" data-frel="${esc(rel.key)}" data-frelcat="drill">⚡ 함정 ${rel.drillN}</button>` : ''}
+          ${rel.cardN ? `<button type="button" class="f-rel" data-frel="${esc(rel.key)}" data-frelcat="card">🧠 카드 ${rel.cardN}</button>` : ''}
         </div>` : ''}
     </div>`;
   }
@@ -638,16 +703,18 @@
       const snip = r.first < 0 ? d.x.slice(0, 150) : (st > 0 ? '…' : '') + d.x.slice(st, st + 170) + (st + 170 < d.x.length ? '…' : '');
       const kbBadge = d.kb ? `<span class="badge f-b-kb">기출 ${d.kb.n}회</span>` : '';
       const rdCnt = !d.ref ? (S.reads[law + ':' + no] || 0) : 0;
-      const rdBadge = rdCnt ? `<span class="badge f-b-rd">✓${rdCnt}</span>` : '';
-      const memoBadge = hasMemo(d) ? '<span class="badge f-b-memo">📝 암기팁</span>' : '';
+      const rdBadge = rdCnt ? `<span class="badge f-b-rd f-mob-hide">✓${rdCnt}</span>` : '';
+      const memoBadge = hasMemo(d) ? '<span class="badge f-b-memo f-mob-hide">📝 암기팁</span>' : '';
       const rel = !d.ref ? relatedCounts(law, no) : { key: '', examN: 0, seniorN: 0, drillN: 0, cardN: 0 };
       return `<div class="fr2" data-fcard="1" data-fpeek="${esc(ref)}">
         <div class="fr2-h">
           <span class="badge">${esc(law)}</span>
           <span class="fr2-m">${hl(d.t)}</span>
           ${kbBadge}${rdBadge}${memoBadge}
-          <button type="button" class="b-line sm" data-fpeekbtn="${esc(ref)}">👁 패널</button>
-          <button type="button" class="b-red sm" ${d.ref ? `data-fref="${esc(d.ref)}"` : `data-fgo="${esc(law + ':' + no)}"`}>원문 보기</button>
+          <div class="fr2-acts">
+            <button type="button" class="b-line sm" data-fpeekbtn="${esc(ref)}">👁 패널</button>
+            <button type="button" class="b-red sm" ${d.ref ? `data-fref="${esc(d.ref)}"` : `data-fgo="${esc(law + ':' + no)}"`}>원문 보기</button>
+          </div>
         </div>
         <div class="fr2-b">${hl(snip)}</div>
         ${!d.ref && (rel.examN || rel.seniorN || rel.drillN || rel.cardN) ? `
@@ -859,15 +926,20 @@
       return true;
     });
 
-    // 정렬
+    // 정렬 (법령·규정 원문 최우선 티어 보장)
     filtered.sort((a, b) => {
+      const ta = sourceTier(a.d, !!(direct && a.d.k === 'law' && directKeys.has(a.d.ref || (a.d.law + ':' + a.d.no))));
+      const tb = sourceTier(b.d, !!(direct && b.d.k === 'law' && directKeys.has(b.d.ref || (b.d.law + ':' + b.d.no))));
       if (F.sort === 'freq'){
         const fa = (a.d.kb && a.d.kb.n) || 0, fb = (b.d.kb && b.d.kb.n) || 0;
         if (fb !== fa) return fb - fa;
+        if (ta !== tb) return ta - tb;
       } else if (F.sort === 'art'){
         const ca = a.d.k === 'law' ? 0 : 1, cb = b.d.k === 'law' ? 0 : 1;
         if (ca !== cb) return ca - cb;
         if (ca === 0) return artOrderScore(a.d) - artOrderScore(b.d);
+      } else {
+        if (ta !== tb) return ta - tb;
       }
       return b.score - a.score;
     });
@@ -891,13 +963,38 @@
     // 히어로에 올라간 항목은 일반 목록에서 중복 생략 (단, 4건 이하일 때)
     const heroKeys = showHero ? new Set(directHits.slice(0, 4).map(d => d.ref || (d.law + ':' + d.no))) : new Set();
     const listFiltered = heroKeys.size ? filtered.filter(r => !(r.d.k === 'law' && heroKeys.has(r.d.ref || (r.d.law + ':' + r.d.no)))) : filtered;
-    const shown = listFiltered.slice(0, F.limit);
 
-    out.innerHTML = heroHtml +
-      (shown.length
+    let bodyHtml = '';
+    const useSections = !F.artFilter && F.cat === 'all' && F.scope === 'all' && F.sort !== 'freq';
+    if (useSections){
+      const lawItems = listFiltered.filter(r => r.d.k === 'law');
+      const refItems = listFiltered.filter(r => r.d.k === 'ref');
+      const quizItems = listFiltered.filter(r => r.d.k !== 'law' && r.d.k !== 'ref');
+
+      const renderSec = (secKey, title, items, maxShow, moreBtn) => {
+        if (!items.length) return '';
+        const slice = items.slice(0, maxShow);
+        const rem = items.length - slice.length;
+        return `<section class="f-sec" data-fsec="${secKey}">
+          <div class="f-sec-h"><span>${title} <b>${items.length}</b></span>${rem > 0 && moreBtn ? moreBtn(rem, items.length) : ''}</div>
+          <div class="fr2-grid">${slice.map(r => renderResultCard(r, hl)).join('')}</div>
+          ${rem > 0 && secKey === 'quiz' ? `<div style="text-align:center;margin:10px 0"><button type="button" class="b-line" data-fmore="1">더 보기 (${rem}건 남음)</button></div>` : ''}
+        </section>`;
+      };
+      bodyHtml =
+        renderSec('law', '📜 법령·규정 원문', lawItems, 18, (_r, tot) => `<button type="button" class="b-line sm" data-fcat="law">원문 ${tot}건 모두 보기 →</button>`) +
+        renderSec('ref', '📊 개정·대조표·인도법 용어', refItems, 6, (_r, tot) => `<button type="button" class="b-line sm" data-fcat="ref">자료 ${tot}건 모두 보기 →</button>`) +
+        renderSec('quiz', '📝 기출·함정·카드·선배문제', quizItems, F.limit, null);
+      if (!bodyHtml && !showHero) bodyHtml = '<p class="mute small" style="text-align:center;margin:20px 0">일치하는 결과가 없습니다. 띄어쓰기나 다른 검색어(초성, 약칭, <code>OR</code>)로 찾아보세요.</p>';
+    } else {
+      const shown = listFiltered.slice(0, F.limit);
+      bodyHtml = (shown.length
         ? '<div class="fr2-grid">' + shown.map(r => renderResultCard(r, hl)).join('') + '</div>'
         : (!showHero ? '<p class="mute small" style="text-align:center;margin:20px 0">일치하는 결과가 없습니다. 띄어쓰기나 다른 검색어(초성, 약칭, <code>OR</code>)로 찾아보세요.</p>' : '')) +
-      (listFiltered.length > shown.length ? `<div style="text-align:center;margin:10px 0"><button type="button" class="b-line" data-fmore="1">더 보기 (${listFiltered.length - shown.length}건 남음)</button></div>` : '');
+        (listFiltered.length > shown.length ? `<div style="text-align:center;margin:10px 0"><button type="button" class="b-line" data-fmore="1">더 보기 (${listFiltered.length - shown.length}건 남음)</button></div>` : '');
+    }
+
+    out.innerHTML = heroHtml + bodyHtml;
 
     // 해설·오답메모 안의 조문 근거 링크화 (지문 자체는 건드리지 않음)
     if (typeof linkifyNodes === 'function'){
@@ -917,6 +1014,14 @@
         F.cat = cat.dataset.fcat;
         if (F.cat !== 'all' && F.cat !== 'law') F.scope = 'all';
         findRun();
+        return;
+      }
+      const ltg = e.target.closest('[data-flawtoggle]');
+      if (ltg){
+        F.mobLawOpen = !F.mobLawOpen;
+        const side = $('.f-side', pFind);
+        if (side) side.classList.toggle('mob-law-open', F.mobLawOpen || F.scope !== 'all');
+        ltg.setAttribute('aria-expanded', F.mobLawOpen || F.scope !== 'all');
         return;
       }
       const srt = e.target.closest('[data-fsort]');

@@ -1,6 +1,17 @@
 /* ═════════ 통합검색 학습 허브 스타일 (search-pro.css) ═════════ */
-.f-cat{margin:8px 0 6px}
-.f-cat button.fsc-zero,.cs button.fsc-zero{opacity:.48}
+.f-shell{display:block;min-width:0}
+.f-shell.is-home .f-side{display:none}
+.f-side{min-width:0;margin-bottom:8px}
+.f-side-hd{display:none}
+.f-main{min-width:0}
+
+.f-cat{margin:6px 0}
+.f-lbl-short{display:none}
+.f-cat button.fsc-zero,.cs button.fsc-zero{opacity:.46}
+.f-mob-lawbar{display:none;margin:4px 0}
+.f-law-toggle{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:38px;padding:6px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;font-size:.86rem;font-weight:700;cursor:pointer}
+.f-law-toggle b{color:var(--red)}
+
 .f-meta{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin:6px 0 10px}
 .f-meta-l{display:flex;align-items:center;flex-wrap:wrap;gap:8px;font-size:.9rem}
 .f-sort{flex:0 0 auto;padding:0}
@@ -8,12 +19,21 @@
 .f-af-chip{display:inline-flex;align-items:center;gap:6px;background:var(--red-bg);color:var(--red-d,var(--red));border:1px solid var(--red);border-radius:99px;padding:3px 10px;font-size:.82rem;font-weight:700}
 .f-af-chip button{border:0;background:none;color:inherit;font:inherit;cursor:pointer;padding:0 2px}
 
+/* 결과 섹션 구분 (법령 원문 최상단) */
+.f-sec{margin:12px 0 18px}
+.f-sec:first-child{margin-top:4px}
+.f-sec-h{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin:0 0 8px;padding-bottom:6px;border-bottom:2px solid var(--line);font-size:.96rem;font-weight:800}
+.f-sec-h b{color:var(--red)}
+
 /* 최상단 바로 열기 히어로 카드 */
 .f-hero-wrap{display:grid;gap:10px;margin:6px 0 14px}
 .f-hero{background:var(--card);border:2px solid var(--red);border-radius:14px;padding:14px 18px;box-shadow:0 4px 14px color-mix(in srgb,var(--red) 10%,transparent)}
 .f-hero-top{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px}
 .f-hero-act{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .f-hero-body{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);font-size:.94rem;line-height:1.65;white-space:pre-line}
+
+/* 카드 헤더 액션 묶음 */
+.fr2-acts{display:inline-flex;gap:6px;margin-left:auto;flex:none}
 
 /* 배지·연관 1탭 칩 */
 .badge.f-b-kb{background:color-mix(in srgb,var(--red) 14%,transparent);color:var(--red-d,var(--red))}
@@ -32,7 +52,7 @@
 .ok-txt{color:var(--ok);font-weight:700}
 
 /* 빈 검색창 홈 */
-.f-home{display:grid;gap:14px;margin:10px 0}
+.f-home{display:grid;gap:12px;margin:10px 0}
 .f-home-sec{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
 .f-home-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;font-size:.92rem}
 .f-chips{display:flex;flex-wrap:wrap;gap:8px}
@@ -42,12 +62,58 @@
 .f-qchip:hover{color:var(--red)}
 .f-chip-x{border:0;border-left:1px solid var(--line);background:transparent;color:var(--mute);padding:0 9px;min-height:36px;cursor:pointer;font-size:.8rem}
 .f-chip-x:hover{color:var(--red);background:var(--red-bg)}
-.f-tips{margin:0;line-height:1.6}
+.f-tips-det{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.f-tips-det summary{cursor:pointer;font-weight:700;font-size:.9rem}
+.f-tips{margin:8px 0 0;line-height:1.6}
 .f-tips code{background:var(--soft);padding:1px 5px;border-radius:5px;font-size:.84em}
 
 /* 키보드 활성 카드 */
 [data-fcard].f-act{outline:2px solid var(--red);outline-offset:1px}
+
+/* ── PC 와이드 (≥1200px, 패널 스플릿 꺼짐): 좌측 sticky 필터 사이드바 + 우측 2열 결과 ── */
+@media (min-width:1200px){
+  body:not(.pk-split) .f-shell:not(.is-home){display:grid;grid-template-columns:236px minmax(0,1fr);gap:20px;align-items:start}
+  body:not(.pk-split) .f-shell:not(.is-home) .f-side{position:sticky;top:calc(var(--hh,96px) + 10px);max-height:calc(100vh - var(--hh,96px) - 24px);overflow-y:auto;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:0;scrollbar-width:thin}
+  body:not(.pk-split) .f-shell:not(.is-home) .f-side-hd{display:block;font-size:.76rem;font-weight:800;color:var(--mute);margin:6px 4px 4px;letter-spacing:.02em}
+  body:not(.pk-split) .f-shell:not(.is-home) .f-side-hd:first-child{margin-top:0}
+  body:not(.pk-split) .f-shell:not(.is-home) .f-cat,
+  body:not(.pk-split) .f-shell:not(.is-home) #f-sc{display:flex;flex-direction:column;gap:4px;overflow:visible;padding:0;margin:0 0 8px}
+  body:not(.pk-split) .f-shell:not(.is-home) .f-cat button,
+  body:not(.pk-split) .f-shell:not(.is-home) #f-sc button{width:100%;display:flex;align-items:center;justify-content:space-between;text-align:left;min-height:36px;padding:6px 10px;font-size:.86rem;border-radius:8px;white-space:normal}
+}
+
+/* ── 스플릿 패널 열림 (태블릿 가로/PC에서 우측 #pk 대조 시 2열 찌그러짐 방지 → 1열) ── */
+@media (min-width:1024px) and (max-width:1439px){
+  body.pk-split #p-find .fr2-grid{grid-template-columns:minmax(0,1fr)}
+}
+
+/* ── 태블릿 (641px ~ 1199px): 상단 2줄 가로 칩 + 1~2열 카드 ── */
+@media (min-width:641px) and (max-width:1199px){
+  .f-cat, #f-sc{margin:6px 0}
+}
+
+/* ── 모바일 (≤640px): 필수 요소만 압축 배치 ── */
 @media (max-width:640px){
-  .f-hero{padding:12px 14px}
-  .f-meta{gap:6px}
+  .f-lbl-long{display:none}
+  .f-lbl-short{display:inline}
+  .f-mob-hide{display:none !important}
+  .f-cat button{min-height:34px;padding:4px 10px;font-size:.82rem;border-radius:8px}
+  .f-mob-lawbar{display:flex}
+  .f-mob-lawbar[hidden]{display:none}
+  .f-side:not(.mob-law-open) #f-sc{display:none}
+  .f-side.mob-law-open #f-sc{margin-top:6px}
+  .f-side.mob-law-open #f-sc button{min-height:34px;padding:4px 10px;font-size:.82rem}
+  .memo-find-bar > span{display:none}
+  .memo-find-bar{justify-content:flex-end;margin-bottom:6px}
+  .f-meta{gap:6px;margin:4px 0 8px}
+  .f-meta-l{font-size:.84rem}
+  .f-sort button{min-height:32px;padding:3px 8px;font-size:.78rem}
+  .f-hero{padding:11px 12px}
+  .f-hero-body{font-size:.88rem;line-height:1.55}
+  .fr2{padding:10px 12px;margin:8px 0}
+  .fr2-h{gap:6px}
+  .fr2-acts .sm{padding:4px 9px;min-height:32px;font-size:.8rem}
+  .fr2-b{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:.88rem}
+  .fr2 .f-rel-row{display:none}
+  .f-sec-h{font-size:.9rem}
 }

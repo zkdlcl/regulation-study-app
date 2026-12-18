@@ -256,13 +256,78 @@ const kbPeek = await ev(() => pkOpen());
 ok("키보드 ArrowDown → Enter 로 히어로 카드 참조 패널 열기", kbAct && kbPeek, `act=${kbAct}, peek=${kbPeek}`);
 await ev(() => closePeek());
 
-/* 모바일 뷰포트 확인 */
+/* ── 7. 법령 원문 최우선 순위 + PC / 태블릿 / 모바일 반응형 배치 ── */
+await page.setViewport({ width: 1280, height: 800 });
+await searchJump("징계");
+await sleep(300);
+const prio = await ev(() => {
+  const secs = [...document.querySelectorAll("#f-out .f-sec")].map((s) => s.dataset.fsec);
+  const firstCards = [...document.querySelectorAll('#f-out .f-sec[data-fsec="law"] .fr2')];
+  const allLawFirst = firstCards.length > 0 && firstCards.every((c) => !!c.querySelector("[data-fgo], [data-fref]"));
+  const resLawIdx = F.res ? F.res.findIndex((r) => r.d.k !== "law") : -1;
+  const side = document.querySelector("#p-find .f-side")?.getBoundingClientRect();
+  const main = document.querySelector("#p-find .f-main")?.getBoundingClientRect();
+  return {
+    firstSec: secs[0] || "",
+    secs,
+    allLawFirst,
+    resLawFirstAll: resLawIdx === -1 || F.res.slice(0, resLawIdx).every((r) => r.d.k === "law"),
+    pcTwoCol: !!side && !!main && side.width >= 200 && side.width <= 270 && main.left > side.right - 2,
+  };
+});
+ok("법령·규정 원문이 문제보다 최우선(첫 섹션 law + 전체 결과 상위 전부 law)", prio.firstSec === "law" && prio.allLawFirst && prio.resLawFirstAll, JSON.stringify(prio));
+ok("PC(1280px) 좌측 필터 사이드바 + 우측 본문 2단 배치", prio.pcTwoCol, JSON.stringify(prio));
+
+/* PC에서 참조 패널 스플릿 열면 사이드바 접힘 + 결과 카드 1열 전환 */
+await ev(() => openPeek("a|운영규정:20"));
+await sleep(250);
+const splitPc = await ev(() => {
+  const grid = document.querySelector('#p-find .f-sec[data-fsec="law"] .fr2-grid');
+  const cols = grid ? getComputedStyle(grid).gridTemplateColumns.split(/\s+/).filter(Boolean).length : 0;
+  const sideTop = document.querySelector("#p-find .f-side")?.getBoundingClientRect().bottom || 0;
+  const mainTop = document.querySelector("#p-find .f-main")?.getBoundingClientRect().top || 0;
+  return { split: document.body.classList.contains("pk-split"), cols, stacked: sideTop <= mainTop + 4 };
+});
+ok("PC 스플릿 패널 열림 → 사이드바 상단 이동 & 카드 1열 전환", splitPc.split && splitPc.cols === 1 && splitPc.stacked, JSON.stringify(splitPc));
+await ev(() => closePeek());
+
+/* 태블릿(820px): 상단 가로 칩 2줄 + 매칭 규정이 0건 규정보다 앞쪽에 배치 */
+await page.setViewport({ width: 820, height: 1180 });
+await sleep(250);
+const tab820 = await ev(() => {
+  const catDisp = getComputedStyle(document.getElementById("f-cat")).display;
+  const scDisp = getComputedStyle(document.getElementById("f-sc")).display;
+  const scTexts = [...document.querySelectorAll("#f-sc button")].slice(1).map((b) => b.textContent.trim());
+  const firstZero = scTexts.findIndex((t) => /\(0\)$/.test(t));
+  const anyNonZeroAfterZero = firstZero >= 0 && scTexts.slice(firstZero).some((t) => !/\(0\)$/.test(t));
+  return { catDisp, scDisp, anyNonZeroAfterZero };
+});
+ok("태블릿(820px) 상단 칩 표시 + 매칭 규정 우선 정렬", tab820.catDisp !== "none" && tab820.scDisp !== "none" && !tab820.anyNonZeroAfterZero, JSON.stringify(tab820));
+
+/* 모바일(390px): 규정 칩 기본 접힘 → 토글 펼침, 일반 카드 .f-rel-row 숨김 / 히어로 카드 .f-rel-row 유지 */
 await page.setViewport({ width: 390, height: 844 });
+await sleep(250);
+const mob1 = await ev(() => {
+  const scDisp = getComputedStyle(document.getElementById("f-sc")).display;
+  const tglDisp = getComputedStyle(document.getElementById("f-law-toggle")).display;
+  const relCard = document.querySelector("#f-out .fr2 .f-rel-row");
+  const relDisp = relCard ? getComputedStyle(relCard).display : "none";
+  return { scDisp, tglDisp, relDisp, overflow: document.documentElement.scrollWidth > window.innerWidth + 2 };
+});
+ok("모바일(390px) 규정 필터 기본 접힘 + 일반 카드 연관 칩 숨김 + 가로 넘침 없음", mob1.scDisp === "none" && mob1.tglDisp !== "none" && mob1.relDisp === "none" && !mob1.overflow, JSON.stringify(mob1));
+
+await ev(() => document.getElementById("f-law-toggle").click());
+await sleep(150);
+const mobOpenSc = await ev(() => getComputedStyle(document.getElementById("f-sc")).display);
+ok("모바일 규정 필터 토글 클릭 → 규정 칩 펼쳐짐", mobOpenSc !== "none", mobOpenSc);
+
+await searchJump("조직법 23조");
 await sleep(200);
-const mob = await ev(() => ({
-  overflow: document.documentElement.scrollWidth > window.innerWidth + 2,
-}));
-ok("모바일(390px) 가로 넘침 없음", !mob.overflow, JSON.stringify(mob));
+const mobHeroRel = await ev(() => {
+  const r = document.querySelector("#f-out .f-hero .f-rel-row");
+  return r ? getComputedStyle(r).display : "none";
+});
+ok("모바일 히어로 카드에는 연관 1탭 칩 유지", mobHeroRel !== "none", mobHeroRel);
 
 ok("페이지 오류 없음", errors.length === 0, errors.join(" | "));
 console.log(res.join("\n"));
