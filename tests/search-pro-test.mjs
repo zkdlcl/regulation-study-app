@@ -280,6 +280,40 @@ ok("card-ref.js(인사관리시행규칙 제25조의2) 발췌: 제11조의2제2�
   !!crSub.t11 && /^②/.test(crSub.t11.txt) && crSub.t11.txt.includes("제1항의 기간에는") && !/3∼4급|3~4급/.test(crSub.t11.txt),
   JSON.stringify(crSub.t11 || crSub.items));
 
+/* ── 2-2. 앞의 '제'가 빠진 조문 참조(운영규정 제54조 10호 '53조제2항제7호' 등) 링크화 및 오탐 방지 ── */
+await ev(() => { R.law = "운영규정"; R.topic = "0"; showTab("read"); drawRead(); });
+await sleep(350);
+const noJeClick = await ev(() => {
+  const art = document.getElementById("a-운영규정:54");
+  const xr = art ? [...art.querySelectorAll(".xr")].find((x) => x.textContent.trim() === "53조제2항제7호") : null;
+  if (xr) xr.click();
+  return { found: !!xr, x: xr ? xr.dataset.x : "", sub: xr ? xr.dataset.sub : "" };
+});
+await sleep(350);
+const noJePeek = await ev(() => {
+  const title = document.getElementById("pk-ti")?.textContent.replace(/\s+/g, " ").trim() || "";
+  const hit = document.querySelector("#pk-body .pk-hit")?.textContent.replace(/\s+/g, " ").trim() || "";
+  closePeek();
+  return { title, hit };
+});
+ok("운영규정 제54조 10호 '53조제2항제7호' 링크화 → 제53조 제2항 7호 하이라이트",
+  noJeClick.found && noJeClick.x === "a|운영규정:53" && noJeClick.sub === "제2항제7호"
+    && noJePeek.title.includes("제53조") && /^7\./.test(noJePeek.hit),
+  JSON.stringify({ noJeClick, noJePeek: { title: noJePeek.title, hit: noJePeek.hit.slice(0, 50) } }));
+
+const noJeCases = await ev(() => {
+  const el = document.createElement("div");
+  el.textContent = "11조의2제2항과 53조의 규정에 의한 휴직, 53조에 따라 처리하되 3조원·2.5조원·1조 2명·2조로 나누어는 제외한다.";
+  linkifyNodes([el], () => "운영규정");
+  return [...el.querySelectorAll(".xr")].map((x) => ({ txt: x.textContent, x: x.dataset.x, sub: x.dataset.sub || "" }));
+});
+ok("제 생략 조문(11조의2제2항·53조의 규정·53조에 따라) 링크화 및 금액/편성(3조원·1조 2명 등) 오탐 0",
+  noJeCases.length === 3
+    && noJeCases[0].txt === "11조의2제2항" && noJeCases[0].x === "a|운영규정:11의2" && noJeCases[0].sub === "제2항"
+    && noJeCases[1].txt === "53조" && noJeCases[1].x === "a|운영규정:53"
+    && noJeCases[2].txt === "53조" && noJeCases[2].x === "a|운영규정:53",
+  JSON.stringify(noJeCases));
+
 /* ── 3. 통합검색: 조문 직접 파싱 (조직법 23조, 조직법23조, ㅈㅈㅂ23, 운영23-5, 정관 42조 1항, 여비 별표1) ── */
 const searchJump = async (q) => {
   await ev((query) => {

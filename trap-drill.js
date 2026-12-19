@@ -127,7 +127,7 @@
         out.appendChild(document.createTextNode(t.slice(last, m.index)));
         const sp = document.createElement('span');
         sp.className = 'xr'; sp.dataset.x = 'a|' + key; sp.title = '누르면 팝업으로 열기'; sp.textContent = m[0];
-        const tail = m[0].replace(/^제\s*\d+\s*조(?:\s*의\s*\d+)?\s*/, '');
+        const tail = m[0].replace(/^(?:제\s*)?\d+\s*조(?:\s*의\s*\d+)?\s*/, '');
         if (tail) sp.dataset.sub = tail;
         out.appendChild(sp); last = m.index + m[0].length; re.lastIndex = last;
       }

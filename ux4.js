@@ -12,8 +12,10 @@ const byeolIdOf = (law, head) => { const m = /^\[(별표|인사서식)(?:\s*제(
 /* 회독 기록 키: 조문과 같은 S.reads 에 '규정:별표5의2'·'규정:인사서식25' 로 넣는다 (기출 근거 DB·복습 카드의 조문 키와 같은 모양) */
 const byeolReadKey = (law, no) => law + ':' + (no.startsWith('서') ? '인사서식' + no.slice(1) : '별표' + no);
 const byeolDomKey = id => { const [, law, no] = id.split('-'); return byeolReadKey(law, no); };
-/* 별표·인사서식 참조 (뒤의 '의N' 은 '제5호의 6'처럼 띄어 써도 읽고, '의 구분' 같은 뒷말은 건드리지 않는다) */
-const XRE2 = /(인사서식|별표)(?:\s*(?:제\s*)?(\d+)\s*호?(?:\s*의\s*(\d+)(?=[에와과의을를이가는은도로,.)\s]|$))?)?|제\s*(\d+)\s*조(?:\s*의\s*(\d+))?(?:\s*(?:제\s*)?\d+\s*항(?:\s*(?:제\s*)?\d+\s*호(?:\s*의\s*\d+)?(?:\s*[가-힣]목)?|\s*[a-zA-Z]+\)|\s*[가-힣]목)?|\s*(?:제\s*)?\d+\s*호(?:\s*의\s*\d+)?(?:\s*[가-힣]목)?|\s*[①-⑳](?:\s*(?:제\s*)?\d+\s*호)?)?|제\s*(\d+)\s*호(?:\s*의\s*(\d+)(?=[에와과의을를이가는은도로,.)\s]|$))?/g;
+/* 별표·인사서식 참조 (뒤의 '의N' 은 '제5호의 6'처럼 띄어 써도 읽고, '의 구분' 같은 뒷말은 건드리지 않는다).
+   조문 참조는 원문 오탈자로 앞의 '제'가 빠진 경우(예: '53조제2항제7호', '53조의2', '53조에 따라')도
+   뒤 문맥(의N·항·호·원문자·조문 조사)이 확실할 때만 링크로 잡는다('3조원' 등 오탐 방지). */
+const XRE2 = /(인사서식|별표)(?:\s*(?:제\s*)?(\d+)\s*호?(?:\s*의\s*(\d+)(?=[에와과의을를이가는은도로,.)\s]|$))?)?|(?:제\s*|(?<![\d.가-힣])(?=\d+\s*조(?:\s*의\s*\d+|\s*(?:제\s*)?\d+\s*(?:항|호)|\s*[①-⑳]|\s*(?:의\s*규정|에\s*(?:따|의|서\s*정)))))(\d+)\s*조(?:\s*의\s*(\d+))?(?:\s*(?:제\s*)?\d+\s*항(?:\s*(?:제\s*)?\d+\s*호(?:\s*의\s*\d+)?(?:\s*[가-힣]목)?|\s*[a-zA-Z]+\)|\s*[가-힣]목)?|\s*(?:제\s*)?\d+\s*호(?:\s*의\s*\d+)?(?:\s*[가-힣]목)?|\s*[①-⑳](?:\s*(?:제\s*)?\d+\s*호)?)?|제\s*(\d+)\s*호(?:\s*의\s*(\d+)(?=[에와과의을를이가는은도로,.)\s]|$))?/g;
 /* 원문 글자와 실제 서식이 다른 참조: 제3조의2 '별표 제25호의 선임증' 은 인사서식 제25호 */
 const XB_ALIAS = new Map([['인사관리시행규칙:25', '인사관리시행규칙:서25']]);
 /* 본문 속 '제N조'·'별표 제N호'·'인사서식 제N호' 를 눌러서 열 수 있는 링크로 바꾼다 (외부 국가법령은 유관법령 패널 또는 law.go.kr 연결) */
@@ -56,7 +58,7 @@ function linkifyNodes(els, lawOf, opts){
           out.appendChild(a); last = m.index + m[0].length; prev = null;
         } else {
           const sp = document.createElement('span'); sp.className = 'xr'; sp.dataset.x = kind + '|' + key; sp.title = '누르면 팝업으로 열기'; sp.textContent = m[0];
-          if (m[4]){ const tail = m[0].replace(/^제\s*\d+\s*조(?:\s*의\s*\d+)?\s*/, ''); if (tail) sp.dataset.sub = tail; }
+          if (m[4]){ const tail = m[0].replace(/^(?:제\s*)?\d+\s*조(?:\s*의\s*\d+)?\s*/, ''); if (tail) sp.dataset.sub = tail; }
           out.appendChild(sp); last = m.index + m[0].length;
           prev = kind === 'b' ? {end: last, law, pfx: m[1] || (prev && prev.pfx)} : null;
         }
