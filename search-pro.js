@@ -657,6 +657,15 @@
       </div>`;
   }
 
+  function renderLawTitle(d, fmt){
+    if (!d.ref && d.a && d.a.no){
+      const noHtml = `<span class="fr2-no">${fmt(nl(d.a.no))}</span>`;
+      const ttHtml = d.a.title ? `<span class="fr2-tt">${fmt(d.a.title)}</span>` : '';
+      return ttHtml ? `${noHtml} ${ttHtml}` : noHtml;
+    }
+    return `<span class="fr2-tt">${fmt(d.t)}</span>`;
+  }
+
   function renderHeroCard(d, direct){
     const law = d.law || (d.a && d.a.law) || '';
     const no = d.byeolNo || (d.a && d.a.no) || d.no || '';
@@ -674,15 +683,17 @@
 
     return `<div class="f-hero" data-fcard="1" data-fpeek="${esc(ref)}" data-fsub="${esc(sub)}">
       <div class="f-hero-top">
-        <span class="badge">🎯 바로 열기</span>
-        <span class="badge">${esc(law)}</span>
-        <span class="fr2-m">${esc(d.t)}</span>
-        ${subBadge}${kbBadge}${rdBadge}${memoBadge}
+        <div class="fr2-tags">
+          <span class="badge">🎯 바로 열기</span>
+          <span class="badge">${esc(law)}</span>
+          ${subBadge}${kbBadge}${rdBadge}${memoBadge}
+        </div>
+        <div class="f-hero-act">
+          <button type="button" class="b-red sm" data-fpeekbtn="${esc(ref)}" data-fsub="${esc(sub)}">👁 패널 보기</button>
+          <button type="button" class="b-line sm" ${isByeol ? `data-fref="${esc(ref)}"` : `data-fgo="${esc(law + ':' + no)}"`}>↗ 회독 이동</button>
+        </div>
       </div>
-      <div class="f-hero-act">
-        <button type="button" class="b-red sm" data-fpeekbtn="${esc(ref)}" data-fsub="${esc(sub)}">👁 패널 보기</button>
-        <button type="button" class="b-line sm" ${isByeol ? `data-fref="${esc(ref)}"` : `data-fgo="${esc(law + ':' + no)}"`}>↗ 회독 이동</button>
-      </div>
+      <div class="fr2-m fr2-ti f-hero-ti">${renderLawTitle(d, esc)}</div>
       <div class="f-hero-body">${esc(preview)}</div>
       ${!isByeol && (rel.examN || rel.seniorN || rel.drillN || rel.cardN) ? `
         <div class="f-rel-row">
@@ -706,16 +717,18 @@
       const rdBadge = rdCnt ? `<span class="badge f-b-rd f-mob-hide">✓${rdCnt}</span>` : '';
       const memoBadge = hasMemo(d) ? '<span class="badge f-b-memo f-mob-hide">📝 암기팁</span>' : '';
       const rel = !d.ref ? relatedCounts(law, no) : { key: '', examN: 0, seniorN: 0, drillN: 0, cardN: 0 };
-      return `<div class="fr2" data-fcard="1" data-fpeek="${esc(ref)}">
+      return `<div class="fr2 fr2-law" data-fcard="1" data-fpeek="${esc(ref)}">
         <div class="fr2-h">
-          <span class="badge">${esc(law)}</span>
-          <span class="fr2-m">${hl(d.t)}</span>
-          ${kbBadge}${rdBadge}${memoBadge}
+          <div class="fr2-tags">
+            <span class="badge">${esc(law)}</span>
+            ${kbBadge}${rdBadge}${memoBadge}
+          </div>
           <div class="fr2-acts">
             <button type="button" class="b-line sm" data-fpeekbtn="${esc(ref)}">👁 패널</button>
             <button type="button" class="b-red sm" ${d.ref ? `data-fref="${esc(d.ref)}"` : `data-fgo="${esc(law + ':' + no)}"`}>원문 보기</button>
           </div>
         </div>
+        <div class="fr2-m fr2-ti">${renderLawTitle(d, hl)}</div>
         <div class="fr2-b">${hl(snip)}</div>
         ${!d.ref && (rel.examN || rel.seniorN || rel.drillN || rel.cardN) ? `
           <div class="f-rel-row">
@@ -747,7 +760,11 @@
       if (d.isWrong){
         const w = d.w;
         return `<div class="fr2" data-fcard="1">
-          <div class="fr2-h"><span class="badge f-b-wrong">📕 오답메모</span><span class="fr2-m">${hl(d.t)}</span>${w.art ? `<button type="button" class="b-line sm" data-fpeekbtn="a|${esc(w.art)}">👁 원문</button>` : ''}</div>
+          <div class="fr2-h">
+            <div class="fr2-tags"><span class="badge f-b-wrong">📕 오답메모</span></div>
+            ${w.art ? `<div class="fr2-acts"><button type="button" class="b-line sm" data-fpeekbtn="a|${esc(w.art)}">👁 원문</button></div>` : ''}
+          </div>
+          <div class="fr2-m fr2-ti">${hl(d.t)}</div>
           <div class="fr2-q">${hl(w.stmt || '')}</div>
           <details><summary>정답(O/X) · 함정 보기</summary><div class="fr2-a"><b>정답</b> ${esc(w.ans || '')}${w.trap ? `<div style="margin-top:6px">⚠ <b>함정</b> ${esc(w.trap)}</div>` : ''}${w.art ? `<div class="f-arts-ref mute small">근거: <span class="xr" data-x="a|${esc(w.art)}">${esc(w.art)}</span></div>` : ''}</div></details>
         </div>`;
@@ -755,7 +772,11 @@
       const x = d.r;
       const ox = x.o ? 'O (맞음)' : 'X (함정)';
       return `<div class="fr2" data-fcard="1">
-        <div class="fr2-h"><span class="badge f-b-drill">⚡ 함정</span><span class="fr2-m">${hl(d.t)}</span>${x.a ? `<button type="button" class="b-line sm" data-fpeekbtn="a|${esc(x.a)}">👁 원문</button>` : ''}</div>
+        <div class="fr2-h">
+          <div class="fr2-tags"><span class="badge f-b-drill">⚡ 함정</span></div>
+          ${x.a ? `<div class="fr2-acts"><button type="button" class="b-line sm" data-fpeekbtn="a|${esc(x.a)}">👁 원문</button></div>` : ''}
+        </div>
+        <div class="fr2-m fr2-ti">${hl(d.t)}</div>
         <div class="fr2-q">${hl(x.q || '')}</div>
         <details><summary>정답(O/X) · 원문 비교 보기</summary><div class="fr2-a"><b>정답: ${ox}</b>${x.t && x.t.length >= 2 ? `<div style="margin-top:6px">⚠ <b>바꾼 말</b>: ${esc(x.t[0])} → <b class="ok-txt">${esc(x.t[1])}</b></div>` : ''}<div style="margin-top:6px"><b>원문</b>: ${esc(x.s || '')}</div>${x.a ? `<div class="f-arts-ref mute small">근거: <span class="xr" data-x="a|${esc(x.a)}">${esc(x.a)}</span></div>` : ''}</div></details>
       </div>`;
@@ -779,7 +800,11 @@
     const st = Math.max(0, r.first - 45);
     const snip = r.first < 0 ? d.x.slice(0, 150) : (st > 0 ? '…' : '') + d.x.slice(st, st + 170) + (st + 170 < d.x.length ? '…' : '');
     return `<div class="fr2" data-fcard="1" ${d.ref ? `data-fpeek="${esc(d.ref)}"` : ''}>
-      <div class="fr2-h"><span class="badge f-b-ref">${badge}</span><span class="fr2-m">${hl(d.t)}</span>${actBtn}</div>
+      <div class="fr2-h">
+        <div class="fr2-tags"><span class="badge f-b-ref">${badge}</span></div>
+        ${actBtn ? `<div class="fr2-acts">${actBtn}</div>` : ''}
+      </div>
+      <div class="fr2-m fr2-ti">${hl(d.t)}</div>
       <div class="fr2-b">${hl(snip)}</div>
     </div>`;
   }

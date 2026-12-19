@@ -28,23 +28,43 @@
 /* 최상단 바로 열기 히어로 카드 */
 .f-hero-wrap{display:grid;gap:10px;margin:6px 0 14px}
 .f-hero{background:var(--card);border:2px solid var(--red);border-radius:14px;padding:14px 18px;box-shadow:0 4px 14px color-mix(in srgb,var(--red) 10%,transparent)}
-.f-hero-top{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px}
-.f-hero-act{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.f-hero-top{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 10px}
+.f-hero-act{display:inline-flex;align-items:center;flex-wrap:wrap;gap:6px;margin-left:auto;flex:none}
+.f-hero-act .sm{padding:5px 11px;min-height:32px;font-size:.82rem;line-height:1.2}
 .f-hero-body{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);font-size:.94rem;line-height:1.65;white-space:pre-line}
 
-/* 카드 헤더 액션 묶음 */
-.fr2-acts{display:inline-flex;gap:6px;margin-left:auto;flex:none}
+/* 검색 카드 헤더·조문 제목 계층 */
+#p-find .fr2-grid .fr2{display:flex;flex-direction:column}
+#p-find .fr2-h{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 8px}
+.fr2-tags{display:inline-flex;align-items:center;flex-wrap:wrap;gap:5px;min-width:0;flex:1 1 auto}
+.fr2-acts{display:inline-flex;align-items:center;gap:6px;margin-left:auto;flex:none}
+#p-find .fr2-acts .sm{padding:4px 10px;min-height:30px;font-size:.8rem;line-height:1.2}
+#p-find .fr2-m{word-break:keep-all;overflow-wrap:break-word;min-width:min(100%,140px)}
+#p-find .fr2-ti{display:block;flex:none;width:100%;margin:9px 0 2px;font-size:1.02rem;font-weight:750;line-height:1.42;letter-spacing:-.02em;color:var(--ink)}
+#p-find .f-hero-ti{font-size:1.1rem;margin:10px 0 0}
+#p-find .fr2-no{color:var(--red-d,var(--red));font-weight:800;margin-right:4px;white-space:nowrap}
+#p-find .fr2-tt{color:var(--ink);font-weight:750}
+#p-find .fr2-b{margin-top:6px;font-size:.9rem;line-height:1.62;color:color-mix(in srgb,var(--ink) 88%,var(--mute))}
 
 /* 배지·연관 1탭 칩 */
 .badge.f-b-kb{background:color-mix(in srgb,var(--red) 14%,transparent);color:var(--red-d,var(--red))}
 .badge.f-b-rd{background:var(--ok-bg);color:var(--ok)}
-.badge.f-b-memo{background:color-mix(in srgb,#f59e0b 16%,transparent);color:#b45309}
+.badge.f-b-memo{background:var(--warn-bg);color:var(--warn)}
 .badge.f-b-sub{background:var(--ink);color:var(--card)}
-.badge.f-b-sen{background:color-mix(in srgb,#6366f1 14%,transparent);color:#4338ca}
-.badge.f-b-drill{background:color-mix(in srgb,#f59e0b 18%,transparent);color:#b45309}
+.badge.f-b-sen{background:color-mix(in srgb,#6366f1 16%,transparent);color:#818cf8}
+.badge.f-b-drill{background:var(--warn-bg);color:var(--warn)}
 .badge.f-b-wrong{background:var(--red-bg);color:var(--red-d,var(--red))}
-.badge.f-b-ref{background:color-mix(in srgb,#0ea5e9 14%,transparent);color:#0369a1}
-.f-rel-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.badge.f-b-ref{background:color-mix(in srgb,#0ea5e9 16%,transparent);color:#38bdf8}
+:root:not([data-theme="dark"]) .badge.f-b-sen{color:#4338ca}
+:root:not([data-theme="dark"]) .badge.f-b-ref{color:#0369a1}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]) .badge.f-b-sen{color:#a5b4fc}
+  :root:not([data-theme="light"]) .badge.f-b-ref{color:#7dd3fc}
+}
+:root[data-theme="dark"] .badge.f-b-sen{color:#a5b4fc}
+:root[data-theme="dark"] .badge.f-b-ref{color:#7dd3fc}
+.f-rel-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;padding-top:10px}
+.f-hero .f-rel-row{margin-top:10px;padding-top:0}
 .f-rel{font:inherit;font-size:.8rem;font-weight:700;padding:4px 10px;min-height:32px;border-radius:99px;border:1px solid var(--line);background:var(--soft);color:var(--ink);cursor:pointer}
 .f-rel:hover{border-color:var(--red);color:var(--red)}
 .f-traps{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);font-size:.88rem;line-height:1.5}
@@ -111,9 +131,11 @@
   .f-hero{padding:11px 12px}
   .f-hero-body{font-size:.88rem;line-height:1.55}
   .fr2{padding:10px 12px;margin:8px 0}
-  .fr2-h{gap:6px}
-  .fr2-acts .sm{padding:4px 9px;min-height:32px;font-size:.8rem}
-  .fr2-b{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:.88rem}
+  #p-find .fr2-h{gap:5px 6px}
+  #p-find .fr2-acts .sm{padding:4px 9px;min-height:32px;font-size:.8rem}
+  #p-find .fr2-ti{margin:7px 0 2px;font-size:.96rem}
+  #p-find .f-hero-ti{font-size:1.02rem;margin-top:8px}
+  #p-find .fr2-b{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:.88rem}
   .fr2 .f-rel-row{display:none}
   .f-sec-h{font-size:.9rem}
   #f-hl-bar{padding:4px 8px;gap:4px;font-size:.82rem}

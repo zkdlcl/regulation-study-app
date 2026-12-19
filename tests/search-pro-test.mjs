@@ -584,6 +584,32 @@ await sleep(400);
 const numHl = await ev(() => [...document.querySelectorAll("#r-body mark.f-hl, #r-body .f-hl-b")].map((el) => el.textContent));
 ok("숫자 변형 '2/3' 원문 보기 → '3분의 2' 하이라이트", numHl.some((t) => /3분의\s*2/.test(t)), JSON.stringify(numHl.slice(0, 5)));
 
+/* ── 9. 통합검색 카드 조문 제목 레이아웃(세로 찌그러짐 방지) 검증 ── */
+await page.setViewport({ width: 1280, height: 800 });
+await searchJump("지급기준액");
+await sleep(300);
+const titleLayout = await ev(() => {
+  const cards = [...document.querySelectorAll("#f-out .fr2-law")];
+  const rows = cards.map((c) => {
+    const cr = c.getBoundingClientRect();
+    const hr = c.querySelector(".fr2-h")?.getBoundingClientRect();
+    const tr = c.querySelector(".fr2-ti")?.getBoundingClientRect();
+    const cs = getComputedStyle(c);
+    const innerW = cr.width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    return {
+      txt: c.querySelector(".fr2-ti")?.textContent.trim() || "",
+      ratio: tr && innerW > 0 ? +(tr.width / innerW).toFixed(2) : 0,
+      belowHeader: !!(hr && tr && tr.top >= hr.bottom - 1),
+      height: tr ? Math.round(tr.height) : 999,
+      hasNo: !!c.querySelector(".fr2-ti .fr2-no"),
+    };
+  });
+  return { count: cards.length, rows };
+});
+ok("통합검색 법령 카드 조문 제목: 헤더 아래 전체 폭 배치 및 세로 찌그러짐 없음('지급기준액')",
+  titleLayout.count >= 3 && titleLayout.rows.every((r) => r.ratio >= 0.95 && r.belowHeader && r.height <= 64 && r.hasNo),
+  JSON.stringify(titleLayout.rows.slice(0, 4)));
+
 ok("페이지 오류 없음", errors.length === 0, errors.join(" | "));
 console.log(res.join("\n"));
 await browser.close();
