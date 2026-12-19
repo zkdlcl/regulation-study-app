@@ -139,7 +139,7 @@ function clozeIn(root, lv){
     const tr = td.parentElement, tb = tr && tr.parentElement;
     if (tb && tb.firstElementChild === tr) return;
     const w = document.createTreeWalker(td, NodeFilter.SHOW_TEXT), nodes = [];
-    while (w.nextNode()){ const n = w.currentNode; if (!n.parentElement.closest('.b, .xr, .amend')) nodes.push(n); }
+    while (w.nextNode()){ const n = w.currentNode; if (!n.parentElement.closest('.b, .xr, .xr-ext, .amend')) nodes.push(n); }
     nodes.forEach((n, k) => {
       const m = n.nodeValue.match(/^(\s*(?:\d+\.\s*|[가-하]\.\s*)?)(.*?)(\s*)$/s); if (!m || !/[가-힣0-9]/.test(m[2]) || /^<?삭제>?(?:\s*<[^>]*>)?$/.test(m[2])) return;
       const num = /\d/.test(m[2]);
@@ -156,7 +156,7 @@ function clozeIn(root, lv){
   $$('.ln', root).forEach(el => {
     if (el.closest('.chap') || CK_SKIP_LINE.test(el.textContent)) return;
     const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), nodes = [];
-    while (w.nextNode()){ const n = w.currentNode; if (!n.parentElement.closest('.b, .xr, .amend, td, .lno')) nodes.push(n); }
+    while (w.nextNode()){ const n = w.currentNode; if (!n.parentElement.closest('.b, .xr, .xr-ext, .amend, td, .lno')) nodes.push(n); }
     nodes.forEach(n => {
       const t = n.nodeValue, re = /(?:https?:\/\/|www\.)[A-Za-z0-9._~:/?#[\]@!$&*+,;=%-]+|[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+\.(?:kr|org|com|net|int|edu|gov|ch)\b|<(?:(?:본조|제목|전문|일부)?(?:개정|신설|삭제|폐지|종전|이동)[^<>]*|\d{4}\.\s*\d{1,2}[^<>]*)>|\[(?:본조|제목|전문|일부)?(?:개정|신설|삭제|폐지|종전|이동)[^\]]*\]|\d{4}\.\s*\d{1,2}\.\s*\d{1,2}\.?|「[^」]+」|[가-힣A-Za-z0-9]+/g; let m, last = 0, hit = false; const out = document.createDocumentFragment();
       while ((m = re.exec(t))){

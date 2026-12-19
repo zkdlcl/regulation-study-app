@@ -17,7 +17,8 @@ const XRE2 = /(인사서식|별표)(?:\s*(?:제\s*)?(\d+)\s*호?(?:\s*의\s*(\d+
 /* 원문 글자와 실제 서식이 다른 참조: 제3조의2 '별표 제25호의 선임증' 은 인사서식 제25호 */
 const XB_ALIAS = new Map([['인사관리시행규칙:25', '인사관리시행규칙:서25']]);
 /* 본문 속 '제N조'·'별표 제N호'·'인사서식 제N호' 를 눌러서 열 수 있는 링크로 바꾼다 (외부 국가법령은 유관법령 패널 또는 law.go.kr 연결) */
-function linkifyNodes(els, lawOf){
+function linkifyNodes(els, lawOf, opts){
+  const allowExt = !(opts && opts.noExt);
   els.forEach(el => {
     const defLaw = lawOf(el), w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), nodes = [];
     while (w.nextNode()){ const n = w.currentNode; if (!n.parentElement.closest('.b, .xr, .xr-ext')) nodes.push(n); }
@@ -37,7 +38,7 @@ function linkifyNodes(els, lawOf){
               const r = resolveExternalLaw(t, m.index, artNo);
               if (r){
                 if (r.kind === 'related'){ key = r.key; kind = 'a'; law = '유관법령'; }
-                else if (r.kind === 'ext'){ ext = r; }
+                else if (r.kind === 'ext' && allowExt){ ext = r; }
               }
             }
             if (!ext && !law) continue;
@@ -63,7 +64,7 @@ function linkifyNodes(els, lawOf){
       if (out){ out.appendChild(document.createTextNode(t.slice(last))); n.parentNode.replaceChild(out, n); }
     });
     /* 2차 패스: 조문 번호 없이 단독으로 쓰인 「국가법령명」도 법제처(law.go.kr)로 연결 */
-    if (typeof isNationalLawName === 'function' && typeof lawGoKrUrl === 'function'){
+    if (allowExt && typeof isNationalLawName === 'function' && typeof lawGoKrUrl === 'function'){
       const w2 = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), nodes2 = [];
       while (w2.nextNode()){ const n = w2.currentNode; if (!n.parentElement.closest('.b, .xr, .xr-ext')) nodes2.push(n); }
       const QLAW_RE = /[「｢]([^」｣]{2,35})[」｣]/g;
@@ -151,7 +152,8 @@ async function renderPeek(){
   const box = $('#pk-body'), ti = $('#pk-ti'), tools = $('#pk-tools');
   $('#pk-back').textContent = PK.stack.length > 1 ? `← ${PK.stack.length - 1}` : '←';
   const ib = (attr, ico, tip, on, extra) => `<button class="pk-ib" ${attr} title="${tip}" aria-label="${tip}" ${on === undefined ? '' : `aria-pressed="${!!on}"`} ${extra || ''}>${ico}</button>`;
-  const modeSeg = `<span class="pk-grp">${[['0', '👁', '원문 그대로'], ['1', '①', '① 숫자·주체 가리기'], ['2', '②', '② 핵심어 + 일부 낱말 가리기'], ['3', '③', '③ 대부분 가리기']].map(m => ib(`data-pkmode="${m[0]}"`, m[1], m[2], (PK.mode || '0') === m[0])).join('')}</span>`;
+  const pm = PK.mode || '0';
+  const modeSeg = `<span class="pk-grp">${[['0', '👁', '원문 그대로'], ['1', '①', '① 숫자·주체 가리기'], ['2', '②', '② 핵심어 + 일부 낱말 가리기'], ['3', '③', '③ 대부분 가리기']].map(m => ib(`data-pkmode="${m[0]}"`, m[1], m[2], pm === m[0])).join('')}</span>`;
   const amendBtn = ib('data-pkamend="1"', '📝', '개정·신설 표시 ' + (S.showAmend ? '끄기' : '켜기'), S.showAmend);
   let root = document.createElement('div'); root.className = 'pk-art';
   if (kind === 'b'){
@@ -160,7 +162,7 @@ async function renderPeek(){
     const rk = byeolReadKey(law, no), rn = S.reads[rk] || 0, bh = byeolHtml(law, no);
     tools.innerHTML = '<div class="pk-bar">' + modeSeg + amendBtn + '<span class="pk-sp"></span>' + (bh ? ib(`data-pkread="${esc(rk)}"`, rn ? '✓' + rn : '＋1', '회독 +1 (지금 ' + rn + '회독)', rn > 0) : '') + '</div>';
     root.innerHTML = bh || '<p class="mute">별표를 찾지 못했습니다.</p>';
-    linkifyNodes($$('.ln, td', root), () => law);
+    linkifyNodes($$('.ln, td', root), () => law, {noExt: pm !== '0'});
   } else {
     const a = await artLookup(law, no);
     if (!a){ ti.textContent = key; tools.innerHTML = ''; root.innerHTML = '<p class="mute">조문을 찾지 못했습니다.</p>'; }
@@ -180,10 +182,10 @@ async function renderPeek(){
         + ib(`data-pkgo="${esc(artId(a))}"`, '↗', '원문에서 보기') + '</div>';
       root.innerHTML = a.html;
       if (typeof polishLines === 'function') polishLines(root);
-      linkifyNodes($$('.ln, td', root), () => law);
+      linkifyNodes($$('.ln, td', root), () => law, {noExt: pm !== '0'});
     }
   }
-  const pm = PK.mode || '0'; $('#pk').dataset.pkrd = pm;
+  $('#pk').dataset.pkrd = pm;
   if (pm === '2' || pm === '3') clozeIn(root, +pm);
   const sub = PK.sub; PK.sub = '';
   box.innerHTML = ''; box.appendChild(root);
@@ -219,8 +221,18 @@ function pkFindSub(root, sub){
   }
   return (mh || mp) ? lns[i0] : null;
 }
-/* 참조 링크는 어느 화면에서 눌러도 현재 화면을 떠나지 않고 패널로 연다 (단, 국가법령 외부 링크 a.xr-ext 는 새 탭 그대로 연다) */
+/* 참조 링크는 어느 화면에서 눌러도 현재 화면을 떠나지 않고 패널로 연다 (단, 국가법령 외부 링크 a.xr-ext 는 새 탭 그대로 연다. 가리기·뻥뚫 상태에서는 차단) */
 document.addEventListener('click', e => {
+  const ext = e.target.closest('a.xr-ext');
+  if (ext){
+    const inHide = !!ext.closest('#p-bt')
+      || (!!ext.closest('#r-body') && R.mode !== '0')
+      || (!!ext.closest('#pk') && (PK.mode || '0') !== '0')
+      || (!!ext.closest('#p-rev') && (R.mode !== '0' || !!ext.closest('.rv-hide')))
+      || !!ext.closest('.b, .bt-tap, .rv-add')
+      || !!e.target.closest('.b, .bt-tap, .rv-add');
+    if (inHide){ e.preventDefault(); return; }
+  }
   const x = e.target.closest('.xr'); if (!x || x.tagName === 'A' || x.classList.contains('xr-ext')) return;
   e.preventDefault(); e.stopPropagation(); const sel = getSelection(); if (sel) sel.removeAllRanges();
   const inPanel = !!x.closest('#pk');
@@ -308,7 +320,7 @@ renderers.rev = function(){
   _rRev();
   { const w = lawsMissingNote(); if (w) $('#p-rev').insertAdjacentHTML('afterbegin', w); }
   const p = $('#p-rev');
-  linkifyNodes($$('.rv-item .ln', p), el => { const l = el.closest('.rv-item').querySelector('.law'); return l ? l.textContent : '조직법'; });
+  linkifyNodes($$('.rv-item .ln', p), el => { const l = el.closest('.rv-item').querySelector('.law'); return l ? l.textContent : '조직법'; }, {noExt: R.mode !== '0' || !!(typeof RV !== 'undefined' && RV.hide)});
   if (R.mode === '2' || R.mode === '3') clozeIn(p, +R.mode);
 };
 
@@ -460,7 +472,7 @@ linkRefs = function(){
   const nOff = Object.keys(S.rskip || {}).filter(k => k.startsWith(R.law + ':')).length;
   const pg = $('#r-prog'); if (pg && (bAll || nOff)) pg.textContent = pg.textContent.replace(/(1회독 이상 \d+\/\d+조)/, `$1${bAll ? ` · 별표 ${bRead}/${bAll}` : ''}${nOff ? ` · 제외 ${nOff}` : ''}`);
   if (pg) pg.textContent = pg.textContent.replace('➖는 −1', '➖는 −1, 3초 누르면 제외');
-  linkifyNodes($$('#r-body .ln, #r-body td'), () => R.law);
+  linkifyNodes($$('#r-body .ln, #r-body td'), () => R.law, {noExt: R.mode !== '0'});
 };
 /* 별표 회독 버튼: '이어 읽기' 위치(setLast)는 조문 기준이므로 건드리지 않는다 */
 document.addEventListener('click', e => {

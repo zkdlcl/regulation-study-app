@@ -29,7 +29,7 @@ function polishLines(root){
     if (el.querySelector('.lno')) return;
     const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
     const n = w.nextNode();
-    if (!n || n.parentElement.closest('.b, .xr, .amend')) return;
+    if (!n || n.parentElement.closest('.b, .xr, .xr-ext, .amend')) return;
     const m = n.nodeValue.match(LEAD_RE);
     if (!m) return;
     const sp = document.createElement('span'); sp.className = 'lno'; sp.textContent = m[1];

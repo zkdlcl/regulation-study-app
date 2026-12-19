@@ -108,6 +108,83 @@ const extCheck = await ev(() => {
 });
 ok("보수운영규정 별표 '최저임금법 제5조' → law.go.kr 외부링크, 규약 14조 '일반규정 제10조' 오링크 없음", extCheck.hasMinWage && extCheck.badSelf === 0 && extCheck.badGyuyak === 0, JSON.stringify(extCheck));
 
+/* 가리기(뻥뚫) 상태에서 외부법령 링크(a.xr-ext) 비활성화 및 클릭 가드 확인 */
+await ev(() => { R.law = "조직법"; R.topic = "0"; showTab("read"); setMode("3"); });
+await sleep(300);
+const hideOrg3 = await ev(() => {
+  const art = document.getElementById("a-조직법:3");
+  const extCnt3 = art ? art.querySelectorAll("a.xr-ext").length : -1;
+  const minBlank = art ? [...art.querySelectorAll(".b")].find((b) => (b.querySelector(".b-real")?.textContent || b.textContent).trim() === "민법") : null;
+  let revToggled = false, hasExtAnc = false;
+  if (minBlank){
+    hasExtAnc = !!minBlank.closest("a.xr-ext");
+    const before = minBlank.classList.contains("rev");
+    minBlank.click();
+    revToggled = minBlank.classList.contains("rev") !== before;
+  }
+  /* 방어적 클릭 가드: R.mode === '3' 에서 임시 a.xr-ext 클릭 시 defaultPrevented === true */
+  const tmp = document.createElement("a");
+  tmp.className = "xr-ext";
+  tmp.href = "https://www.law.go.kr/법령/민법";
+  tmp.target = "_blank";
+  tmp.textContent = "「민법」";
+  document.getElementById("r-body").appendChild(tmp);
+  const evt = new MouseEvent("click", { bubbles: true, cancelable: true });
+  tmp.dispatchEvent(evt);
+  const blocked = evt.defaultPrevented;
+  tmp.remove();
+
+  setMode("1");
+  const art1 = document.getElementById("a-조직법:3");
+  const extCnt1 = art1 ? art1.querySelectorAll("a.xr-ext").length : -1;
+
+  setMode("0");
+  const art0 = document.getElementById("a-조직법:3");
+  const ext0 = art0 ? [...art0.querySelectorAll("a.xr-ext")].some((a) => /민법/.test(a.textContent) && /law\.go\.kr/.test(decodeURIComponent(a.getAttribute("href") || ""))) : false;
+  return { extCnt3, extCnt1, hasMinBlank: !!minBlank, hasExtAnc, revToggled, blocked, ext0 };
+});
+ok("회독(조직법 제3조) 가리기 ①·③ → a.xr-ext 0개 및 클릭 가드 차단",
+  hideOrg3.extCnt3 === 0 && hideOrg3.extCnt1 === 0 && hideOrg3.blocked && hideOrg3.ext0,
+  JSON.stringify(hideOrg3));
+ok("회독(조직법 제3조) 가리기 ③ '민법' 빈칸 → 상위 a.xr-ext 없고 .rev 토글",
+  !hideOrg3.hasMinBlank || (!hideOrg3.hasExtAnc && hideOrg3.revToggled),
+  JSON.stringify(hideOrg3));
+
+/* 보수운영규정 가리기 ③ → a.xr-ext 0개, 원문 복귀 → 복원 */
+await ev(() => { R.law = "보수운영규정"; R.topic = "0"; setMode("3"); });
+await sleep(300);
+const hideBosu = await ev(() => {
+  const cnt3 = document.querySelectorAll("#p-read a.xr-ext").length;
+  setMode("0");
+  const restored = [...document.querySelectorAll("#p-read a.xr-ext")].some((a) => a.textContent === "제5조" && /최저임금법\/제5조/.test(decodeURIComponent(a.getAttribute("href") || "")));
+  return { cnt3, restored };
+});
+ok("보수운영규정 가리기 ③ → a.xr-ext 0개, 원문(0) 복귀 → 최저임금법 제5조 복원", hideBosu.cnt3 === 0 && hideBosu.restored, JSON.stringify(hideBosu));
+
+/* 참조 패널 가리기 ③ → #pk-body a.xr-ext 0개 및 빈칸 클릭 시 .rev 토글 */
+await ev(() => { R.law = "조직법"; R.topic = "0"; setMode("0"); openPeek("a|조직법:3"); });
+await sleep(300);
+const pkMode0 = await ev(() => document.querySelectorAll("#pk-body a.xr-ext").length);
+await ev(() => { document.querySelector('#pk-tools [data-pkmode="3"]')?.click(); });
+await sleep(300);
+const pkMode3 = await ev(() => {
+  const cnt = document.querySelectorAll("#pk-body a.xr-ext").length;
+  const b = document.querySelector("#pk-body .b");
+  let revToggled = false, hasExtAnc = false;
+  if (b){
+    hasExtAnc = !!b.closest("a.xr-ext");
+    const before = b.classList.contains("rev");
+    b.click();
+    revToggled = b.classList.contains("rev") !== before;
+  }
+  closePeek();
+  setMode("0");
+  return { cnt, hasB: !!b, hasExtAnc, revToggled };
+});
+ok("참조 패널(조직법 제3조) 원문(0) 외부링크 존재 · 가리기 ③ 0개 · 빈칸 토글",
+  pkMode0 > 0 && pkMode3.cnt === 0 && (!pkMode3.hasB || (!pkMode3.hasExtAnc && pkMode3.revToggled)),
+  JSON.stringify({ pkMode0, pkMode3 }));
+
 /* card-ref.js 정관:42 관련 인용 → 조직법:23 연결 확인 */
 const crOk = await ev(() => {
   const hits = CARDREF && typeof CARDREF === "object" ? null : null;
