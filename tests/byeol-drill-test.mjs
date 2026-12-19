@@ -47,6 +47,12 @@ try {
   ok("별표5의3 원문 칩 → 참조 패널 열림", peekOk);
   await page.keyboard.press("Escape"); await sleep(150);
 
+  await ev(() => document.querySelector('#table-22 ~ .pd [data-kbart="인사관리시행규칙:별표1"]').click());
+  await sleep(450);
+  const peek1Ok = await ev(() => /인사발령을 위한 구비서류/.test((document.querySelector("#pk") || {}).textContent || ""));
+  ok("별표1 원문 칩 → 참조 패널 열림", peek1Ok);
+  await page.keyboard.press("Escape"); await sleep(150);
+
   // 3) 상황 판정 드릴 전환: 채점 전 해설 숨김 + 접이식 순서 바 존재 → 채점 후 해설·원문 칩 표시 → 완주·오답 재풀이
   await ev(() => document.querySelector('#p-table .pd [data-pdstep="drill"]').click()); await sleep(150);
   ok("드릴 전환 및 첫 문항 표시(채점 전 해설 숨김·보조 사다리 기본 접힘)", await ev(() => {
@@ -56,6 +62,17 @@ try {
     const mini = drillPane.querySelector(".pd-mini-ladder");
     return !drillPane.hidden && opts >= 4 && !ex && !!mini && !mini.open;
   }));
+
+  await ev(() => document.querySelector('#p-table .pd [data-pdcat="hr"]').click()); await sleep(100);
+  const hrInfo = await ev(() => {
+    const ids = D.pDrill.items.filter((x) => x.cat === "hr").map((x) => x.id);
+    return {
+      n: ids.length,
+      hasNew: ["pd-r7", "pd-r8", "pd-r9", "pd-r10"].every((id) => ids.includes(id)),
+      prog: document.querySelector("#p-table .pd .pd-prog")?.textContent || "",
+    };
+  });
+  ok("구비서류·평정(hr) 10문항 및 pd-r7~pd-r10 포함", hrInfo.n === 10 && hrInfo.hasNew && /1 \/ 10/.test(hrInfo.prog), JSON.stringify(hrInfo));
 
   // 카테고리 칩(채용비위 7문항)으로 전환 후 전체 완주 (첫 문항 일부러 오답, 나머지 정답)
   await ev(() => document.querySelector('#p-table .pd [data-pdcat="hire"]').click()); await sleep(100);

@@ -71,7 +71,7 @@ async function newCleanPage(w = 1280, h = 800, scheme) {
   ok("보수운영규정 제3조 2호 기본 암기팁 및 PC 오른쪽 레일 배치(줄바꿈·머리글 관통 없음)",
     s1.hasSeed && s1.inRail && s1.railBelowHeader && s1.noInlineBreak && s1.sideAligned && s1.lnMark && s1.btnHas && s1.cnt === "1",
     JSON.stringify(s1));
-  ok("목차 노란 점·모아보기 개수·초기 S.memos 미오염", s1.tocM && s1.allTxt.includes("1") && s1.memosUntouched, JSON.stringify(s1));
+  ok("목차 노란 점·모아보기 개수·초기 S.memos 미오염", s1.tocM && s1.allTxt.includes("2") && s1.memosUntouched, JSON.stringify(s1));
 
   /* 2) 가리기 모드 스포일러 방지 */
   await ev(() => setMode("1"));
@@ -238,7 +238,7 @@ async function newCleanPage(w = 1280, h = 800, scheme) {
     const stat = document.getElementById("memo-list-stat")?.textContent || "";
     return { n: cards.length, stat };
   });
-  ok("모아보기 시트에 등록된 암기팁 4개 전부 표시", listOk.n === 4 && listOk.stat.includes("4"), JSON.stringify(listOk));
+  ok("모아보기 시트에 등록된 암기팁 5개 전부 표시", listOk.n === 5 && listOk.stat.includes("5"), JSON.stringify(listOk));
 
   await ev(() => document.querySelector('[data-mgo="a|보수운영규정:3|10."]').click());
   await sleep(300);
@@ -258,7 +258,22 @@ async function newCleanPage(w = 1280, h = 800, scheme) {
     has10: !!document.querySelector('#a-보수운영규정\\:3 .memo-note[data-mkey="a|보수운영규정:3|10."]')?.textContent.includes("책의상 빼기"),
     hasByeol: !!document.querySelector("#byeol-보수운영규정-1 + .memo-note")?.textContent.includes("메모전용키워드_호봉기준"),
   }));
-  ok("새로고침 후 사용자 메모 유지", afterReload.allN === 4 && afterReload.has10 && afterReload.hasByeol, JSON.stringify(afterReload));
+  ok("새로고침 후 사용자 메모 유지", afterReload.allN === 5 && afterReload.has10 && afterReload.hasByeol, JSON.stringify(afterReload));
+
+  /* 인사관리시행규칙 별표 제1호 기본 암기팁 표시 확인 */
+  await ev(async () => { await loadLaw("인사관리시행규칙"); openPeek("b|인사관리시행규칙:1"); });
+  await sleep(350);
+  const pkByeol1 = await ev(() => {
+    const note = document.querySelector('#pk-body .memo-note[data-mkey="b|인사관리시행규칙:1"]');
+    return {
+      has: !!note,
+      has3: !!note && note.textContent.includes("봉·정·고"),
+      has5: !!note && note.textContent.includes("주·신·학·자·경"),
+    };
+  });
+  ok("인사관리시행규칙 별표1 기본 암기팁 참조 패널 표시", pkByeol1.has && pkByeol1.has3 && pkByeol1.has5, JSON.stringify(pkByeol1));
+  await ev(() => closePeek());
+  await sleep(150);
 
   /* 시드 삭제 후 새로고침해도 살아나지 않음 */
   await ev(() => {
@@ -274,7 +289,7 @@ async function newCleanPage(w = 1280, h = 800, scheme) {
   const afterSeedDel = await ev(() => ({
     seedGone: !document.querySelector('#a-보수운영규정\\:3 .memo-note[data-mkey="a|보수운영규정:3|2."]'),
     tombstone: !!(S.memos && S.memos["a|보수운영규정:3|2."] && S.memos["a|보수운영규정:3|2."].del === 1),
-    restRemain: ARTMEMO.all().length === 3,
+    restRemain: ARTMEMO.all().length === 4,
   }));
   ok("기본 시드 삭제 후 새로고침해도 되살아나지 않음", afterSeedDel.seedGone && afterSeedDel.tombstone && afterSeedDel.restRemain, JSON.stringify(afterSeedDel));
 
