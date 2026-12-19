@@ -13,7 +13,7 @@ const byeolIdOf = (law, head) => { const m = /^\[(별표|인사서식)(?:\s*제(
 const byeolReadKey = (law, no) => law + ':' + (no.startsWith('서') ? '인사서식' + no.slice(1) : '별표' + no);
 const byeolDomKey = id => { const [, law, no] = id.split('-'); return byeolReadKey(law, no); };
 /* 별표·인사서식 참조 (뒤의 '의N' 은 '제5호의 6'처럼 띄어 써도 읽고, '의 구분' 같은 뒷말은 건드리지 않는다) */
-const XRE2 = /(인사서식|별표)(?:\s*(?:제\s*)?(\d+)\s*호?(?:\s*의\s*(\d+)(?=[에와과의을를이가는은도로,.)\s]|$))?)?|제\s*(\d+)\s*조(?:\s*의\s*(\d+))?(?:\s*(?:제\s*)?\d+\s*항(?:\s*(?:제\s*)?\d+\s*호(?:\s*의\s*\d+)?|\s*[a-zA-Z]+\)|\s*[가-힣]목)?|\s*(?:제\s*)?\d+\s*호(?:\s*의\s*\d+)?(?:\s*[가-힣]목)?|\s*[①-⑳](?:\s*(?:제\s*)?\d+\s*호)?)?|제\s*(\d+)\s*호(?:\s*의\s*(\d+)(?=[에와과의을를이가는은도로,.)\s]|$))?/g;
+const XRE2 = /(인사서식|별표)(?:\s*(?:제\s*)?(\d+)\s*호?(?:\s*의\s*(\d+)(?=[에와과의을를이가는은도로,.)\s]|$))?)?|제\s*(\d+)\s*조(?:\s*의\s*(\d+))?(?:\s*(?:제\s*)?\d+\s*항(?:\s*(?:제\s*)?\d+\s*호(?:\s*의\s*\d+)?(?:\s*[가-힣]목)?|\s*[a-zA-Z]+\)|\s*[가-힣]목)?|\s*(?:제\s*)?\d+\s*호(?:\s*의\s*\d+)?(?:\s*[가-힣]목)?|\s*[①-⑳](?:\s*(?:제\s*)?\d+\s*호)?)?|제\s*(\d+)\s*호(?:\s*의\s*(\d+)(?=[에와과의을를이가는은도로,.)\s]|$))?/g;
 /* 원문 글자와 실제 서식이 다른 참조: 제3조의2 '별표 제25호의 선임증' 은 인사서식 제25호 */
 const XB_ALIAS = new Map([['인사관리시행규칙:25', '인사관리시행규칙:서25']]);
 /* 본문 속 '제N조'·'별표 제N호'·'인사서식 제N호' 를 눌러서 열 수 있는 링크로 바꾼다 (외부 국가법령은 유관법령 패널 또는 law.go.kr 연결) */
@@ -195,31 +195,51 @@ async function renderPeek(){
 }
 function pkFindSub(root, sub){
   const lns = $$('.ln', root); if (!lns.length) return null;
-  const mh = sub.match(/(?:제\s*)?(\d+)\s*항/), mp = sub.match(/[①-⑳]/), ma = sub.match(/([a-zA-Z]+\))(?:\s|$)/), mho = sub.match(/(?:제\s*)?(\d+)\s*호/);
+  const mh = sub.match(/(?:제\s*)?(\d+)\s*항/), mp = sub.match(/[①-⑳]/), ma = sub.match(/([a-zA-Z]+\))(?:\s|$)/);
+  const mho = sub.match(/(?:제\s*)?(\d+)\s*호(?:\s*의\s*(\d+))?/), mmok = sub.match(/([가-힣])\s*목/);
+  const hasCir = lns.some(el => /^\s*[①-⑳]/.test(el.textContent));
+  const hasNumPara = !hasCir && /^\s*1\.(?!\d)/.test(lns[0].textContent);
   let i0 = 0;
   if (mh || mp){
     const cir = mh ? '①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳'[+mh[1] - 1] : mp[0];
-    const reH = new RegExp('^\\s*(?:' + (mh ? mh[1] + '\\.' : '') + (cir ? (mh ? '|' : '') + cir : '') + ')');
-    const idx = lns.findIndex(el => reH.test(el.textContent));
+    let idx = cir ? lns.findIndex(el => new RegExp('^\\s*' + cir).test(el.textContent)) : -1;
+    if (idx < 0 && hasNumPara && mh) idx = lns.findIndex(el => new RegExp('^\\s*' + mh[1] + '\\.(?!\\d)').test(el.textContent));
     if (idx < 0) return null;
     i0 = idx;
-    if (!ma && !mho) return lns[idx];
+    if (!ma && !mho && !mmok) return lns[idx];
   }
   if (ma){
     const reA = new RegExp('(?:^|\\s)' + ma[1].replace(')', '\\)') + '(?=\\s)');
+    const reStop = hasNumPara ? /^\s*(?:\d+\.(?!\d)|[①-⑳])/ : /^\s*[①-⑳]/;
     for (let i = i0; i < lns.length; i++){
-      if (i > i0 && (mh || mp) && /^\s*(?:\d+\.|[①-⑳])/.test(lns[i].textContent)) break;
+      if (i > i0 && (mh || mp) && reStop.test(lns[i].textContent)) break;
       if (reA.test(lns[i].textContent)) return lns[i];
     }
   }
+  let hoIdx = -1;
   if (mho){
-    const reHo = new RegExp('^\\s*' + mho[1] + '\\.');
+    const hoNo = mho[1] + (mho[2] ? '의' + mho[2] : '');
+    const reHo = new RegExp('^\\s*' + hoNo + '\\.(?!\\d)');
     for (let i = i0; i < lns.length; i++){
       if (i > i0 && (mh || mp) && /^\s*[①-⑳]/.test(lns[i].textContent)) break;
-      if (reHo.test(lns[i].textContent)) return lns[i];
+      if (reHo.test(lns[i].textContent)){
+        hoIdx = i;
+        if (!mmok) return lns[i];
+        break;
+      }
     }
   }
-  return (mh || mp) ? lns[i0] : null;
+  if (mmok){
+    const start = hoIdx >= 0 ? hoIdx + 1 : i0;
+    const reM = new RegExp('^\\s*' + mmok[1] + '\\.');
+    for (let i = start; i < lns.length; i++){
+      if (hoIdx >= 0 && /^\s*(?:\d+(?:의\d+)?\.|[①-⑳])/.test(lns[i].textContent)) break;
+      if (hoIdx < 0 && i > i0 && (mh || mp) && /^\s*[①-⑳]/.test(lns[i].textContent)) break;
+      if (reM.test(lns[i].textContent)) return lns[i];
+    }
+    if (hoIdx >= 0) return lns[hoIdx];
+  }
+  return hoIdx >= 0 ? lns[hoIdx] : ((mh || mp) ? lns[i0] : null);
 }
 /* 참조 링크는 어느 화면에서 눌러도 현재 화면을 떠나지 않고 패널로 연다 (단, 국가법령 외부 링크 a.xr-ext 는 새 탭 그대로 연다. 가리기·뻥뚫 상태에서는 차단) */
 document.addEventListener('click', e => {

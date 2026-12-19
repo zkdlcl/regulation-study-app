@@ -198,6 +198,88 @@ const crOk = await ev(() => {
 });
 ok("linkifyNodes('정관' 문맥 '법 제23조') → a|조직법:23", crOk === "a|조직법:23", crOk);
 
+/* ── 2-1. 참조 패널(pkFindSub) 및 card-ref 발췌: 제N항이 N호에 잘못 걸리지 않는지 검증 ── */
+await ev(async () => { await loadLaw("인사관리시행규칙"); });
+await ev(() => { R.law = "인사관리시행규칙"; R.topic = "0"; showTab("read"); drawRead(); });
+await sleep(350);
+const subLinkClick = await ev(() => {
+  const art = document.getElementById("a-인사관리시행규칙:25의2");
+  const xr = art ? [...art.querySelectorAll(".xr")].find((x) => x.dataset.x === "a|운영규정:11의2" && x.dataset.sub === "제2항") : null;
+  if (xr) xr.click();
+  return { found: !!xr, sub: xr ? xr.dataset.sub : "", txt: xr ? xr.textContent : "" };
+});
+await sleep(350);
+const sub11_2 = await ev(() => {
+  const hit = document.querySelector("#pk-body .pk-hit")?.textContent.replace(/\s+/g, " ").trim() || "";
+  closePeek();
+  return hit;
+});
+ok("인사관리시행규칙 제25조의2 → 운영규정 제11조의2제2항 클릭 시 ②항 하이라이트(2호 오링크 없음)",
+  subLinkClick.found && /^②/.test(sub11_2) && sub11_2.includes("제1항의 기간에는") && !/2\.\s*3/.test(sub11_2),
+  JSON.stringify({ subLinkClick, sub11_2: sub11_2.slice(0, 60) }));
+
+const checkSubPeek = async (key, sub) => {
+  await ev((k, s) => openPeek(k, false, s), key, sub);
+  await sleep(300);
+  const hit = await ev(() => {
+    const t = document.querySelector("#pk-body .pk-hit")?.textContent.replace(/\s+/g, " ").trim() || "";
+    closePeek();
+    return t;
+  });
+  return hit;
+};
+const sub53_3 = await checkSubPeek("a|운영규정:53", "제3항");
+ok("운영규정 제53조 제3항 → ③항 하이라이트(3호 오링크 없음)",
+  /^③/.test(sub53_3) && !/병역복무/.test(sub53_3), sub53_3.slice(0, 60));
+
+const sub53_2_1 = await checkSubPeek("a|운영규정:53", "제2항 제1호");
+ok("운영규정 제53조 제2항 제1호 → 1. 직무와 관련되는 하이라이트",
+  /^1\./.test(sub53_2_1) && sub53_2_1.includes("직무와 관련되는"), sub53_2_1.slice(0, 60));
+
+const sub54_7_ga = await checkSubPeek("a|운영규정:54", "제7호 가목");
+ok("운영규정 제54조 제7호 가목 → 가. 자녀 1명에 대하여 하이라이트",
+  /^가\./.test(sub54_7_ga) && sub54_7_ga.includes("자녀 1명에 대하여"), sub54_7_ga.slice(0, 60));
+
+const subCov5 = await checkSubPeek("a|국제적십자규약:5", "제2항 b)");
+ok("국제적십자규약 제5조 제2항 b) → b) 줄 하이라이트",
+  /^b\)/.test(subCov5), subCov5.slice(0, 60));
+
+const subCov14 = await checkSubPeek("a|국제적십자규약:14", "제7항");
+ok("국제적십자규약 제14조 제7항 → 7. 대표자회의는 하이라이트",
+  /^7\./.test(subCov14) && subCov14.includes("대표자회의는"), subCov14.slice(0, 60));
+
+/* card-ref.js 발췌 검증: 인사관리시행규칙 제25조의2 → 운영규정 제11조의2 제2항 */
+const crSub = await ev(async () => {
+  await loadLaw("인사관리시행규칙");
+  const art = D.articles.find((a) => a.type === "a" && a.law === "인사관리시행규칙" && a.no === "25의2");
+  if (!art) return { ok: false, reason: "no art" };
+  const prevSess = BT.sess, prevDone = BT.done, prevQueue = BT.queue, prevI = BT.i, prevChecked = BT.checked;
+  const host = document.createElement("div");
+  host.className = "card";
+  const btArt = document.createElement("div");
+  btArt.id = "bt-art";
+  btArt.innerHTML = art.html;
+  host.appendChild(btArt);
+  const realBt = document.getElementById("bt-art");
+  if (realBt) realBt.id = "bt-art-tmp";
+  document.body.appendChild(host);
+  BT.sess = true; BT.done = false; BT.queue = [art]; BT.i = 0; BT.checked = true;
+  CARDREF.enhanceBtArticle();
+  await new Promise((r) => setTimeout(r, 250));
+  const items = [...host.querySelectorAll(".q-ref-item")].map((it) => ({
+    btn: it.querySelector(".q-ref-btn")?.textContent.replace(/\s+/g, " ").trim() || "",
+    txt: it.querySelector(".q-ref-t")?.textContent.replace(/\s+/g, " ").trim() || "",
+  }));
+  host.remove();
+  if (realBt) realBt.id = "bt-art";
+  BT.sess = prevSess; BT.done = prevDone; BT.queue = prevQueue; BT.i = prevI; BT.checked = prevChecked;
+  const t11 = items.find((x) => x.btn.includes("제11조의2") && x.btn.includes("제2항"));
+  return { items, t11 };
+});
+ok("card-ref.js(인사관리시행규칙 제25조의2) 발췌: 제11조의2제2항 → ②항 원문(2호 오링크 없음)",
+  !!crSub.t11 && /^②/.test(crSub.t11.txt) && crSub.t11.txt.includes("제1항의 기간에는") && !/3∼4급|3~4급/.test(crSub.t11.txt),
+  JSON.stringify(crSub.t11 || crSub.items));
+
 /* ── 3. 통합검색: 조문 직접 파싱 (조직법 23조, 조직법23조, ㅈㅈㅂ23, 운영23-5, 정관 42조 1항, 여비 별표1) ── */
 const searchJump = async (q) => {
   await ev((query) => {

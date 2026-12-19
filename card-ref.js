@@ -29,7 +29,7 @@ const CARDREF = (() => {
   }
 
   function makeMatcher(){
-    return new RegExp(typeof XRE2 !== 'undefined' ? XRE2.source : '(인사서식|별표)(?:\\s*(?:제\\s*)?(\\d+)\\s*호?(?:\\s*의\\s*(\\d+)(?=[에와과의을를이가는은도로,.)\\s]|$))?)?|제\\s*(\\d+)\\s*조(?:\\s*의\\s*(\\d+))?(?:\\s*(?:제\\s*)?\\d+\\s*항(?:\\s*(?:제\\s*)?\\d+\\s*호(?:\\s*의\\s*\\d+)?|\\s*[a-zA-Z]+\\)|\\s*[가-힣]목)?|\\s*(?:제\\s*)?\\d+\\s*호(?:\\s*의\\s*\\d+)?(?:\\s*[가-힣]목)?|\\s*[①-⑳](?:\\s*(?:제\\s*)?\\d+\\s*호)?)?|제\\s*(\\d+)\\s*호(?:\\s*의\\s*(\\d+)(?=[에와과의을를이가는은도로,.)\\s]|$))?', 'g');
+    return new RegExp(typeof XRE2 !== 'undefined' ? XRE2.source : '(인사서식|별표)(?:\\s*(?:제\\s*)?(\\d+)\\s*호?(?:\\s*의\\s*(\\d+)(?=[에와과의을를이가는은도로,.)\\s]|$))?)?|제\\s*(\\d+)\\s*조(?:\\s*의\\s*(\\d+))?(?:\\s*(?:제\\s*)?\\d+\\s*항(?:\\s*(?:제\\s*)?\\d+\\s*호(?:\\s*의\\s*\\d+)?(?:\\s*[가-힣]목)?|\\s*[a-zA-Z]+\\)|\\s*[가-힣]목)?|\\s*(?:제\\s*)?\\d+\\s*호(?:\\s*의\\s*\\d+)?(?:\\s*[가-힣]목)?|\\s*[①-⑳](?:\\s*(?:제\\s*)?\\d+\\s*호)?)?|제\\s*(\\d+)\\s*호(?:\\s*의\\s*(\\d+)(?=[에와과의을를이가는은도로,.)\\s]|$))?', 'g');
   }
 
   function parseMatchesInText(t, defLaw, selfSet, startOffset){
@@ -149,34 +149,46 @@ const CARDREF = (() => {
       const mh = sub.match(/(?:제\s*)?(\d+)\s*항/);
       const mp = sub.match(/[①-⑳]/);
       const ma = sub.match(/([a-zA-Z]+\))(?:\s|$)/);
-      const mho = sub.match(/(?:제\s*)?(\d+)\s*호/);
+      const mho = sub.match(/(?:제\s*)?(\d+)\s*호(?:\s*의\s*(\d+))?/);
       const mmok = sub.match(/([가-힣])\s*목/);
-      let i0 = 0, hitIdx = -1;
+      const hasCir = lns.some(el => /^\s*[①-⑳]/.test(el.textContent));
+      const hasNumPara = !hasCir && /^\s*1\.(?!\d)/.test(lns[0].textContent);
+      let i0 = 0, hitIdx = -1, hoIdx = -1;
       if (mh || mp){
         const cir = mh ? '①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳'[+mh[1] - 1] : mp[0];
-        const reH = new RegExp('^\\s*(?:' + (mh ? mh[1] + '\\.' : '') + (cir ? (mh ? '|' : '') + cir : '') + ')');
-        const idx = lns.findIndex(el => reH.test(el.textContent));
+        let idx = cir ? lns.findIndex(el => new RegExp('^\\s*' + cir).test(el.textContent)) : -1;
+        if (idx < 0 && hasNumPara && mh) idx = lns.findIndex(el => new RegExp('^\\s*' + mh[1] + '\\.(?!\\d)').test(el.textContent));
         if (idx >= 0){ i0 = idx; if (!ma && !mho && !mmok) hitIdx = idx; }
       }
       if (hitIdx < 0 && ma){
         const reA = new RegExp('(?:^|\\s)' + ma[1].replace(')', '\\)') + '(?=\\s)');
+        const reStop = hasNumPara ? /^\s*(?:\d+\.(?!\d)|[①-⑳])/ : /^\s*[①-⑳]/;
         for (let i = i0; i < lns.length; i++){
-          if (i > i0 && (mh || mp) && /^\s*(?:\d+\.|[①-⑳])/.test(lns[i].textContent)) break;
+          if (i > i0 && (mh || mp) && reStop.test(lns[i].textContent)) break;
           if (reA.test(lns[i].textContent)){ hitIdx = i; break; }
         }
       }
       if (hitIdx < 0 && mho){
-        const reHo = new RegExp('^\\s*' + mho[1] + '\\.');
+        const hoNo = mho[1] + (mho[2] ? '의' + mho[2] : '');
+        const reHo = new RegExp('^\\s*' + hoNo + '\\.(?!\\d)');
         for (let i = i0; i < lns.length; i++){
           if (i > i0 && (mh || mp) && /^\s*[①-⑳]/.test(lns[i].textContent)) break;
-          if (reHo.test(lns[i].textContent)){ hitIdx = i; break; }
+          if (reHo.test(lns[i].textContent)){
+            hoIdx = i;
+            if (!mmok) hitIdx = i;
+            break;
+          }
         }
       }
       if (hitIdx < 0 && mmok){
+        const start = hoIdx >= 0 ? hoIdx + 1 : i0;
         const reM = new RegExp('^\\s*' + mmok[1] + '\\.');
-        for (let i = i0; i < lns.length; i++){
+        for (let i = start; i < lns.length; i++){
+          if (hoIdx >= 0 && /^\s*(?:\d+(?:의\d+)?\.|[①-⑳])/.test(lns[i].textContent)) break;
+          if (hoIdx < 0 && i > i0 && (mh || mp) && /^\s*[①-⑳]/.test(lns[i].textContent)) break;
           if (reM.test(lns[i].textContent)){ hitIdx = i; break; }
         }
+        if (hitIdx < 0 && hoIdx >= 0) hitIdx = hoIdx;
       }
       if (hitIdx >= 0){
         const parts = [cleanLineText(lns[hitIdx])];
