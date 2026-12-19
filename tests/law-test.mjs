@@ -1,7 +1,7 @@
 import puppeteer from "puppeteer-core";
 
 const URL = "http://localhost:8765/index.html";
-const browser = await puppeteer.launch({ executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: "new", args: ["--no-sandbox"] });
+const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH || "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: "new", args: ["--no-sandbox"] });
 const errors = [];
 const res = [];
 const ok = (n, c, x = "") => res.push(`${c ? "PASS" : "FAIL"}  ${n} ${x}`);
@@ -168,7 +168,7 @@ await sleep(1200);
 const fail = await page.evaluate(() => ({ txt: document.getElementById("r-body").textContent, retry: !!document.querySelector("[data-lawretry]") }));
 ok("로딩 실패 시 안내 + 다시 시도 버튼", /불러오지 못했습니다/.test(fail.txt) && fail.retry, fail.txt.slice(0, 60));
 await page.evaluate(() => { LAW_INDEX.find((l) => l.law === "감사운영규정").file = "data/laws/audit.json"; document.querySelector("[data-lawretry]").click(); });
-ok("고친 뒤 다시 시도 → 성공", await waitFor(page, () => lawReady("감사운영규정") && document.querySelectorAll("#r-body .art").length === 22));
+ok("고친 뒤 다시 시도 → 성공", await waitFor(page, () => lawReady("감사운영규정") && document.querySelectorAll("#r-body .art").length === 24));
 await page.close();
 
 const real = errors.filter((e) => !/Failed to load resource|favicon|nope\.json|404/.test(e));

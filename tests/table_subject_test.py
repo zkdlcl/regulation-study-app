@@ -25,9 +25,9 @@ class SubjectTableTests(unittest.TestCase):
 
     def test_sections_and_chips(self):
         ids = [int(x) for x in re.findall(r'id="table-(\d+)"', self.html)]
-        self.assertEqual(sorted(ids), list(range(1, 22)))
+        self.assertEqual(sorted(ids), list(range(1, 23)))
         self.assertEqual(ids[-1], 14, '백지 복원은 맨 끝')
-        self.assertEqual(self.html.count('<section class="tsec"'), 21)
+        self.assertEqual(self.html.count('<section class="tsec"'), 22)
         for k, _ in s.CHIPS:
             self.assertIn(f'data-tcat="{k}"', self.html)
         self.assertIn('data-tcat="law"', self.html)
@@ -53,13 +53,15 @@ class SubjectTableTests(unittest.TestCase):
         self.assertIn('data-kbart="인사관리시행규칙:24의4"', self.html)
         self.assertIn('data-kbart="운영규정:57의2"', self.html)
         self.assertIn('[[회계관계직원 등의 책임에 관한 법률]]', self.html)
+        self.assertIn('[[공공감사에 관한 법률]]', self.html)
+        self.assertIn('data-kbart="감사운영규정:24"', self.html)
         self.assertIn('[[1990]]', self.html)
         self.assertIn('1999는 교재 오타', self.html)
         self.assertIn('[[1949]]', self.html)
         self.assertIn('[[2008]]', self.html)
         sec20 = re.search(r'id="table-20".*?</section>', self.html, re.S)[0]
         sec21 = re.search(r'id="table-21".*?</section>', self.html, re.S)[0]
-        self.assertEqual(len(re.findall(r'<tr data-lf="', sec20)), 56)
+        self.assertEqual(len(re.findall(r'<tr data-lf="', sec20)), 57)
         self.assertEqual(len(re.findall(r'<tr data-lf="', sec21)), 44)
 
     def test_changed_source_fails(self):

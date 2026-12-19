@@ -92,18 +92,18 @@ try {
   /* 20·21번 법령·조약 표: 칩 · 서브필터 · 가리기 · 조문 원문 · 모바일/다크 */
   await ev(() => document.querySelector('[data-tcat="law"]').click()); await sleep(200);
   ok("법령·조약 칩: 20·21 + 백지", JSON.stringify(await shown()) === JSON.stringify(["table-20", "table-21", "table-14"]));
-  ok("20번 표 56행 · 21번 표 44행", await ev(() => {
+  ok("20번 표 57행 · 21번 표 44행", await ev(() => {
     const s20 = document.getElementById("table-20").closest(".tsec");
     const s21 = document.getElementById("table-21").closest(".tsec");
-    return s20.querySelectorAll("tbody tr[data-lf]").length === 56 && s21.querySelectorAll("tbody tr[data-lf]").length === 44;
+    return s20.querySelectorAll("tbody tr[data-lf]").length === 57 && s21.querySelectorAll("tbody tr[data-lf]").length === 44;
   }));
   await ev(() => document.getElementById("table-20").closest(".tsec").querySelector('[data-lawf="hot"]').click());
   ok("20번 서브칩 hot 필터", await ev(() => {
     const rows = [...document.getElementById("table-20").closest(".tsec").querySelectorAll("tbody tr[data-lf]:not([hidden])")];
-    return rows.length < 56 && rows.length > 0 && rows.some((r) => /양성평등기본법/.test(r.textContent));
+    return rows.length < 57 && rows.length > 0 && rows.some((r) => /양성평등기본법/.test(r.textContent));
   }));
   await ev(() => document.querySelector("#p-table #hideall").click());
-  ok("20번 가리기 후 법령명 빈칸", await ev(() => document.querySelector("#p-table").classList.contains("hideall") && document.querySelectorAll("#table-20 ~ .tw .bk").length >= 56));
+  ok("20번 가리기 후 법령명 빈칸", await ev(() => document.querySelector("#p-table").classList.contains("hideall") && document.querySelectorAll("#table-20 ~ .tw .bk").length >= 57));
   await ev(() => document.querySelector("#p-table #hideall").click());
   await ev(() => document.getElementById("table-20").closest(".tsec").querySelector('[data-lawf="all"]').click());
   await ev(() => document.getElementById("table-20").closest(".tsec").querySelector('[data-kbart="인사관리시행규칙:24의4"]').click());

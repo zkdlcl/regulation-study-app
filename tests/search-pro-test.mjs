@@ -610,6 +610,54 @@ ok("통합검색 법령 카드 조문 제목: 헤더 아래 전체 폭 배치 �
   titleLayout.count >= 3 && titleLayout.rows.every((r) => r.ratio >= 0.95 && r.belowHeader && r.height <= 64 && r.hasNo),
   JSON.stringify(titleLayout.rows.slice(0, 4)));
 
+/* ── 10. 감사운영규정 제5장 보칙(제23·24조) 회독·외부법령 링크·통합검색 검증 ── */
+await ev(async () => { await loadLaw("감사운영규정"); });
+await ev(() => { R.law = "감사운영규정"; R.topic = "0"; showTab("read"); setMode("0"); drawRead(); });
+await sleep(400);
+const audRead = await ev(() => {
+  const arts = document.querySelectorAll("#r-body .art").length;
+  const chs = [...document.querySelectorAll("#r-body .ch-h .ch-tt")].map((e) => e.textContent.trim());
+  const a23 = document.getElementById("a-감사운영규정:23");
+  const a24 = document.getElementById("a-감사운영규정:24");
+  const ext24 = a24 ? [...a24.querySelectorAll("a.xr-ext")].map((a) => ({ txt: a.textContent, href: decodeURIComponent(a.getAttribute("href") || "") })) : [];
+  return {
+    arts,
+    chs,
+    has23: !!a23 && /시행규칙 또는 지침/.test(a23.textContent),
+    has24: !!a24 && /공공감사에 관한 법률/.test(a24.textContent),
+    ext24,
+  };
+});
+ok("감사운영규정 회독: 24조 · 5장(제5장 보칙) · 제23조·제24조 표시",
+  audRead.arts === 24 && audRead.chs.length === 5 && audRead.chs.some((t) => /보칙/.test(t)) && audRead.has23 && audRead.has24,
+  JSON.stringify({ arts: audRead.arts, chs: audRead.chs, has23: audRead.has23, has24: audRead.has24 }));
+ok("감사운영규정 제24조 '「공공감사에 관한 법률」' → 원문 모드 law.go.kr 외부링크",
+  audRead.ext24.some((e) => /공공감사에 관한 법률/.test(e.txt) && /law\.go\.kr\/법령\/공공감사에 관한 법률/.test(e.href)),
+  JSON.stringify(audRead.ext24));
+
+await ev(() => { setMode("3"); });
+await sleep(250);
+const audHideExt = await ev(() => {
+  const a24 = document.getElementById("a-감사운영규정:24");
+  const cnt = a24 ? a24.querySelectorAll("a.xr-ext").length : -1;
+  setMode("0");
+  return cnt;
+});
+ok("감사운영규정 제24조 가리기 ③ 모드 → a.xr-ext 비활성화(0개)", audHideExt === 0, String(audHideExt));
+
+const ha23 = await searchJump("감사운영규정 23조");
+ok("통합검색 '감사운영규정 23조' → 바로 열기 히어로 카드(감사운영규정:23)", ha23.hasHero && ha23.peekKey === "a|감사운영규정:23", JSON.stringify(ha23));
+const ha24 = await searchJump("감사운영규정 24조");
+ok("통합검색 '감사운영규정 24조' → 바로 열기 히어로 카드(감사운영규정:24)", ha24.hasHero && ha24.peekKey === "a|감사운영규정:24", JSON.stringify(ha24));
+await searchJump("공공감사에 관한 법률");
+await sleep(300);
+const haLaw = await ev(() => ({
+  hasAud24: [...document.querySelectorAll("#f-out .fr2-law")].some((c) => c.dataset.fpeek === "a|감사운영규정:24"),
+  hasTbl20: [...document.querySelectorAll("#f-out .fr2")].some((c) => !!c.querySelector('[data-ftable="20"]')),
+  tbl20HasText: /공공감사에 관한 법률/.test((findIndex().find((d) => d.k === "ref" && d.tableId === "20") || {}).x || ""),
+}));
+ok("통합검색 '공공감사에 관한 법률' → 감사운영규정 제24조 및 20번 표 검색", haLaw.hasAud24 && haLaw.hasTbl20 && haLaw.tbl20HasText, JSON.stringify(haLaw));
+
 ok("페이지 오류 없음", errors.length === 0, errors.join(" | "));
 console.log(res.join("\n"));
 await browser.close();
