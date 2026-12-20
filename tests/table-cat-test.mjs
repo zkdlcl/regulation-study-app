@@ -19,7 +19,7 @@ try {
 
   await ev(() => showTab("table")); await sleep(300);
   ok("칩 9개", (await ev(() => document.querySelectorAll("#p-table .tchips [data-tcat]").length)) === 9);
-  ok("기본 전체 22개 표", (await shown()).length === 22);
+  ok("기본 전체 24개 표", (await shown()).length === 24);
   ok("운영규정 위임 표", await ev(() => {
     const h = document.getElementById("table-19");
     const t = h && h.closest(".tsec").innerText;
@@ -35,6 +35,10 @@ try {
   ok("주체 칩: 2·8·15·16·17 + 백지", JSON.stringify(subj) === JSON.stringify(["table-2", "table-8", "table-15", "table-16", "table-17", "table-14"]), subj.join(","));
   ok("칩 aria-pressed", await ev(() => document.querySelector('[data-tcat="subj"]').getAttribute("aria-pressed") === "true"));
   await page.screenshot({ path: "tests/table-cat-subj.png" });
+
+  await ev(() => document.querySelector('[data-tcat="op"]').click());
+  const opTables = await shown();
+  ok("운영규정 칩: 23·24번 표 포함", opTables.includes("table-23") && opTables.includes("table-24"), opTables.join(","));
 
   await ev(() => document.querySelector('[data-tcat="pay"]').click());
   ok("보수 칩: 15·18 + 백지", JSON.stringify(await shown()) === JSON.stringify(["table-15", "table-18", "table-14"]));
