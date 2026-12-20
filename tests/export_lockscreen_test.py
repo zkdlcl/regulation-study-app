@@ -33,7 +33,7 @@ class ExportTests(unittest.TestCase):
         self.assertEqual(q['answer'], 0)
         self.assertEqual(q['subject'], '정관')
         self.assertEqual(q['source'], '2026년 황해민 (조직법·정관 12/7)')
-        self.assertIn('[잠정]', q['explanation'])
+        self.assertIn('정관 제37조', q['explanation'])
         self.assertFalse(q['core'])
         count = self.by['sen-104-4']
         self.assertEqual(count['options'], ['7개', '6개', '5개', '4개'])
@@ -52,10 +52,11 @@ class ExportTests(unittest.TestCase):
         self.assertIn('past-08-25', self.by)
         sources = {r['source'] for r in self.rows}
         self.assertEqual(sources, {
-            '2024년 4급 기출', '2025년 4급 기출', '2024년 전직시험',
+            '2024년 4급 기출', '2025년 4급 기출', '2024년 전직시험', '2026년 전직시험',
             '2026년 황해민 (국제인도법 11/17)', '2026년 전영민 (국제인도법 11/19)',
             '2026년 전영민 (국제인도법·규약 12/3)', '2026년 전영민 (조직법·정관 12/10)',
             '2026년 이재길 (조직법·정관 12/10)', '2026년 황해민 (조직법·정관 12/7)',
+            '2026년 전권능 (조직법·정관 12/6)',
         })
 
     def test_unsolvable_and_multi(self):
