@@ -251,6 +251,64 @@ await sleep(200);
 const crumbTxt = await ev(() => document.getElementById("r-crumb")?.textContent || "");
 ok("운영규정 별표4 스크롤 시 #r-crumb에 '27개정' 문자열 비오염", !/27개정/.test(crumbTxt), crumbTxt);
 
+/* ── 8. 숨김 처리된 과거 삭제 조문(인사관리시행규칙 10·18·27, 보수 11)의 회독 후보 제외 및 #fab-resume 이동 확인 ── */
+await ev(async () => {
+  await loadLaw("인사관리시행규칙");
+  R.law = "인사관리시행규칙"; R.topic = "0"; drawRead();
+});
+await sleep(400);
+const skipCheck = await ev(() => {
+  const ids = candArts().map((a) => artId(a));
+  return {
+    has10: ids.includes("인사관리시행규칙:10"),
+    has18: ids.includes("인사관리시행규칙:18"),
+    has27: ids.includes("인사관리시행규칙:27"),
+  };
+});
+ok("인사관리시행규칙 candArts에서 숨김 삭제 조문(10·18·27) 제외",
+  !skipCheck.has10 && !skipCheck.has18 && !skipCheck.has27,
+  JSON.stringify(skipCheck));
+
+const resumeCheck = await ev(() => {
+  S.reads = {};
+  S.reads["인사관리시행규칙:18"] = 2;
+  candArts().forEach((a) => { S.reads[artId(a)] = 3; });
+  S.reads["인사관리시행규칙:19"] = 2;
+  drawRead();
+  const t = resumeTarget();
+  return {
+    targetId: t ? artId(t) : null,
+    fabText: document.getElementById("fab-resume")?.textContent.trim() || "",
+  };
+});
+ok("숨겨진 18조 대신 보이는 19조를 3회독 이어 읽기 대상으로 지정",
+  resumeCheck.targetId === "인사관리시행규칙:19" && /3회독\s*·\s*제19조/.test(resumeCheck.fabText),
+  JSON.stringify(resumeCheck));
+
+await ev(() => {
+  window.scrollTo(0, 0);
+  document.getElementById("fab-resume")?.click();
+});
+await sleep(1500);
+const scrollCheck = await ev(() => {
+  const el = document.getElementById("a-인사관리시행규칙:19");
+  return {
+    scrollY: window.scrollY,
+    top: el ? Math.round(el.getBoundingClientRect().top) : null,
+  };
+});
+ok("#fab-resume 클릭 시 제19조 위치로 실제 스크롤 이동",
+  scrollCheck.scrollY > 100 && scrollCheck.top !== null && scrollCheck.top >= -50 && scrollCheck.top <= 400,
+  JSON.stringify(scrollCheck));
+
+await ev(async () => {
+  await loadLaw("보수운영규정");
+  R.law = "보수운영규정"; R.topic = "0"; drawRead();
+});
+await sleep(350);
+const bosuSkip = await ev(() => candArts().map((a) => artId(a)).includes("보수운영규정:11"));
+ok("보수운영규정 candArts에서 숨김 삭제 조문(11조) 제외", !bosuSkip, String(bosuSkip));
+
 ok("페이지 오류 없음", errors.length === 0, errors.join(" | "));
 console.log(res.join("\n"));
 await browser.close();

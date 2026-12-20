@@ -35,6 +35,41 @@
     return { year, dateStr };
   }
 
+  const OLD_ART_CACHE = new WeakMap();
+  function isOldDelArt(a){
+    if (!a || a.type !== 'a') return false;
+    if (OLD_ART_CACHE.has(a)) return OLD_ART_CACHE.get(a);
+    const tmp = document.createElement('div');
+    tmp.innerHTML = a.html || '';
+    const lns = $$('.ln', tmp).filter(ln => !ln.closest('td, .rev27-box'));
+    let realCount = 0;
+    const delInfos = [];
+    lns.forEach(ln => {
+      const info = parseDelLineInfo(ln);
+      if (info){
+        delInfos.push({ ln, info });
+        return;
+      }
+      const cl = ln.cloneNode(true);
+      cl.querySelectorAll('.amend, .ln-madd, .memo-note').forEach(x => x.remove());
+      if (cl.textContent.replace(/<[^>]*>|\[[^\]]*\]/g, '').trim()) realCount++;
+    });
+    let res = false;
+    if (realCount === 0){
+      if (delInfos.length > 0){
+        const maxYear = delInfos.reduce((mx, d) => Math.max(mx, d.info.year), 0);
+        res = maxYear < RECENT_DEL_MIN_YEAR;
+      } else {
+        const tt = String(a.title || '');
+        const t = (tmp.textContent || '').replace(/<[^>]*>|\[[^\]]*\]/g, '').replace(/\s+/g, '');
+        res = /삭제/.test(tt) || !t || /^삭제/.test(t);
+      }
+    }
+    OLD_ART_CACHE.set(a, res);
+    return res;
+  }
+  window.isOldDelArt = isOldDelArt;
+
   function makeRev27Chip(ref){
     const b = document.createElement('button');
     b.type = 'button';
@@ -288,6 +323,20 @@
           el.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
       }
+    };
+  }
+
+  if (typeof resumeRead === 'function'){
+    const _resumeReadRev = resumeRead;
+    resumeRead = function(smooth){
+      const t = typeof resumeTarget === 'function' ? resumeTarget() : null;
+      if (t){
+        const el = document.getElementById('a-' + artId(t));
+        if (el && el.classList.contains('del-old') && getComputedStyle(el).display === 'none'){
+          el.classList.add('del-old-reveal');
+        }
+      }
+      return _resumeReadRev.apply(this, arguments);
     };
   }
 
