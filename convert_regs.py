@@ -242,7 +242,8 @@ def convert(src_name, law, fid, regs):
         is_b = num.startswith('별표')
         if not is_b:
             chidx += 1
-            htxt = (num + ' ' + title).strip() or '서문'
+            hnum = re.sub(r'^제(\d+)조$', r'제\1장', num) if fid == 'ihl' else num
+            htxt = (hnum + ' ' + title).strip() or '서문'
             arts.append({'type': 'h', 'lv': 1, 'text': htxt})
             heads.append({'i': chidx, 'title': htxt})
         prefix = ''
