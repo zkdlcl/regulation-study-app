@@ -4,7 +4,7 @@ import { readFileSync } from "fs";
 /* 기출 근거 DB 연결: 기출 풀이 후 근거 상자, 근거 조문 패널, 회독 배지 */
 const KB = JSON.parse(readFileSync(new globalThis.URL("../kb/exam_kb.json", import.meta.url), "utf8"));
 const URL = "http://localhost:8765/index.html";
-const browser = await puppeteer.launch({ executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: "new", args: ["--no-sandbox"] });
+const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH || "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: "new", args: ["--no-sandbox"] });
 const res = [], errors = [];
 const ok = (n, c, x = "") => res.push(`${c ? "PASS" : "FAIL"}  ${n} ${x}`);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
