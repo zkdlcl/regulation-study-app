@@ -6,7 +6,7 @@ const CN = JSON.parse(readFileSync(new globalThis.URL("../site/cards_new.json", 
 const OLD = 366, NEW = CN.length, G4 = CN.filter((c) => c.t === 21).length, NT = CN.filter((c) => c.t < 21).length;
 
 const URL = "http://localhost:8765/index.html";
-const browser = await puppeteer.launch({ executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: "new", args: ["--no-sandbox"] });
+const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH || "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: "new", args: ["--no-sandbox"] });
 const errors = [];
 const res = [];
 const ok = (n, c, x = "") => res.push(`${c ? "PASS" : "FAIL"}  ${n} ${x}`);
