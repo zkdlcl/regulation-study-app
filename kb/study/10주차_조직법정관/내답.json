@@ -1,0 +1,455 @@
+{
+  "week": 10,
+  "date": "2026-12-23",
+  "label": "조직법·정관",
+  "law": "조직법·정관",
+  "summary": {
+    "풀이": 44,
+    "정답": 23,
+    "오답": 21,
+    "표기없음": 5
+  },
+  "responses": [
+    {
+      "id": "st10-구현지-1",
+      "my": "X",
+      "official": "X",
+      "ok": true,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st10-구현지-2",
+      "my": "O",
+      "official": "X",
+      "ok": false,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st10-구현지-3",
+      "my": "②",
+      "official": "①",
+      "ok": false,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st10-구현지-4",
+      "my": "①",
+      "official": "①",
+      "ok": true,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st10-구현지-5",
+      "my": "위촉, 선출, 조직",
+      "official": "위촉, 추천, 지사 조직",
+      "ok": false,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st10-구현지-6",
+      "my": "세계적, 신뢰, 논쟁사항",
+      "official": "지속적, 신뢰, 적대행위",
+      "ok": false,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st10-신희훈-1",
+      "my": "X",
+      "official": "X",
+      "ok": true,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st10-신희훈-2",
+      "my": "O",
+      "official": "O",
+      "ok": true,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st10-신희훈-3",
+      "my": "④",
+      "official": "④",
+      "ok": true,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st10-신희훈-4",
+      "my": "②",
+      "official": "②",
+      "ok": true,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st10-신희훈-5",
+      "my": "전상자, 재난자, 전시피난",
+      "official": "희생자, 이재민, 외국난민",
+      "ok": false,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st10-신희훈-6",
+      "my": "위원, 법률고문, 운영위원회",
+      "official": "위원, 법률고문, 전국대의원",
+      "ok": false,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st10-김배성-1",
+      "my": "X",
+      "official": "X",
+      "ok": true,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st10-김배성-2",
+      "my": "O",
+      "official": "X",
+      "ok": false,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st10-김배성-3",
+      "my": "②",
+      "official": "③",
+      "ok": false,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st10-김배성-4",
+      "my": "④",
+      "official": "②",
+      "ok": false,
+      "confidence": null,
+      "inferred": true,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st10-김배성-5",
+      "my": "청소년적십자사업, 남북적십자교류사업, 전문위원회",
+      "official": "청소년적십자사업, 남북적십자교류사업, 전문위원회",
+      "ok": true,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st10-김배성-6",
+      "my": "일반회계, 특별회계, 중앙위원회, 시행규칙",
+      "official": "일반회계, 특별회계, 운영위원회, 운영규정",
+      "ok": false,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st10-전권능-1",
+      "my": null,
+      "official": "O",
+      "ok": null,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st10-전권능-2",
+      "my": null,
+      "official": "X",
+      "ok": null,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st10-전권능-3",
+      "my": null,
+      "official": "④",
+      "ok": null,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st10-전권능-4",
+      "my": null,
+      "official": "②",
+      "ok": null,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st10-전권능-5",
+      "my": "자문위원회, , 관하",
+      "official": "자문위원회, 전문위원회, 관하",
+      "ok": false,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st10-전권능-6",
+      "my": "집행, 담당, 관장, 집행",
+      "official": "집행, 관장, 담당, 집행",
+      "ok": false,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st10-박준규-1",
+      "my": "O",
+      "official": "X",
+      "ok": false,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st10-박준규-2",
+      "my": "O",
+      "official": "X",
+      "ok": false,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st10-박준규-3",
+      "my": "④",
+      "official": "④",
+      "ok": true,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st10-박준규-4",
+      "my": "④",
+      "official": "③",
+      "ok": false,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st10-박준규-5",
+      "my": "비상재해, 이동진료소, 산악안전",
+      "official": "비상재해, 이동진료소, 산악안전",
+      "ok": true,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st10-박준규-6",
+      "my": "회원모금, 기부금 영수증, 운영규정",
+      "official": "회비모금, 기부금 영수증, 대통령령",
+      "ok": false,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st10-최강락-1",
+      "my": "X",
+      "official": "X",
+      "ok": true,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st10-최강락-2",
+      "my": "X",
+      "official": "X",
+      "ok": true,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st10-최강락-3",
+      "my": "⑤",
+      "official": "②",
+      "ok": false,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st10-최강락-4",
+      "my": "①",
+      "official": "②",
+      "ok": false,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st10-최강락-5",
+      "my": "군 관련기관, 선전, 표시, 적색 희랍색 표장",
+      "official": "군 의료기관, 사업, 선전, 붉은 희랍식 십자",
+      "ok": false,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st10-최강락-6",
+      "my": "혈액, 청소년적십자, 남북적십자교류",
+      "official": "혈액, 청소년적십자, 남북적십자교류",
+      "ok": true,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st10-신승현-1",
+      "my": "O",
+      "official": "X",
+      "ok": false,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st10-신승현-2",
+      "my": "O",
+      "official": "O",
+      "ok": true,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st10-신승현-3",
+      "my": "③",
+      "official": "③",
+      "ok": true,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st10-신승현-4",
+      "my": "③",
+      "official": "③",
+      "ok": true,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st10-신승현-5",
+      "my": "지사운영위원회",
+      "official": "본사 운영위원회",
+      "ok": false,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st10-신승현-6",
+      "my": "대통령, 보건복지부",
+      "official": "대통령, 보건복지부",
+      "ok": true,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st10-하영진-1",
+      "my": "O",
+      "official": "O",
+      "ok": true,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st10-하영진-2",
+      "my": "O",
+      "official": "O",
+      "ok": true,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st10-하영진-3",
+      "my": null,
+      "official": "X",
+      "ok": null,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st10-하영진-4",
+      "my": "O",
+      "official": "O",
+      "ok": true,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st10-하영진-5",
+      "my": "O",
+      "official": "O",
+      "ok": true,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st10-하영진-6",
+      "my": "②",
+      "official": "②",
+      "ok": true,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st10-하영진-7",
+      "my": "①",
+      "official": "①",
+      "ok": true,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    }
+  ]
+}

@@ -15,9 +15,11 @@ ROOT = Path(__file__).resolve().parents[1]
 STUDY = ROOT / 'kb/study'
 
 
-def same(my, official):
+def same(my, official, kind=None):
     if my is None:
         return None
+    if kind == 'sa':
+        return [re.sub(r'\s+', '', t) for t in my.split(',')] == [re.sub(r'\s+', '', t) for t in official.split(',')]
     return set(my.replace(' ', '').split(',')) == set(official.replace(' ', '').split(','))
 
 
@@ -51,13 +53,13 @@ def body(q):
 
 def collect():
     weeks, items = [], []
-    for d in sorted(STUDY.glob('*주차_*')):
+    for d in sorted(STUDY.glob('*주차_*'), key=lambda p: int(re.match(r'(\d+)주차', p.name).group(1))):
         mine = json.loads((d / '내답.json').read_text(encoding='utf-8'))
         qs = {q['id']: q for q in json.loads((d / '문항.json').read_text(encoding='utf-8'))}
         n = 0
         for r in mine['responses']:
             q = qs[r['id']]
-            ok = same(r['my'], r['official'])
+            ok = same(r['my'], r['official'], q['kind'])
             law, art, cl = art_label(q['art'])
             w = q.get('weak') or {}
             tr = q.get('trap') or {}

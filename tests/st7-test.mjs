@@ -1,7 +1,7 @@
 import puppeteer from 'puppeteer-core';
 
 /* 7주차 재무·여비·감사 운영규정 54문항과 '약점' 탭(과목 칩·별표 참조 패널)을 검증한다. 학습 기록은 건드리지 않는다. */
-const browser = await puppeteer.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: 'new', args: ['--no-sandbox'] });
+const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: 'new', args: ['--no-sandbox'] });
 const page = await browser.newPage(), errors = [], failures = [];
 page.on('pageerror', e => errors.push(e.message));
 const ok = (name, value, extra = '') => { console.log(`${value ? 'PASS' : 'FAIL'}  ${name}${extra ? ' ' + extra : ''}`); if (!value) failures.push(name); };
@@ -30,8 +30,8 @@ try {
   ok('객관식 보기 누락 없음', data.choices);
   ok('주요 정답 전사', data.answers === 'O|④|②|④|②', data.answers);
   ok('내 답은 학습 기록에 seed 하지 않음', data.records === 0);
-  ok('묶음 순서 st6 → st7 → case', /st6,st7,case/.test(data.order), data.order);
-  ok('약점 DB 7주차 45/19 포함', data.weak.weeks.includes('7:45/19') && data.weak.items === 167, data.weak.weeks);
+  ok('묶음 순서 st6 → st7 → st10 → case', /st6,st7,st10,case/.test(data.order), data.order);
+  ok('약점 DB 7주차 45/19 포함', data.weak.weeks.includes('7:45/19') && data.weak.items === 216, data.weak.weeks);
 
   // 기출 탭 묶음 카드 확인
   await page.evaluate(() => showTab('exam'));
@@ -46,7 +46,7 @@ try {
     cards: document.querySelectorAll('#p-weak .wk-card').length,
     subjs: [...document.querySelectorAll('#p-weak [data-wksubj]')].map(b => b.dataset.wksubj),
   }));
-  ok('약점 탭: 전체 틀린 문항 56', wAll.big === '56' && wAll.cards === 56, String(wAll.big));
+  ok('약점 탭: 전체 틀린 문항 77', wAll.big === '77' && wAll.cards === 77, String(wAll.big));
   ok('과목 칩에 재무규정·여비규정·감사운영규정 포함', ['재무규정', '여비규정', '감사운영규정'].every(s => wAll.subjs.includes(s)), wAll.subjs.join(','));
 
   for (const [subj, want] of [['재무규정', 12], ['여비규정', 4], ['감사운영규정', 3]]) {

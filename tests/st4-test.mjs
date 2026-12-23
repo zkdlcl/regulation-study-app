@@ -1,7 +1,7 @@
 import puppeteer from "puppeteer-core";
 
 /* 스터디 4주차(11/5 보수운영규정) 8인 56문항: 묶음·답·화면 */
-const browser = await puppeteer.launch({ executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: "new", args: ["--no-sandbox"] });
+const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH || "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: "new", args: ["--no-sandbox"] });
 const res = [], errors = [];
 const ok = (n, c, x = "") => res.push(`${c ? "PASS" : "FAIL"}  ${n} ${x}`);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -19,7 +19,7 @@ const r = await page.evaluate(() => {
 });
 ok("4주차 56문항", r.n === 56, String(r.n));
 ok("8인 × 7문항", Object.keys(r.by).length === 8 && Object.values(r.by).every((v) => v === 7), JSON.stringify(r.by));
-ok("묶음 순서 st3 → st4 → st5 → st6 → st7 → case", /st3,st4,st5,st6,st7,case/.test(r.xg), r.xg);
+ok("묶음 순서 st3 → st4 → st5 → st6 → st7 → st10 → case", /st3,st4,st5,st6,st7,st10,case/.test(r.xg), r.xg);
 ok("답 확인(최강락-7 ③, 구현지-6 ⑤, 박준규-5 X, 전권능-1 ②, 신승현-6 ④)", r.a === "③,⑤,X,②,④", r.a);
 ok("구현지-6 에 ⑤ 0개 보기", r.five);
 await page.evaluate(() => showTab("exam")); await sleep(500);

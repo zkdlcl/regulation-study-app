@@ -4,7 +4,7 @@ import { readFileSync } from "fs";
 /* 스터디 답지 반영: 공식 답·해설, 이재길 조직법 추가 문항, 가채점 seed 정정(실제 백업 기록으로) */
 const P = JSON.parse(JSON.parse(readFileSync(new globalThis.URL("../backup/progress.json", import.meta.url), "utf8")).json);
 const URL = "http://localhost:8765/index.html";
-const browser = await puppeteer.launch({ executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: "new", args: ["--no-sandbox"] });
+const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH || "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: "new", args: ["--no-sandbox"] });
 const res = [], errors = [];
 const ok = (n, c, x = "") => res.push(`${c ? "PASS" : "FAIL"}  ${n} ${x}`);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

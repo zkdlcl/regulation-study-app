@@ -1,7 +1,7 @@
 import puppeteer from "puppeteer-core";
 
 /* 스터디 2주차 전영민Ⅱ(10/22) 10문항: 공식 답지 정답이 앱에 들어 있다 */
-const browser = await puppeteer.launch({ executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: "new", args: ["--no-sandbox"] });
+const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH || "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: "new", args: ["--no-sandbox"] });
 const res = [], errors = [];
 const ok = (n, c, x = "") => res.push(`${c ? "PASS" : "FAIL"}  ${n} ${x}`);
 const page = await browser.newPage();

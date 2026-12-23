@@ -4,7 +4,7 @@ import { readFileSync } from "fs";
 const raw = JSON.parse(readFileSync(new globalThis.URL("../backup/progress.json", import.meta.url), "utf8"));
 /* 백업은 이미 정정된(st2fix) 기록이므로, 정정 전 서버 기록을 흉내 내려고 표시만 지운다 */
 { const j = JSON.parse(raw.json); delete j.seeds.st2fix; raw.json = JSON.stringify(j); }
-const browser = await puppeteer.launch({ executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: "new", args: ["--no-sandbox"] });
+const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH || "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: "new", args: ["--no-sandbox"] });
 const page = await browser.newPage(); const errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
 await page.evaluateOnNewDocument((remote) => {

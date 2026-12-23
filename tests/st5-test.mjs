@@ -1,7 +1,7 @@
 import puppeteer from 'puppeteer-core';
 
 /* 5주차 원본 그림·복수정답·최초 답 표시와 학습 기록 분리를 검증한다. */
-const browser = await puppeteer.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: 'new', args: ['--no-sandbox'] });
+const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: 'new', args: ['--no-sandbox'] });
 const page = await browser.newPage(), errors = [], failures = [];
 page.on('pageerror', e => errors.push(e.message));
 const ok = (name, value) => { console.log(`${value ? 'PASS' : 'FAIL'}  ${name}`); if (!value) failures.push(name); };
@@ -28,7 +28,7 @@ try {
   ok('객관식 16문항의 보기 누락 없음', data.choices);
   ok('최초 답은 보존하되 풀이 기록은 자동 생성하지 않음', data.mine && data.records === 0);
   ok('문화재 그림이 전권능 5번에만 연결됨', data.imageId === 'st5-전권능-5');
-  ok('묶음 순서', data.order.includes('st4,st5,st6,st7,case'));
+  ok('묶음 순서', data.order.includes('st4,st5,st6,st7,st10,case'));
   await page.evaluate(() => showTab('exam'));
   ok('기출 탭에 5주차 56문항 표시', await page.evaluate(() => [...document.querySelectorAll('#p-exam .pk')].some(el => /5주차/.test(el.textContent) && /56/.test(el.textContent))));
   await page.evaluate(() => {
