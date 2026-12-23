@@ -2,7 +2,7 @@ import puppeteer from "puppeteer-core";
 
 /* 인사관리 시행규칙: 별표 '의N'·인사서식 링크, 범위 양끝 링크, 서식 표(칸 병합) 표시 */
 const URL = "http://localhost:8765/index.html";
-const browser = await puppeteer.launch({ executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: "new", args: ["--no-sandbox"] });
+const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH || "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: "new", args: ["--no-sandbox"] });
 const errors = [];
 const res = [];
 const ok = (n, c, x = "") => res.push(`${c ? "PASS" : "FAIL"}  ${n} ${x}`);

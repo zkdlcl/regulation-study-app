@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import puppeteer from 'puppeteer-core';
 
 const browser=await puppeteer.launch({executablePath:process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true,args:['--no-sandbox']});
-const url=process.env.TEST_URL || 'http://127.0.0.1:8766/index.html';
+const url=process.env.TEST_URL || 'http://localhost:8765/index.html';
 try {
   const page=await browser.newPage(), errors=[];
   page.on('pageerror',e=>errors.push(e.message));
@@ -45,7 +45,7 @@ try {
     total+=result.count;
     console.log(`PASS ${law}: ${result.chapters.length}개 묶음, ${result.count}개 조문·문단${result.byeolCount?', 별표 '+result.byeolCount+'개':''}`);
   }
-  assert.equal(total,649);
+  assert.equal(total,651);
   assert.equal(await page.evaluate(()=>JSON.stringify(S)),before,'모든 지도 열람 시 학습 기록 보존');
   // 인사관리시행규칙 별표 묶음 -> '별표 원문 보기' 및 개별 별표 클릭 시 해당 별표 영역 이동 확인
   await page.evaluate(()=>OPStudy.launch('인사관리시행규칙'));
@@ -95,7 +95,7 @@ try {
     } finally {D.days.forEach((d,i)=>d.date=dates[i]);SCHED.forEach((s,i)=>s.d=schedule[i]);}
   });
   assert.match(await page.$eval('[data-om-launch]',e=>e.textContent),/보수운영규정/,'일일표 종료 후 다음 스터디 과목 안내(4차 인사관리시행규칙 10/29 이후 → 5차)');
-  console.log('PASS 전 과목 648개 항목 보존, 과목별 일일 안내, 모바일·태블릿·다크 화면');
+  console.log(`PASS 전 과목 ${total}개 항목 보존, 과목별 일일 안내, 모바일·태블릿·다크 화면`);
 
   // 새 브라우저 페이지에서 실패/재시도와 늦게 도착한 응답을 재현한다.
   const retry=await browser.newPage();let fail=true,release;

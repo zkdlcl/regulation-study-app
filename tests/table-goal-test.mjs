@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import puppeteer from 'puppeteer-core';
-const browser=await puppeteer.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true,args:['--no-sandbox']});
+const browser=await puppeteer.launch({executablePath:process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true,args:['--no-sandbox']});
 try {
   const p=await browser.newPage(),errors=[];
   p.on('pageerror',e=>errors.push(e.message));
   await p.setViewport({width:1180,height:900});
-  await p.goto(process.env.TEST_URL||'http://127.0.0.1:8766/index.html',{waitUntil:'networkidle0'});
+  await p.goto(process.env.TEST_URL||'http://localhost:8765/index.html',{waitUntil:'networkidle0'});
   await p.evaluate(()=>{R.law='운영규정';showTab('read');});
   assert.equal(await p.$('[data-om-read-map]'),null);
   assert.equal(await p.$$eval('[data-om-global]',es=>es.length),1);
@@ -20,7 +20,7 @@ try {
   const leave=rows.find(t=>t.startsWith('육아휴직'));
   const reduced=rows.find(t=>t.startsWith('육아기 근로시간 단축'));
   assert.match(leave,/만 8세 이하 또는 초등학교 2학년 이하/);
-  assert.match(leave,/임신 중인 직원/);assert.match(leave,/입양한 자녀/);assert.match(leave,/6개월 미만/);
+  assert.match(leave,/임신 중 모성보호/);assert.match(leave,/입양한 자녀/);assert.match(leave,/6개월 미만/);
   assert.match(reduced,/만 12세 이하 또는 초등학교 6학년 이하/);
   assert.equal(await p.evaluate(()=>JSON.stringify(S)),snapshot);
   await p.screenshot({path:'tests/table-10-target.png'});

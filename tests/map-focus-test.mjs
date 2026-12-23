@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import puppeteer from 'puppeteer-core';
 const browser=await puppeteer.launch({executablePath:process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true,args:['--no-sandbox']});
-const url=process.env.TEST_URL || 'http://127.0.0.1:8766/index.html';
+const url=process.env.TEST_URL || 'http://localhost:8765/index.html';
 try {
   const page=await browser.newPage(), errors=[];
   page.on('pageerror',e=>errors.push(e.message));

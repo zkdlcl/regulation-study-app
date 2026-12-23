@@ -1,7 +1,7 @@
 import puppeteer from "puppeteer-core";
 
 /* 회독 +1·−1 을 눌러도 누른 조문이 제자리에 있어야 한다 (국제인도법: 이해 칩이 늦게 붙어 몇 절 아래로 밀리던 오류) */
-const browser = await puppeteer.launch({ executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: "new", args: ["--no-sandbox"] });
+const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH || "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: "new", args: ["--no-sandbox"] });
 const res = [], errors = [];
 const ok = (n, c, x = "") => res.push(`${c ? "PASS" : "FAIL"}  ${n} ${x}`);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

@@ -3,7 +3,7 @@ import puppeteer from "puppeteer-core";
 /* 버튼 안 아이콘(ui7 의 <i class="ic"><svg>)을 눌러도 버튼이 눌려야 한다.
    클릭 처리가 e.target.id 로 버튼을 가리는 곳이 많아, 아이콘이 누름을 가로채면 반응이 없다 (2026-11 모바일: 카드 '몰랐다' 무반응) */
 const URL = process.env.TEST_URL || "http://localhost:8765/index.html";
-const browser = await puppeteer.launch({ executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: "new", args: ["--no-sandbox"] });
+const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH || "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: "new", args: ["--no-sandbox"] });
 const res = [], errors = [];
 const ok = (n, c, x = "") => res.push(`${c ? "PASS" : "FAIL"}  ${n} ${x}`);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

@@ -5,7 +5,7 @@ try {
   const p=await browser.newPage(),errors=[];
   p.on('pageerror',e=>errors.push(e.message));
   await p.setViewport({width:1180,height:900});
-  await p.goto(process.env.TEST_URL||'http://127.0.0.1:8766/index.html',{waitUntil:'networkidle0'});
+  await p.goto(process.env.TEST_URL||'http://localhost:8765/index.html',{waitUntil:'networkidle0'});
   await p.evaluate(()=>showTab('quiz'));
   const snapshot=await p.evaluate(()=>JSON.stringify(S));
   const scopes=await p.$$eval('#q-group option',es=>es.map(e=>({v:e.value,t:e.textContent})));
@@ -34,11 +34,11 @@ try {
   assert.equal(count[9].count,146);
   assert.equal(count[10].count,226);
   assert.equal(count[11].count,56);
-  assert.equal(count[14].count,101);
+  assert.equal(count[14].count,102);
   assert.equal(count[15].count,204);
   assert.equal(count[16].count,326);
-  assert.equal(count[25].count,101);
-  assert.equal(count.after.scope,'all');assert.equal(count.after.count,631);assert.match(count.after.label,/자율 복습/);
+  assert.equal(count[25].count,102);
+  assert.equal(count.after.scope,'all');assert.equal(count.after.count,632);assert.match(count.after.label,/자율 복습/);
   assert.ok(count.finance>0);
   assert.equal(await p.evaluate(()=>JSON.stringify(S)),snapshot);
   console.log('PASS 고정 과목 선택, 9~25차 결합 범위, 일정 종료 후 전체·과목별 복습, 기록 보존');

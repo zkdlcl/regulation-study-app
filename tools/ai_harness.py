@@ -40,7 +40,7 @@ def status():
     print(context or '진행 인계 없음', flush=True)
     if '원격 origin/main' not in context and '원격(origin/main)' not in context:
         print('원격 동기화: origin/main 최신.', flush=True)
-    command(['git', 'status', '--short'])
+    command(['git', '-c', 'core.quotepath=false', 'status', '--short'])
     command(['git', 'branch', '-vv'])
     print('검증 후 git add -A → [작업줄] 커밋 → git pull --rebase → git push (Cloudflare 자동 배포; 아티팩트 게시는 당분간 중단).', flush=True)
 

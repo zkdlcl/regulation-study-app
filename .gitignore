@@ -2,7 +2,6 @@ node_modules/
 *.log
 __pycache__/
 # 테스트가 만드는 화면 캡처·잠금 파일
-/tests/*.png
 /tests/package-lock.json
 # 빌드 중간 산출물 (최종본은 dist/orgmaster.html 에 보관)
 /orgmaster.html
@@ -11,9 +10,11 @@ __pycache__/
 /site/index.html
 /site/data/quiz-*-search.json
 
-# 테스트 화면 캡처 (저장소 루트·tests)
+# 테스트 화면 캡처·임시 스크립트 (저장소 루트·tests)
 /*.png
 tests/*.png
+tests/.tmp-*.mjs
+tests/.harness-*.mjs
 
 # 음성 조각 캐시
 /audio/.cache/

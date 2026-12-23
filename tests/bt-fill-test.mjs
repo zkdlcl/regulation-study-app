@@ -2,7 +2,7 @@ import puppeteer from "puppeteer-core";
 
 /* 뻥뚫 쉬움·보통 빈칸 보충(bt-fill.js): 고른 빈칸 수만큼 채움, 매번 바꾸기/고정, 핵심어 없는 조문도 출제, '약한 것 먼저' 동점 섞기, 세션 안 같은 칸 */
 const URL = process.env.TEST_URL || "http://localhost:8765/index.html";
-const browser = await puppeteer.launch({ executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: "new", args: ["--no-sandbox"] });
+const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH || "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: "new", args: ["--no-sandbox"] });
 const res = [], errors = [];
 const ok = (n, c, x = "") => res.push(`${c ? "PASS" : "FAIL"}  ${n} ${x}`);
 const page = await browser.newPage();

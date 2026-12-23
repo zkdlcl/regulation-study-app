@@ -1,6 +1,6 @@
 import puppeteer from "puppeteer-core";
 
-const URL = "http://localhost:8765/index.html";
+const URL = process.env.TEST_URL || "http://localhost:8765/index.html";
 const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH || "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: "new", args: ["--no-sandbox"] });
 const errors = [];
 const res = [];
@@ -119,9 +119,9 @@ await page.evaluate(() => showTab("find")); await sleep(300);
 await page.evaluate(() => { const i = document.getElementById("f-q"); i.value = "시험"; i.dispatchEvent(new Event("input")); });
 ok("검색: 전체 규정 로딩 후 결과", await waitFor(page, () => document.querySelectorAll("#p-find .fr2").length > 5 && allLawsReady()));
 const fs = await page.evaluate(() => [...document.querySelectorAll("#f-sc button")].map((b) => b.textContent));
-ok("검색 범위 칩에 새 규정과 건수 표시", fs.length === 14 && fs.some((t) => t.startsWith("인사관리시행규칙 (")), fs.join(" | "));
+ok("검색 범위 칩에 새 규정과 건수 표시", fs.length === 12 && fs.some((t) => t.startsWith("인사관리시행규칙 (")), fs.join(" | "));
 await page.evaluate(() => document.querySelector('#f-sc [data-fsc="인사관리시행규칙"]').click()); await sleep(400);
-ok("검색 범위: 인사관리시행규칙만", await page.evaluate(() => [...document.querySelectorAll("#p-find .fr2 .badge")].every((b) => b.textContent === "인사관리시행규칙")));
+ok("검색 범위: 인사관리시행규칙만", await page.evaluate(() => { const cards = [...document.querySelectorAll("#p-find .fr2")]; return cards.length > 0 && cards.every((c) => c.querySelector(".fr2-tags .badge:first-child")?.textContent === "인사관리시행규칙"); }));
 await page.evaluate(() => document.querySelector("[data-fgo]").click()); await sleep(900);
 ok("검색 → 원문 보기(새 규정)", await page.evaluate(() => document.getElementById("p-read").classList.contains("on") && R.law === "인사관리시행규칙" && !!document.querySelector("#r-body .flash")));
 

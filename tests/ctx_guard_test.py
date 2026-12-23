@@ -40,13 +40,16 @@ class PreToolTest(unittest.TestCase):
     def test_read_whole_big_file_denied(self):
         self.assertTrue(denied(read('kb/exam_kb.json')))
         self.assertTrue(denied(read('kb/annot/운영규정.json')))
+        self.assertTrue(denied(read('regs.json')))
+        self.assertTrue(denied(read('site/data/export/lockscreen-quiz.json')))
         self.assertTrue(denied(read('kb/exam_kb.json', limit=5000)))
 
     def test_read_with_limit_allowed(self):
         self.assertFalse(denied(read('kb/annot/운영규정.json', offset=10, limit=120)))
 
     def test_minified_never_readable(self):
-        self.assertTrue(denied(read('regs.json', limit=50)))
+        self.assertTrue(denied(read('quiz/dump.json', limit=50)))
+        self.assertTrue(denied(read('site/data/laws/ihl.json', limit=50)))
 
     def test_small_or_unlisted_allowed(self):
         self.assertFalse(denied(read('CLAUDE.md')))
@@ -55,6 +58,8 @@ class PreToolTest(unittest.TestCase):
     def test_bash_cat_denied_head_allowed(self):
         self.assertTrue(denied(bash('cat kb/exam_kb.json')))
         self.assertTrue(denied(bash(r'Get-Content .\dist\orgmaster.html')))
+        self.assertTrue(denied(bash('cat site/data/quiz-past-search.json')))
+        self.assertTrue(denied(bash('cat site/data/export/lockscreen-quiz.json')))
         self.assertFalse(denied(bash('head -50 kb/exam_kb.json')))
         self.assertFalse(denied(bash('python -X utf8 tools/kbq.py art 운영규정:53')))
         self.assertFalse(denied(bash('grep -n 직권면직 kb/annot/운영규정.json')))

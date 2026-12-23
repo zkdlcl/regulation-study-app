@@ -14,8 +14,9 @@ STATUS = {'확인됨', '일부확인', '확인필요', '개정차이'}
 def load():
     recs = []
     for f in sorted(glob.glob(os.path.join(KB, 'annot', '*.json'))):
-        for r in json.load(open(f, encoding='utf8')):
-            r['_file'] = os.path.basename(f); recs.append(r)
+        with open(f, encoding='utf8') as fp:
+            for r in json.load(fp):
+                r['_file'] = os.path.basename(f); recs.append(r)
     return recs
 
 
@@ -61,22 +62,23 @@ def build(recs, A, E):
         rec = {k: v for k, v in r.items() if not k.startswith('_')}
         rec.update(src=x['src'], year=x['year'], area=x['area'], kind=x['kind'])
         items[r['id']] = rec
-        for k in set(r.get('arts', [])) | {p['art'] for p in r.get('points', []) if p.get('art')}:
+        for k in sorted(set(r.get('arts', [])) | {p['art'] for p in r.get('points', []) if p.get('art')}):
             a = arts[k]; a['n'] += 1; a['ids'].append(r['id']); a['years'].append(x['year']); a['focus'].update(r.get('focus', []))
         for p in r.get('points', []):
             if p.get('trap') and p.get('art'):
                 arts[p['art']]['traps'].append({'orig': p['trap']['orig'], 'alt': p['trap']['alt'], 'id': r['id']})
-    arts = {k: dict(v, years=sorted(set(v['years'])), focus=dict(v['focus'])) for k, v in arts.items()}
+    arts = {k: dict(v, years=sorted(set(v['years'])), focus=dict(sorted(v['focus'].items()))) for k, v in sorted(arts.items())}
     by_law = collections.defaultdict(list)
     for rid, r in items.items(): by_law[r['area']].append(r)
-    stats = {law: {'n': len(rs), 'form': dict(collections.Counter(r['form'] for r in rs)),
-                   'focus': dict(collections.Counter(f for r in rs for f in r['focus'])),
-                   'level': dict(collections.Counter(str(r['level']) for r in rs)),
+    stats = {law: {'n': len(rs), 'form': dict(sorted(collections.Counter(r['form'] for r in rs).items())),
+                   'focus': dict(sorted(collections.Counter(f for r in rs for f in r['focus']).items())),
+                   'level': dict(sorted(collections.Counter(str(r['level']) for r in rs).items())),
                    'case': sum(1 for r in rs if r.get('case')),
-                   'status': dict(collections.Counter(r['status'] for r in rs))} for law, rs in by_law.items()}
-    total = collections.Counter(x['area'] for x in E.values())
-    kb = {'about': '승진고시 기출 근거 DB. 근거는 규정 원문 인용, 출제 기준은 기출.', 'total': dict(total), 'stats': stats, 'arts': arts, 'items': items}
-    json.dump(kb, open(os.path.join(KB, 'exam_kb.json'), 'w', encoding='utf8'), ensure_ascii=False, indent=1)
+                   'status': dict(sorted(collections.Counter(r['status'] for r in rs).items()))} for law, rs in sorted(by_law.items())}
+    total = dict(sorted(collections.Counter(x['area'] for x in E.values()).items()))
+    kb = {'about': '승진고시 기출 근거 DB. 근거는 규정 원문 인용, 출제 기준은 기출.', 'total': total, 'stats': stats, 'arts': arts, 'items': items}
+    with open(os.path.join(KB, 'exam_kb.json'), 'w', encoding='utf8', newline='\n') as fp:
+        json.dump(kb, fp, ensure_ascii=False, indent=1)
     md(kb, A, total)
     return kb
 
@@ -104,7 +106,8 @@ def md(kb, A, total):
             tr = ' · '.join(dict.fromkeys(trap_text(t) for t in v['traps']))
             L.append(f"| {k.split(':', 1)[1]} {A[k]['title']} | {v['n']} | {', '.join(map(str, v['years']))} | {tr} |")
         L.append('')
-    open(os.path.join(KB, '기출기준.md'), 'w', encoding='utf8', newline='\n').write('\n'.join(L))
+    with open(os.path.join(KB, '기출기준.md'), 'w', encoding='utf8', newline='\n') as fp:
+        fp.write('\n'.join(L))
 
 
 if __name__ == '__main__':

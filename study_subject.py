@@ -191,7 +191,8 @@ def subject_table(law, arts):
 
 
 def mnemonic(root):
-    b64 = base64.b64encode(open(os.path.join(root, MNEMO), 'rb').read()).decode()
+    with open(os.path.join(root, MNEMO), 'rb') as fp:
+        b64 = base64.b64encode(fp.read()).decode()
     return ('<h3>18. 지급기준액 암기 그림 · 통상·평균임금 구분 (보수운영규정 제3조)</h3>\n'
             '<p class="mute small">지급기준액 = 통상임금 − 직책보조비·의사 및 약사 등 확보조정비·상여수당 월할금액 (제3조 10호). 직급보조비는 들어갑니다.</p>\n'
             '<details class="mnemo"><summary aria-label="그림 펼치기">🖼</summary>'

@@ -2,7 +2,7 @@ import puppeteer from "puppeteer-core";
 
 /* 듣기 기록: 끝까지 들은 편만 횟수 +1, 편마다 멈춘 자리에서 이어 듣기, 기기 저장소가 비워져도 학습 기록(S.tts)에서 복원, 칩·머리 표시 */
 const URL = process.env.TEST_URL || "http://localhost:8765/index.html";
-const browser = await puppeteer.launch({ executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: "new", args: ["--no-sandbox", "--autoplay-policy=no-user-gesture-required"] });
+const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH || "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: "new", args: ["--no-sandbox", "--autoplay-policy=no-user-gesture-required"] });
 const res = [], errors = [];
 const ok = (n, c, x = "") => res.push(`${c ? "PASS" : "FAIL"}  ${n} ${x}`);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

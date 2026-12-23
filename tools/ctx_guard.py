@@ -18,7 +18,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 WATCH = ['kb/exam_kb.json', 'regs.json', 'quiz/dump.json', 'kb/study/답지.json', 'orgmaster.html',
          'orgmaster.wrapped.html', 'site/index.html', 'dist/orgmaster.html', 'base/orgmaster.base.html',
-         'kb/annot/*.json', 'site/data/laws/*.json', 'site/data/quiz/*.json']
+         'kb/annot/*.json', 'site/data/laws/*.json', 'site/data/quiz/*.json',
+         'site/data/export/*.json', 'site/data/quiz-*-search.json']
 MIN_BYTES = 30_000
 MAX_LIMIT = 400                  # 줄 단위 Read 한도
 READERS = re.compile(r'(?<![\w-])(cat|type|more|less|get-content|gc|python|node)(?![\w-])', re.I)
@@ -225,14 +226,14 @@ def resume(_):
 
 
 def precompact(_):
-    s = subprocess.run(['git', 'status', '--short'], cwd=ROOT, capture_output=True, encoding='utf8', errors='replace').stdout
+    s = subprocess.run(['git', '-c', 'core.quotepath=false', 'status', '--short'], cwd=ROOT, capture_output=True, encoding='utf8', errors='replace').stdout
     (state_dir() / 'ctx-handoff.md').write_text('# 압축 직전 git 상태\n```\n' + s + '```\n', encoding='utf8')
     return {'systemMessage': '압축 직전: 진행 중이던 묶음이 있으면 kbq.py checkpoint 로 한 줄 남겼는지 확인하세요 (git 상태는 .git/study-harness/ctx-handoff.md).'}
 
 
 def stop(_):
     """턴이 끝날 때 미커밋·미푸시만 알린다(커밋은 하지 않는다). SVN 식 규칙 상기용."""
-    st = subprocess.run(['git', 'status', '--porcelain'], cwd=ROOT, capture_output=True, encoding='utf8', errors='replace').stdout
+    st = subprocess.run(['git', '-c', 'core.quotepath=false', 'status', '--porcelain'], cwd=ROOT, capture_output=True, encoding='utf8', errors='replace').stdout
     ahead = subprocess.run(['git', 'rev-list', '--count', '@{u}..HEAD'], cwd=ROOT, capture_output=True, encoding='utf8').stdout.strip()
     dirty = [l for l in st.splitlines() if l.strip()]
     parts = []

@@ -2,7 +2,7 @@ import puppeteer from "puppeteer-core";
 
 /* 복습 카드 버튼 무반응 보호(quiz-tap.js): click 이 안 와도 누름(pointerup)으로 채점, 정답이 보이는데 Q.shown 이 거짓이어도 채점, 두 번 채점하지 않음 */
 const URL = process.env.TEST_URL || "http://localhost:8765/index.html";
-const browser = await puppeteer.launch({ executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: "new", args: ["--no-sandbox"] });
+const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH || "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: "new", args: ["--no-sandbox"] });
 const res = [], errors = [];
 const ok = (n, c, x = "") => res.push(`${c ? "PASS" : "FAIL"}  ${n} ${x}`);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

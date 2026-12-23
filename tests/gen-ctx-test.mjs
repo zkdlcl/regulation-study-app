@@ -3,7 +3,7 @@ import puppeteer from "puppeteer-core";
 /* 현행 원문 문제 보완(gen-ctx.js): 앞 문장을 가리키는 말이 든 국제인도법 문장에는 원문 앞 문장이 붙고, OX 마다 물음 안내가 있다.
    현행 원문 문제 기능이 없는 빌드에서는 아무 일도 하지 않는다(그때는 건너뜀 한 줄만). */
 const URL = process.env.TEST_URL || "http://localhost:8765/index.html";
-const browser = await puppeteer.launch({ executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: "new", args: ["--no-sandbox"] });
+const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH || "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: "new", args: ["--no-sandbox"] });
 const res = [], errors = [];
 const ok = (n, c, x = "") => res.push(`${c ? "PASS" : "FAIL"}  ${n} ${x}`);
 const page = await browser.newPage();

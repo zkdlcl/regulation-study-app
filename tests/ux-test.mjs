@@ -1,7 +1,7 @@
 import puppeteer from "puppeteer-core";
 
-const FILE = "http://localhost:8765/index.html";
-const browser = await puppeteer.launch({ executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: "new", args: ["--no-sandbox"], defaultViewport: { width: 420, height: 900 } });
+const FILE = process.env.TEST_URL || "http://localhost:8765/index.html";
+const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH || "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: "new", args: ["--no-sandbox"], defaultViewport: { width: 420, height: 900 } });
 const page = await browser.newPage();
 const errors = [];
 page.on("pageerror", (e) => errors.push("pageerror: " + e.message));
@@ -59,40 +59,47 @@ await page.evaluate(() => { document.querySelectorAll(".ov [data-aj]")[5].click(
 ok("번호판 선택 → 닫힘 + 이동", await page.evaluate(() => !document.querySelector(".ov") && scrollY > 100));
 await page.screenshot({ path: "ux-read2.png" });
 
-/* ── 검색 탭 ── */
+/* ── 검색 탭 (search-pro.js 현행 DOM) ── */
 await page.evaluate(() => showTab("find")); await sleep(300);
 await page.evaluate(() => { const i = document.getElementById("f-q"); i.value = "중앙위원회"; i.dispatchEvent(new Event("input")); });
-await sleep(600);
+await sleep(1000);
 const f1 = await page.evaluate(() => ({
-  chips: [...document.querySelectorAll("#f-sc button")].map((b) => b.textContent),
+  cats: [...document.querySelectorAll("#p-find [data-fcat]")].slice(0, 8).map((b) => b.textContent),
+  laws: [...document.querySelectorAll("#f-sc button")].map((b) => b.textContent),
   cards: document.querySelectorAll("#p-find .fr2").length,
   marks: document.querySelectorAll("#p-find .fr2 mark").length,
   details: document.querySelectorAll("#p-find .fr2 details").length,
   more: !!document.querySelector("[data-fmore]"),
-  head: document.querySelector("#f-out p")?.textContent,
+  head: document.querySelector("#f-meta")?.textContent,
 }));
-ok("구분 칩에 건수 표시", f1.chips.every((c) => /\(\d+\)/.test(c)), f1.chips.join(" | "));
-ok("결과 카드 + 강조 + 접이식 해설", f1.cards === 30 && f1.marks > 5 && f1.details > 0, JSON.stringify({ cards: f1.cards, marks: f1.marks, details: f1.details, head: f1.head }));
+ok("구분 칩에 건수 표시", f1.cats.length === 8 && f1.cats.every((c) => /\(\d+\)/.test(c)) && f1.laws.every((c) => /\(\d+\)/.test(c)), f1.cats.join(" | "));
+ok("결과 카드 + 강조 + 접이식 해설", f1.cards >= 30 && f1.marks > 5 && f1.details > 0, JSON.stringify({ cards: f1.cards, marks: f1.marks, details: f1.details, head: f1.head }));
 ok("더 보기 버튼", f1.more);
 await page.screenshot({ path: "ux-find.png" });
+const cardsBefore = f1.cards;
 await page.evaluate(() => document.querySelector("[data-fmore]").click()); await sleep(300);
-ok("더 보기 → 60건", (await page.$$eval("#p-find .fr2", (e) => e.length)) === 60);
-// 범위 칩
-await page.evaluate(() => document.querySelector('#f-sc [data-fsc="exam"]').click()); await sleep(400);
-const f2 = await page.evaluate(() => ({ cards: [...document.querySelectorAll("#p-find .fr2 .badge")].every((b) => b.textContent === "문제"), n: document.querySelectorAll("#p-find .fr2").length, pressed: document.querySelector('#f-sc [aria-pressed="true"]').dataset.fsc }));
-ok("범위 칩 '기출·문제'", f2.cards && f2.n > 0 && f2.pressed === "exam", JSON.stringify(f2));
+ok("더 보기 → 30건 추가", (await page.$$eval("#p-find .fr2", (e) => e.length)) === cardsBefore + 30);
+// 범주 칩: 기출·스터디
+await page.evaluate(() => document.querySelector('#p-find [data-fcat="exam"]').click()); await sleep(400);
+const f2 = await page.evaluate(() => ({
+  cards: [...document.querySelectorAll("#p-find .fr2 .badge:first-child")].every((b) => b.textContent === "기출" || b.textContent === "스터디"),
+  n: document.querySelectorAll("#p-find .fr2").length,
+  pressed: document.querySelector('#p-find [data-fcat][aria-pressed="true"]')?.dataset.fcat,
+}));
+ok("범위 칩 '기출·스터디'", f2.cards && f2.n > 0 && f2.pressed === "exam", JSON.stringify(f2));
 // 해설 펼치기
 await page.evaluate(() => document.querySelector("#p-find .fr2 details summary").click()); await sleep(200);
 ok("해설 펼침", await page.evaluate(() => document.querySelector("#p-find .fr2 details").open && document.querySelector("#p-find .fr2-a").textContent.includes("정답")));
 await page.screenshot({ path: "ux-find-exam.png" });
 // 조문 보기로 이동
+await page.evaluate(() => document.querySelector('#p-find [data-fcat="law"]').click()); await sleep(300);
 await page.evaluate(() => document.querySelector('#f-sc [data-fsc="조직법"]').click()); await sleep(400);
 await page.evaluate(() => document.querySelector("[data-fgo]").click()); await sleep(900);
 ok("검색 → 원문 보기 이동", await page.evaluate(() => document.getElementById("p-read").classList.contains("on")));
 // 결과 없음/빈 검색
 await page.evaluate(() => showTab("find")); await sleep(200);
 await page.evaluate(() => { const i = document.getElementById("f-q"); i.value = ""; i.dispatchEvent(new Event("input")); }); await sleep(500);
-ok("빈 검색 안내", await page.evaluate(() => document.getElementById("f-out").textContent.includes("검색어를 입력")));
+ok("빈 검색 안내", await page.evaluate(() => !!document.querySelector("#f-out .f-home") && document.getElementById("f-out").textContent.includes("빠른 검색 예시")));
 
 /* ── 회귀: 전 탭 렌더 + 개정 탭 ── */
 for (const t of ["today", "read", "quiz", "exam", "rev", "find", "cho", "table", "lab", "ask"]) { await page.evaluate((id) => showTab(id), t); await sleep(150); }

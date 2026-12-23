@@ -99,5 +99,46 @@ class HarnessTests(unittest.TestCase):
         self.assertIn('validate', h.auto_commit())
 
 
+spec_rt = importlib.util.spec_from_file_location('rt', REPO/'tools/rt.py')
+rt = importlib.util.module_from_spec(spec_rt)
+spec_rt.loader.exec_module(rt)
+
+
+class RtTests(unittest.TestCase):
+    def test_app_matching(self):
+        for non_app in ('kb/진행/하네스.md', 'kb/README.md', 'docs/다중-AI-협업.md'):
+            self.assertIsNone(rt.APP.match(non_app), non_app)
+        for app_file in ('nav5.css', 'ux8.js', 'kb/annot/정관.json', 'build_artifact.py'):
+            self.assertIsNotNone(rt.APP.match(app_file), app_file)
+
+    def test_git_changed_korean_path(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            with patch.object(rt, 'ROOT', root):
+                subprocess_run = __import__('subprocess').run
+                subprocess_run(['git', 'init', '-b', 'main'], cwd=root, check=True, capture_output=True)
+                subprocess_run(['git', 'config', 'user.name', 'Test'], cwd=root, check=True, capture_output=True)
+                subprocess_run(['git', 'config', 'user.email', 'test@example.invalid'], cwd=root, check=True, capture_output=True)
+                (root / 'README.md').write_text('init\n', encoding='utf8')
+                subprocess_run(['git', 'add', 'README.md'], cwd=root, check=True, capture_output=True)
+                subprocess_run(['git', 'commit', '-m', 'init'], cwd=root, check=True, capture_output=True)
+                p = root / 'kb' / '진행' / '테스트.md'
+                p.parent.mkdir(parents=True)
+                p.write_text('상태: 진행 중\n', encoding='utf8')
+                changed = rt.git_changed()
+                self.assertIn('kb/진행/테스트.md', changed)
+                self.assertFalse(any(rt.APP.match(f) for f in changed))
+
+    def test_find_chrome_prefers_env(self):
+        with patch.dict('os.environ', {'CHROME_PATH': '/custom/chrome'}):
+            self.assertEqual(rt.find_chrome(), '/custom/chrome')
+
+    def test_frozen_tests_excluded_from_select(self):
+        texts = {'smoke-test.mjs': '', 'tts-test.mjs': 'openBar', 'tts-progress-test.mjs': 'openBar'}
+        picked, _ = rt.select(['tts.js'], {k: v for k, v in texts.items() if k not in rt.FROZEN})
+        self.assertNotIn('tts-test.mjs', picked)
+        self.assertNotIn('tts-progress-test.mjs', picked)
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -11,7 +11,7 @@
 
 동결(FROZEN) 테스트는 자동 선택·--all 에서 빠지고 직접 지정할 때만 돈다.
 """
-import argparse, os, re, subprocess, sys, time, urllib.request
+import argparse, os, re, shutil, subprocess, sys, time, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -34,13 +34,35 @@ RULES = [
     (r'^(regs|convert_regs|make_cards)', ['law-test.mjs', 'card-test.mjs']),
     (r'^(base/|build_artifact\.py|site/data/)', []),   # 스모크만 (광범위 변경이면 --all 권장)
 ]
-APP = re.compile(r'^([^/]+\.js|ui7\.[^/]+|base/|build_artifact\.py|kb/(?!진행/)|regs|convert_regs|make_cards|site/data/)')
+APP = re.compile(r'^([^/]+\.(?:js|css)|base/|build_artifact\.py|kb/(?!진행/)(?!.*\.md$)|regs|convert_regs|make_cards|site/data/)')
+
+CHROME_CANDIDATES = (
+    'C:/Program Files/Google/Chrome/Application/chrome.exe',
+    'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
+    'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
+    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+)
+
+
+def find_chrome():
+    """CHROME_PATH 환경변수 → PATH 탐색 → 플랫폼 기본 경로 순으로 Chrome 실행 파일을 찾는다."""
+    env_path = os.environ.get('CHROME_PATH')
+    if env_path:
+        return env_path
+    for name in ('google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser'):
+        found = shutil.which(name)
+        if found:
+            return found
+    for cand in CHROME_CANDIDATES:
+        if Path(cand).is_file():
+            return cand
+    return None
 
 
 def git_changed():
-    out = subprocess.run(['git', 'diff', 'HEAD', '--name-only'], cwd=ROOT, capture_output=True, text=True, encoding='utf8').stdout
-    new = subprocess.run(['git', 'ls-files', '-o', '--exclude-standard'], cwd=ROOT, capture_output=True, text=True, encoding='utf8').stdout
-    return sorted({x.strip().strip('"') for x in (out + new).splitlines() if x.strip()})
+    out = subprocess.run(['git', '-c', 'core.quotepath=false', 'diff', 'HEAD', '--name-only'], cwd=ROOT, capture_output=True, text=True, encoding='utf8').stdout
+    new = subprocess.run(['git', '-c', 'core.quotepath=false', 'ls-files', '-o', '--exclude-standard'], cwd=ROOT, capture_output=True, text=True, encoding='utf8').stdout
+    return sorted({x.strip().strip('"') for x in out.splitlines() + new.splitlines() if x.strip()})
 
 
 def all_tests():
@@ -75,6 +97,9 @@ def select(changed, texts):
                     for t in hit:
                         users.setdefault(t, (f, n))
             continue
+        elif re.fullmatch(r'[^/]+\.css', f) and (ROOT / f).exists():
+            add(name[:-4] + '-test.mjs', f'{f} 같은 이름')
+            continue
         for pat, globs in RULES:
             if re.search(pat, f):
                 for g in globs:
@@ -93,9 +118,9 @@ def server_up():
         return False
 
 
-def run(t, full):
+def run(t, full, env=None):
     a = time.time()
-    p = subprocess.run(['node', f'tests/{t}'] + (['--full'] if full else []), cwd=ROOT, capture_output=True, text=True, encoding='utf8', errors='replace')
+    p = subprocess.run(['node', f'tests/{t}'] + (['--full'] if full else []), cwd=ROOT, env=env, capture_output=True, text=True, encoding='utf8', errors='replace')
     lines = (p.stdout + p.stderr).splitlines()
     fails = [x for x in lines if x.startswith('FAIL')]
     if p.returncode and not fails:
@@ -147,10 +172,14 @@ def main():
         for _ in range(50):
             if server_up(): break
             time.sleep(.1)
+    env = dict(os.environ, TEST_URL=URL)
+    chrome = find_chrome()
+    if chrome:
+        env.setdefault('CHROME_PATH', chrome)
     a, bad = time.time(), 0
     try:
         with ThreadPoolExecutor(o.j) as ex:
-            for t, sec, fails, logs in ex.map(lambda t: run(t, o.full), order):
+            for t, sec, fails, logs in ex.map(lambda t: run(t, o.full, env), order):
                 print(f'{"FAIL" if fails else "ok  "} {sec:5.1f}s {t}')
                 for x in fails: print('    ' + x)
                 if o.verbose:

@@ -114,7 +114,7 @@ python -X utf8 convert_regs.py
 python -X utf8 make_cards.py --progress backup/progress.json
 python -X utf8 build_artifact.py    # kb·스터디 답지 검사가 실패하면 파일을 쓰지 않고 멈춘다
 ```
-브라우저 테스트는 `tests/*-test.mjs`(Puppeteer, `http://localhost:8765/index.html`). 대부분 Chrome 경로가 `C:/Program Files/Google/Chrome/Application/chrome.exe` 로 고정이고, 일부만 `CHROME_PATH` 를 본다. 파이썬 검사는 `tests/*_test.py`(하네스는 `ctx_guard_test.py`·`agents_link_test.py`·`harness_test.py`). 구조도 전용 브라우저는 `python -X utf8 tools/study_harness.py validate`.
+브라우저 테스트는 `tests/*-test.mjs`(Puppeteer, `http://localhost:8765/index.html`). 모든 테스트가 `CHROME_PATH`·`TEST_URL` 을 지원하며 `tools/rt.py`·`tools/study_harness.py` 가 Chrome 경로를 자동 탐색한다. 파이썬 검사는 `tests/*_test.py`(하네스는 `ctx_guard_test.py`·`agents_link_test.py`·`harness_test.py`). 구조도 전용 브라우저는 `python -X utf8 tools/study_harness.py validate`.
 
 ## 고칠 때 자주 깨지는 것
 - **채점 전에 정답을 보여 주지 않는다.** 대화로 문제를 낼 때는 사용자가 답하기 전에 해설·정답·근거를 말하지 않는다(`exam-kb`). 앱에서도 카드는 `reveal` 다음, 사례 빈칸은 채점 다음, 기출 근거 상자(`.kbx`)는 정답 공개 뒤(`kb-ui.js`)다. 시험 직전 모의고사(`exam-mode.js`)는 제출 전까지 `.xres`·`.xex`·`.kbx`·`.xconf` 를 지운다. 함정 훈련은 발문 O/X 를 고르기 전에는 보기가 잠기고, 해설 링크도 채점 뒤에만 붙는다. `blank-mark.js` 는 채점용으로 답 글자를 DOM 에 남기고(투명 `.b-real`, `data-ans`) 화면에는 □ 또는 테두리 상자만 그린다. 그 글자를 지우면 채점이 깨지고, □ 문자열에 답을 넣으면 채점 전에 답이 보인다.

@@ -32,7 +32,8 @@ def norm(s):
 
 
 def _base_data():
-    s = open(os.path.join(ROOT, 'base', 'orgmaster.base.html'), encoding='utf8').read()
+    with open(os.path.join(ROOT, 'base', 'orgmaster.base.html'), encoding='utf8') as fp:
+        s = fp.read()
     m = re.search(r'<script id="data" type="application/json">(.*?)</script>', s, re.S)
     return json.loads(m.group(1))
 
@@ -58,7 +59,8 @@ def articles():
     for law, ex in (D.get('extra') or {}).items():
         _split_extra(law, ex, out)
     for f in glob.glob(os.path.join(ROOT, 'site', 'data', 'laws', '*.json')):
-        d = json.load(open(f, encoding='utf8'))
+        with open(f, encoding='utf8') as fp:
+            d = json.load(fp)
         for a in d['articles']:
             if a['type'] == 'a':
                 out[f"{d['law']}:{a['no']}"] = {'law': d['law'], 'no': a['no'], 'title': a.get('title') or '', 'text': plain(a['html'])}
@@ -88,9 +90,11 @@ def laws_in(text, n=120):
 def exam_items():
     """기출 문항 목록 (id, src, kind, area, q, a, ex)"""
     items = []
-    idx = {q['id']: q['name'] for q in json.load(open(os.path.join(ROOT, 'site', 'quizindex.json'), encoding='utf8'))}
+    with open(os.path.join(ROOT, 'site', 'quizindex.json'), encoding='utf8') as fp:
+        idx = {q['id']: q['name'] for q in json.load(fp)}
     for f in sorted(glob.glob(os.path.join(ROOT, 'site', 'data', 'quiz', 'past-*.json'))):
-        d = json.load(open(f, encoding='utf8'))
+        with open(f, encoding='utf8') as fp:
+            d = json.load(fp)
         for x in d['items']:
             items.append({'id': x['id'], 'src': f"{idx.get(d['id'], d['name'])} {x['no']}번", 'year': int(d['name'][:4]),
                           'kind': x['kind'], 'area': x.get('area') or '', 'q': x['q'], 'a': x.get('a', ''), 'ex': x.get('ex') or ''})

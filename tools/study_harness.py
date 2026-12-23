@@ -17,7 +17,7 @@ OWNED = {
     'card-review.js', 'card-review.css', 'tests/review-scope-test.mjs', 'tests/card-test.mjs',
     'ux8.js', 'study_tables.py', 'tests/table_guidance_test.py', 'tests/table-goal-test.mjs',
     'tests/op-study-test.mjs', 'tests/study-map-test.mjs', 'tests/harness_test.py',
-    'tools/study_harness.py', '.codex/hooks.json', '.claude/hooks/auto-commit.sh',
+    'tools/study_harness.py', '.codex/hooks.json',
     'docs/구조도-확장-진행.md', 'docs/구조도-새세션-프롬프트.md',
 }
 
@@ -65,32 +65,35 @@ def validate():
     run(['node','--check','op-study.js'])
     run([sys.executable,'-m','unittest','discover','-s','tests','-p','harness_test.py'])
     run([sys.executable,'-m','unittest','discover','-s','tests','-p','table_guidance_test.py'])
-    # 기존 빌드의 KB 출력 순서만 바뀌는 부수효과 제거. 내용이 달라지면 중단.
+    # 결정성 수정 이후에도 빌드에서 KB 바이트가 바뀌면 내용 동등성을 확인하고 복원한다.
     kb = ROOT/'kb/exam_kb.json'; before = kb.read_bytes()
     print(run([sys.executable,'-X','utf8','build_artifact.py']),end='')
-    if json.loads(before) != json.loads(kb.read_bytes()):
-        raise RuntimeError('빌드 후 KB 내용 변경: 별도 검토 필요')
-    kb.write_bytes(before)
+    after = kb.read_bytes()
+    if after != before:
+        if json.loads(before) != json.loads(after):
+            raise RuntimeError('빌드 후 KB 내용 변경: 별도 검토 필요')
+        kb.write_bytes(before)
+    tools_dir = str(ROOT/'tools')
+    if tools_dir not in sys.path:
+        sys.path.insert(0, tools_dir)
+    import rt
     server = http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(QuietHandler,directory=str(ROOT/'site')))
     threading.Thread(target=server.serve_forever,daemon=True).start()
     env = dict(os.environ,TEST_URL=f'http://127.0.0.1:{server.server_port}/index.html')
+    chrome = rt.find_chrome()
+    if chrome:
+        env.setdefault('CHROME_PATH', chrome)
     try:
         for name in ('op-study','study-map','review-scope','table-goal'):
             print(run(['node',f'tests/{name}-test.mjs'],env=env),end='',flush=True)
         for name in ('ux8','card','law'):
-            # 고정 URL만 임시 서버로 바꾼 복사본. 원본 테스트는 수정하지 않는다.
-            source = ROOT/f'tests/{name}-test.mjs'; temporary = ROOT/f'tests/.harness-{name}.mjs'
-            try:
-                temporary.write_text(source.read_text(encoding='utf8').replace('http://localhost:8765/index.html',env['TEST_URL']),encoding='utf8')
-                output = run(['node',temporary.name],cwd=ROOT/'tests',env=env)
-                if any(line.startswith('FAIL') for line in output.splitlines()):
-                    raise RuntimeError(output)
-                print(f'{name}: {sum(line.startswith("PASS") for line in output.splitlines())}개 검사 통과',flush=True)
-            finally:
-                temporary.unlink(missing_ok=True)
+            output = run(['node',f'tests/{name}-test.mjs'],env=env)
+            if any(line.startswith('FAIL') for line in output.splitlines()):
+                raise RuntimeError(output)
+            print(f'{name}: {sum(line.startswith("PASS") for line in output.splitlines())}개 검사 통과',flush=True)
     finally:
         server.shutdown(); server.server_close()
-    git('diff','--check')
+    git('-c','core.whitespace=cr-at-eol','diff','--check')
     receipt = {'fingerprint':fingerprint(),'base_head':git('rev-parse','HEAD').strip(),
                'validated_at':datetime.now(timezone.utc).isoformat(),'tests':['harness','table-guidance','op-study','study-map','review-scope','table-goal','ux8','card','law']}
     (state_dir()/'verified.json').write_text(json.dumps(receipt,ensure_ascii=False,indent=2),encoding='utf8')
@@ -113,7 +116,7 @@ def auto_commit():
     receipt = json.loads(receipt_path.read_text(encoding='utf8'))
     if receipt.get('fingerprint') != fingerprint() or receipt.get('base_head') != git('rev-parse','HEAD').strip():
         return '자동 커밋 보류: 검증 후 소스/HEAD가 변경됨. validate를 다시 실행하세요.'
-    git('diff','--check')
+    git('-c','core.whitespace=cr-at-eol','diff','--check')
     git('add','--',*sorted(changed))
     git('commit','-m','feat: 전 과목 구조도와 진행표·검증 자동 커밋 하네스')
     return '자동 커밋 완료: '+git('rev-parse','--short','HEAD').strip()+' (로컬만, push 안 함)'

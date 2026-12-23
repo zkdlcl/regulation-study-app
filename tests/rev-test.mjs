@@ -1,7 +1,7 @@
 import puppeteer from "puppeteer-core";
 
-const FILE = "http://localhost:8765/index.html";
-const browser = await puppeteer.launch({ executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: "new", args: ["--no-sandbox"], defaultViewport: { width: 420, height: 900 } });
+const FILE = process.env.TEST_URL || "http://localhost:8765/index.html";
+const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH || "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: "new", args: ["--no-sandbox"], defaultViewport: { width: 420, height: 900 } });
 const page = await browser.newPage();
 const errors = [];
 page.on("pageerror", (e) => errors.push("pageerror: " + e.message));
@@ -10,13 +10,18 @@ page.on("response", (r) => { if (r.status() >= 400 && !r.url().endsWith("/favico
 const res = [];
 const ok = (n, c, x = "") => res.push(`${c ? "PASS" : "FAIL"}  ${n} ${x}`);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const clickVis = async (sel) => {
+  await page.evaluate((s) => document.querySelector(s)?.scrollIntoView({ block: "center", behavior: "instant" }), sel);
+  await sleep(100);
+  await page.click(sel);
+};
 
 await page.goto(FILE, { waitUntil: "load" });
 await sleep(800);
-const tabs = await page.$$eval(".tab", (els) => els.map((e) => e.textContent.trim()));
-// 탭 이모지는 ui7 에서 선 아이콘(svg)으로 바뀌므로 글자만 본다
+const tabs = await page.$$eval(".tab:not(.gtab)", (els) => els.map((e) => e.textContent.trim()));
+// 탭 이모지는 ui7 에서 선 아이콘(svg)으로 바뀌므로 글자만 보고, nav5 상위 묶음(.gtab)은 제외한다
 ok("탭 목록에 개정 포함", tabs.includes("개정"), JSON.stringify(tabs));
-ok("기존 탭 9개 유지(+개정·약점·함정 훈련)", tabs.length === 12);
+ok("기존 탭 9개 유지(+개정·약점·함정 훈련)", tabs.length === 12, JSON.stringify(tabs));
 
 // 개정 탭 열기
 await page.evaluate(() => showTab("rev"));
@@ -41,18 +46,18 @@ ok("복합 표기 파싱", pm[0].length === 3 && pm[0][2].date === "2025-10-01" 
 await page.screenshot({ path: "rev-recent.png" });
 
 // 연도/법령 필터
-await page.click('[data-year="all"]'); await sleep(200);
+await clickVis('#p-rev [data-year="all"]'); await sleep(200);
 const allShown = await page.$$eval("#p-rev .rv-item", (e) => e.length);
 ok("전체 연도 필터", allShown === info.all, String(allShown));
-await page.click('[data-law="정관"]'); await sleep(200);
+await clickVis('#p-rev [data-law="정관"]'); await sleep(200);
 const lawShown = await page.$$eval("#p-rev .rv-item .law", (e) => e.every((x) => x.textContent === "정관") && e.length);
 ok("법령 필터", lawShown > 0, String(lawShown));
 // 확인 토글
-await page.evaluate(() => document.querySelector("[data-seen]").click()); await sleep(200);
+await page.evaluate(() => document.querySelector("#p-rev [data-seen]").click()); await sleep(200);
 ok("확인 토글 + 저장", await page.evaluate(() => Object.keys(S.revSeen || {}).length === 1 && !!localStorage.getItem("orgmaster.v1").includes("revSeen")));
 
 // 비교 탭: 잘못된 입력
-await page.click('[data-sub="cmp"]'); await sleep(200);
+await clickVis('#p-rev [data-sub="cmp"]'); await sleep(200);
 const bad1 = await page.evaluate(() => revImport("그냥 문장"));
 const bad2 = await page.evaluate(() => revImport('{"changes":[]}'));
 const bad3 = await page.evaluate(() => revImport('{"changes":[{"no":"1"}]}'));
@@ -82,10 +87,10 @@ ok("바뀐 낱말만 표시", cmp.dels.some((d) => d.includes("과반수")) && c
 await page.screenshot({ path: "rev-cmp.png" });
 
 // 가리기 모드
-await page.click("#rv-hide"); await sleep(200);
+await clickVis("#rv-hide"); await sleep(200);
 const hiddenColor = await page.evaluate(() => getComputedStyle(document.querySelector(".rv-hide .rv-add")).color);
 ok("가리기 모드 적용", hiddenColor.includes("0, 0, 0, 0") || hiddenColor === "rgba(0, 0, 0, 0)" || hiddenColor === "transparent", hiddenColor);
-await page.click(".rv-hide .rv-add"); await sleep(100);
+await clickVis(".rv-hide .rv-add"); await sleep(100);
 ok("눌러서 확인", await page.evaluate(() => document.querySelector(".rv-hide .rv-add").classList.contains("rev")));
 await page.screenshot({ path: "rev-cmp-hide.png" });
 
@@ -95,7 +100,7 @@ ok("같은 조문 재등록 시 덮어쓰기", await page.evaluate(() => S.rev.c
 
 // 원문 이동
 await page.evaluate(() => { RV.sub = "recent"; RV.law = "전체"; RV.year = "recent"; renderers.rev(); });
-await page.click("[data-goart]"); await sleep(500);
+await clickVis("#p-rev [data-goart]"); await sleep(500);
 ok("원문 탭으로 이동", await page.evaluate(() => document.getElementById("p-read").classList.contains("on")));
 
 // 기존 탭 렌더 회귀

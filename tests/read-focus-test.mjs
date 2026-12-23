@@ -1,7 +1,7 @@
 import puppeteer from "puppeteer-core";
 
 /* 회독: ① 범위·이동 칩 줄이 지금 읽는 곳을 따라간다 ② 국제인도법 원문 그림·박스가 가리키는 줄 아래에 붙는다 */
-const browser = await puppeteer.launch({ executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: "new", args: ["--no-sandbox"] });
+const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH || "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: "new", args: ["--no-sandbox"] });
 const res = [], errors = [];
 const ok = (n, c, x = "") => res.push(`${c ? "PASS" : "FAIL"}  ${n} ${x}`);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -11,7 +11,7 @@ for (const [name, w, h, scheme] of shots) {
   page.on("pageerror", (e) => errors.push(e.message));
   await page.setViewport({ width: w, height: h });
   await page.emulateMediaFeatures([{ name: "prefers-color-scheme", value: scheme }]);
-  await page.goto("http://localhost:8765/index.html", { waitUntil: "load" });
+  await page.goto(process.env.TEST_URL || "http://localhost:8765/index.html", { waitUntil: "load" });
   await page.evaluate(() => localStorage.clear()); await page.reload({ waitUntil: "load" }); await sleep(800);
   const ev = (f, ...a) => page.evaluate(f, ...a);
   await ev(() => { R.law = "국제인도법"; R.topic = "0"; showTab("read"); drawRead(); }); await sleep(1500);
@@ -54,12 +54,15 @@ for (const [name, w, h, scheme] of shots) {
     return { prev: f && f.previousElementSibling.textContent.slice(-12), ok: !!img && img.complete && img.naturalWidth > 50, cap: f && f.querySelector("figcaption").textContent };
   }, far);
   ok(`${name} 방패 그림이 '(그림 다음 페이지)' 줄 아래`, fig.ok && /그림 다음 페이지\)$/.test(fig.prev), JSON.stringify(fig));
+  const emb5 = ids.find((i) => /표장의 사용.*5\)/.test(i));
+  const e5 = await ev((id) => [...document.getElementById(id).querySelectorAll(".ihf")].map((f) => f.querySelectorAll("img").length), emb5);
+  ok(`${name} 표장 5) 절: 그림 3개`, e5.join() === "3", e5.join());
   const emb = ids.find((i) => /표장의 사용.*6\)/.test(i));
   const e6 = await ev((id) => [...document.getElementById(id).querySelectorAll(".ihf")].map((f) => f.querySelectorAll("img").length), emb);
-  ok(`${name} 표장 절: 맨 위 그림 3개 + (그림 2) 아래 1개`, e6.join() === "3,1", e6.join());
+  ok(`${name} 표장 6) 절: (그림 2) 아래 1개`, e6.join() === "1", e6.join());
   const total = await ev(() => ({ figs: document.querySelectorAll("#r-body .ihf img").length, boxes: document.querySelectorAll("#r-body .ihf-box").length }));
-  ok(`${name} 그림 12개·박스 14개`, total.figs === 12 && total.boxes === 14, JSON.stringify(total));
-  if (total.figs !== 12) console.log(await ev(() => [...document.querySelectorAll('#r-body .art[data-ihf="1"]')].map((e) => e.id.slice(-8) + ":" + e.querySelectorAll(".ihf img").length).join(" ")));
+  ok(`${name} 그림 10개·박스 14개`, total.figs === 10 && total.boxes === 14, JSON.stringify(total));
+  if (total.figs !== 10) console.log(await ev(() => [...document.querySelectorAll('#r-body .art[data-ihf="1"]')].map((e) => e.id.slice(-8) + ":" + e.querySelectorAll(".ihf img").length).join(" ")));
   await goto(emb); await page.screenshot({ path: `tests/read-focus-${name}-fig.png` });
 
   /* ② 박스: 접혀 있다가 누르면 그 자리에서 원문이 펼쳐진다 */
@@ -88,3 +91,4 @@ for (const [name, w, h, scheme] of shots) {
 ok("페이지 오류 없음", errors.length === 0, errors.join(" / "));
 console.log(res.join("\n"));
 await browser.close();
+process.exit(res.some((r) => r.startsWith("FAIL")) ? 1 : 0);

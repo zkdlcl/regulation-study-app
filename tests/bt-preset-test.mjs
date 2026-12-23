@@ -2,7 +2,7 @@ import puppeteer from "puppeteer-core";
 
 /* 뻥뚫 실전 프리셋 칩(ux2.js)·회독 가리기 힌트(ux-polish.js)·채점 후 힌트(ux8.js): 상태 반영·옵션 칩 동기화·저장·줄바꿈 */
 const URL = process.env.TEST_URL || "http://localhost:8765/index.html";
-const browser = await puppeteer.launch({ executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: "new", args: ["--no-sandbox"] });
+const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH || "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: "new", args: ["--no-sandbox"] });
 const res = [], errors = [];
 const ok = (n, c, x = "") => res.push(`${c ? "PASS" : "FAIL"}  ${n} ${x}`);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

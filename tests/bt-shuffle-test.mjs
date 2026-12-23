@@ -2,7 +2,7 @@ import puppeteer from "puppeteer-core";
 
 /* 뻥뚫 🔴: 빈칸 자리 '매번 바꾸기' / '고정', 한 조문 안에서는 다시 그려도 같은 자리, 틀린 칸만 다시는 같은 자리 */
 const URL = "http://localhost:8765/index.html";
-const browser = await puppeteer.launch({ executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: "new", args: ["--no-sandbox"] });
+const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH || "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: "new", args: ["--no-sandbox"] });
 const res = [], errors = [];
 const ok = (n, c, x = "") => res.push(`${c ? "PASS" : "FAIL"}  ${n} ${x}`);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

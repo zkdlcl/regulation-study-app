@@ -2,7 +2,7 @@ import puppeteer from "puppeteer-core";
 
 /* 사례형·원문 빈칸 (kb/study/cases.py, case-bl.js): 묶음, 정답 개수, 빈칸 채점(동의어 오답)·원문 인용, 유형 필터, 숫자키 보호 */
 const URL = process.env.TEST_URL || "http://localhost:8765/index.html";
-const browser = await puppeteer.launch({ executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: "new", args: ["--no-sandbox"] });
+const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH || "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: "new", args: ["--no-sandbox"] });
 const res = [], errors = [];
 const ok = (n, c, x = "") => res.push(`${c ? "PASS" : "FAIL"}  ${n} ${x}`);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
