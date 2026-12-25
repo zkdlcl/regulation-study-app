@@ -33,7 +33,7 @@ const h = await page.evaluate(() => ({
 }));
 ok("섹션 구성(오답노트·법령별·기출 2종)", h.hs.length === 4, h.hs.join(" | "));
 ok("법령별 모아 풀기 11개(유관법령 등 문제 없는 것은 비활성)", h.law === 11, `비활성: ${h.lawDis.join(",")}`);
-ok("스터디 묶음 109개 · 기출 13개(past-13 포함)", h.past === 13 && h.sen === 109 && h.qi === 122, `${h.past}/${h.sen}/${h.qi}`);
+ok("스터디 묶음 110개 · 기출 13개(past-13 포함)", h.past === 13 && h.sen === 110 && h.qi === 123, `${h.past}/${h.sen}/${h.qi}`);
 ok("원문 복원본 10묶음(스터디 1~7·10주차 + 사례형 + 2026) 유지", h.local === 10, String(h.local));
 ok("모아 풀기 문제 수 칩", h.chips.length === 4, h.chips.join(","));
 ok("처음엔 문제 파일 요청 없음", reqs.length === 0);
@@ -147,7 +147,7 @@ ok("연도 필터(2025) + 펼침 유지", yf.n > 0 && yf.n < 101 && yf.open && y
 await click('[data-xsf="2026"]');
 const yf26 = await page.evaluate(async () => {
   const btns = [...document.querySelectorAll("#x-sen [data-xstart]")].map((b) => b.dataset.xstart);
-  const ids = ["sen-099", "sen-100", "sen-101", "sen-102", "sen-103", "sen-104", "sen-105", "sen-106", "sen-107", "sen-108", "sen-109"];
+  const ids = ["sen-099", "sen-100", "sen-101", "sen-102", "sen-103", "sen-104", "sen-105", "sen-106", "sen-107", "sen-108", "sen-109", "sen-110"];
   const loaded = await Promise.all(ids.map((id) => loadQuizGroup(id).then((items) => items.length)));
   const sheet = await loadQuizGroup("sen-102");
   const sheet2 = await loadQuizGroup("sen-103");
@@ -179,7 +179,7 @@ const yf26 = await page.evaluate(async () => {
     s4b4: boxes(sheet4[3].q).join(","),
   };
 });
-ok("2026년 묶음 11개(sen-099~109) 필터 및 문항 로딩", ["sen-099", "sen-100", "sen-101", "sen-102", "sen-103", "sen-104", "sen-105", "sen-106", "sen-107", "sen-108", "sen-109"].every((id) => yf26.btns.includes(id)) && yf26.btns.length === 11 && JSON.stringify(yf26.loaded) === JSON.stringify([10, 10, 10, 10, 10, 10, 10, 9, 10, 10, 10]), JSON.stringify({ btns: yf26.btns, loaded: yf26.loaded }));
+ok("2026년 묶음 12개(sen-099~110) 필터 및 문항 로딩", ["sen-099", "sen-100", "sen-101", "sen-102", "sen-103", "sen-104", "sen-105", "sen-106", "sen-107", "sen-108", "sen-109", "sen-110"].every((id) => yf26.btns.includes(id)) && yf26.btns.length === 12 && JSON.stringify(yf26.loaded) === JSON.stringify([10, 10, 10, 10, 10, 10, 10, 9, 10, 10, 10, 10]), JSON.stringify({ btns: yf26.btns, loaded: yf26.loaded }));
 ok("sen-102 정답·빈칸 칸 수·공식 확정", yf26.kinds === "mcmcsasasaoxoxoxoxox" && yf26.a === "①③|④|명칭, 임원, 재산, 인가|명예지사회장, 명예지부회장, 혈액, 청소년적십자, 남북적십자교류|취득, 양도, 교환, 담보, 인가, 7|X|X|O|X|O" && yf26.b3 === "2,2,2,2" && yf26.b4 === "6,6,2,6,7" && yf26.b5 === "2,2,2,2,2,1" && yf26.prov && yf26.noMine, JSON.stringify(yf26));
 ok("sen-103 정답·유형·내 채점", yf26.k2 === "sasasamcmcoxoxoxoxox" && yf26.a2 === "집행, 관장, 담당|중앙위원회, 결의|인종, 종교적 신념, 정치적 입장|④|①|X|X|X|X|X" && yf26.mine, yf26.a2);
 ok("sen-104 정답·유형·확신", yf26.k3 === "sasasamcmcoxoxoxoxox" && yf26.a3 === "업무 수행|업무수행|취득, 양도, 교환, 담보|②|③|X|X|O|X|O" && yf26.conf, yf26.a3);
