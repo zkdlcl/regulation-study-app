@@ -1,0 +1,1184 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>2025년 4급 기출 1~20번 딥다이브 (2027.1.1 기준)</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%23c5221f'/><path d='M26 14h12v12h12v12H38v12H26V38H14V26h12z' fill='%23fff'/></svg>">
+<style>
+:root {
+  --bg: #f6f7f9;
+  --card: #ffffff;
+  --soft: #f0f2f6;
+  --text: #1b2230;
+  --muted: #5a6475;
+  --border: #dfe4ec;
+  --accent: #1d5fd1;
+  --accent-bg: #e8f0fe;
+  --ok: #137333;
+  --ok-bg: #e6f4ea;
+  --bad: #c5221f;
+  --bad-bg: #fce8e6;
+  --warn: #a05a00;
+  --warn-bg: #fef3dc;
+  --note-bg: #f5f7ff;
+  --note-bd: #5b79f0;
+  --ext-bg: #f3faf6;
+  --ext-bd: #2e8b57;
+  --shadow: 0 2px 10px rgba(20, 32, 60, .06);
+}
+html.dark {
+  --bg: #11151d;
+  --card: #191f2a;
+  --soft: #222938;
+  --text: #e9edf5;
+  --muted: #9aa5b8;
+  --border: #2c3547;
+  --accent: #7aa7ff;
+  --accent-bg: #1f2d47;
+  --ok: #6dd58c;
+  --ok-bg: #173022;
+  --bad: #ff8b83;
+  --bad-bg: #3b1d1c;
+  --warn: #ffd080;
+  --warn-bg: #3a2a12;
+  --note-bg: #1c2438;
+  --note-bd: #6b8cff;
+  --ext-bg: #162922;
+  --ext-bd: #4db37b;
+  --shadow: 0 2px 12px rgba(0, 0, 0, .35);
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", "Malgun Gothic", sans-serif;
+  font-size: 16px;
+  line-height: 1.72;
+  overflow-x: hidden;
+}
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: color-mix(in srgb, var(--card) 92%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+}
+.topbar-in {
+  max-width: 940px;
+  margin: 0 auto;
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.back {
+  text-decoration: none;
+  color: var(--accent);
+  font-weight: 700;
+  font-size: 14px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: var(--accent-bg);
+  white-space: nowrap;
+}
+.brand {
+  font-weight: 800;
+  font-size: 15px;
+  letter-spacing: -0.02em;
+  flex: 1 1 160px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.score-badge {
+  font-weight: 800;
+  font-size: 13px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--bad-bg);
+  color: var(--bad);
+  white-space: nowrap;
+}
+.tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.icon-btn {
+  appearance: none;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--text);
+  border-radius: 999px;
+  padding: 6px 11px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.icon-btn.on {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+main {
+  max-width: 940px;
+  margin: 0 auto;
+  padding: 16px 14px 80px;
+}
+.dash {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 18px;
+  box-shadow: var(--shadow);
+  margin-bottom: 14px;
+}
+.dash h1 {
+  margin: 0 0 6px;
+  font-size: 22px;
+  line-height: 1.35;
+  letter-spacing: -0.02em;
+}
+.sub {
+  margin: 0 0 14px;
+  color: var(--muted);
+  font-size: 13.5px;
+}
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.stat {
+  background: var(--soft);
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+.stat .k { font-size: 12px; color: var(--muted); display: block; }
+.stat .v { font-size: 19px; font-weight: 800; line-height: 1.25; }
+.stat .p { font-size: 12px; color: var(--muted); margin-left: 4px; }
+.stat.bad .v { color: var(--bad); }
+.stat.ok .v { color: var(--ok); }
+.pat-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.pat {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+.pat b { display: block; margin-bottom: 4px; font-size: 13.5px; }
+.gap-alert {
+  background: var(--warn-bg);
+  color: var(--warn);
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+.ctrl-bar {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 12px;
+  margin-bottom: 16px;
+  box-shadow: var(--shadow);
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.chip {
+  appearance: none;
+  border: 1px solid var(--border);
+  background: var(--soft);
+  color: var(--text);
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.chip.on {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+.jump {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.jc {
+  position: relative;
+  appearance: none;
+  min-width: 34px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--text);
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+}
+.jc.ok { background: var(--ok-bg); color: var(--ok); border-color: color-mix(in srgb, var(--ok) 35%, transparent); }
+.jc.bad { background: var(--bad-bg); color: var(--bad); border-color: color-mix(in srgb, var(--bad) 35%, transparent); }
+.jc.dim { opacity: .32; }
+.jdot { position: absolute; top: -2px; right: 3px; color: var(--warn); font-size: 14px; line-height: 1; }
+.qcard {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-left: 5px solid var(--ok);
+  border-radius: 16px;
+  padding: 18px;
+  margin-bottom: 16px;
+  box-shadow: var(--shadow);
+  scroll-margin-top: 68px;
+}
+.qcard.bad { border-left-color: var(--bad); }
+.qcard.hidden { display: none; }
+.qhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.qhead-left { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.qno { font-weight: 900; font-size: 18px; letter-spacing: -0.02em; }
+.pill {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.pill-cat { background: var(--soft); color: var(--muted); }
+.pill-ok { background: var(--ok-bg); color: var(--ok); }
+.pill-bad { background: var(--bad-bg); color: var(--bad); }
+.pill-warn { background: var(--warn-bg); color: var(--warn); }
+.qans-pair { font-size: 13.5px; color: var(--muted); white-space: nowrap; }
+.qans-pair b { color: var(--text); }
+.qans-pair .ans-b { color: var(--ok); }
+.qans-pair .sep { margin: 0 5px; opacity: .5; }
+.qtitle { margin: 2px 0 2px; font-size: 19px; line-height: 1.38; letter-spacing: -0.02em; }
+.qref { font-size: 12.5px; color: var(--muted); margin-bottom: 12px; }
+.qbox {
+  background: var(--soft);
+  border-radius: 12px;
+  padding: 13px 14px;
+  margin-bottom: 12px;
+  font-size: 14.5px;
+  line-height: 1.65;
+}
+.q-stem { margin: 0 0 6px; font-weight: 600; }
+.bogi-hd { font-weight: 800; font-size: 13px; color: var(--muted); margin: 8px 0 4px; }
+.bogi-sub { font-weight: 700; margin: 8px 0 2px; color: var(--accent); }
+.bogi-ln { padding-left: 12px; text-indent: -12px; margin: 3px 0; }
+.opts { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--border); display: grid; gap: 4px; }
+.opt { font-size: 14px; padding-left: 4px; }
+.blk {
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin-top: 10px;
+  border: 1px solid var(--border);
+}
+.blk h3 { margin: 0 0 8px; font-size: 14.5px; font-weight: 800; letter-spacing: -0.01em; }
+.blk p { margin: 0 0 6px; font-size: 14.5px; }
+.blk p:last-child, .blk ul:last-child, .blk ol:last-child { margin-bottom: 0; }
+.blk ul, .blk ol { margin: 0; padding-left: 18px; font-size: 14.5px; }
+.blk li { margin-bottom: 5px; }
+.sub-li { margin: 3px 0 0 8px; font-size: 13.8px; color: var(--muted); }
+.blk-note { background: var(--note-bg); border-color: color-mix(in srgb, var(--note-bd) 35%, transparent); }
+.blk-ext { background: var(--ext-bg); border-color: color-mix(in srgb, var(--ext-bd) 35%, transparent); }
+code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: .88em;
+  background: var(--soft);
+  padding: 1px 5px;
+  border-radius: 5px;
+}
+blockquote {
+  margin: 0 0 8px;
+  padding: 8px 12px;
+  border-left: 3px solid var(--accent);
+  background: var(--soft);
+  border-radius: 6px;
+  font-size: 14px;
+}
+.tbl-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 6px 0; }
+table { width: 100%; border-collapse: collapse; font-size: 13.8px; line-height: 1.55; }
+th, td { border: 1px solid var(--border); padding: 7px 9px; text-align: left; vertical-align: top; }
+th { background: var(--soft); font-weight: 700; white-space: nowrap; }
+/* 암기 가리기 모드 */
+body.hide-ans .mask:not(.rev) {
+  background: var(--soft);
+  color: transparent !important;
+  border-radius: 5px;
+  padding: 0 4px;
+  cursor: pointer;
+  user-select: none;
+  box-shadow: inset 0 0 0 1px var(--border);
+  text-shadow: 0 0 10px color-mix(in srgb, var(--text) 35%, transparent);
+}
+body.hide-ans .mask.rev {
+  background: var(--warn-bg);
+  border-radius: 4px;
+  padding: 0 3px;
+  cursor: pointer;
+}
+.empty-msg {
+  text-align: center;
+  color: var(--muted);
+  padding: 40px 16px;
+  display: none;
+}
+footer {
+  text-align: center;
+  color: var(--muted);
+  font-size: 12.5px;
+  padding: 16px 0 32px;
+}
+@media (max-width: 720px) {
+  .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pat-grid { grid-template-columns: 1fr; }
+  .qcard { padding: 14px; }
+  body { font-size: 15px; }
+}
+@media print {
+  @page { size: A4 portrait; margin: 12mm; }
+  html, html.dark {
+    --bg: #fff; --card: #fff; --soft: #f5f5f5; --text: #111; --muted: #444;
+    --border: #ccc; --accent: #111; --accent-bg: #eee; --ok: #111; --ok-bg: #f0f7f0;
+    --bad: #900; --bad-bg: #fff0f0; --warn: #704000; --warn-bg: #fff8e6;
+    --note-bg: #f7f8ff; --ext-bg: #f4faf6; --shadow: none;
+  }
+  body { font-size: 10.5pt; line-height: 1.5; background: #fff !important; color: #111 !important; }
+  .topbar, .ctrl-bar, footer { display: none !important; }
+  main { max-width: none; padding: 0; }
+  .qcard { display: block !important; break-inside: avoid; page-break-inside: avoid; box-shadow: none; border-width: 1px; border-left-width: 4px; margin-bottom: 10px; padding: 12px; }
+  body.hide-ans .mask { color: inherit !important; background: none !important; box-shadow: none !important; text-shadow: none !important; }
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="back" href="/">← 승진고시 앱</a>
+    <div class="brand">2025년 4급 기출 1~20번 딥다이브</div>
+    <span class="score-badge">9 / 20 (45%)</span>
+    <div class="tools">
+      <button type="button" class="icon-btn" id="btnMask" aria-pressed="false" title="핵심 정답·함정 가리기">👁 암기 가리기</button>
+      <button type="button" class="icon-btn" id="btnTheme" aria-label="다크모드 전환" title="다크모드">🌙</button>
+      <button type="button" class="icon-btn" id="btnPrint" aria-label="A4 인쇄" title="인쇄 / PDF 저장">🖨</button>
+    </div>
+  </div>
+</header>
+<main>
+  <section class="dash">
+    <h1>2025년 4급 승진고시 1~20번 딥다이브</h1>
+    <p class="sub">2025.5.23 시행 법규(규정 및 인도법) · <b>2027.1.1 개정 현행 원문 기준</b> (출제 당시 8/20 · 20번 복수정답 ①④)</p>
+    <div class="stat-grid">
+      <div class="stat ok"><span class="k">국제인도법 (1~8)</span><span class="v">5/8</span><span class="p">63%</span></div>
+      <div class="stat bad"><span class="k">규약 (9~10)</span><span class="v">0/2</span><span class="p">0%</span></div>
+      <div class="stat bad"><span class="k">조직·정관·재무 (11~17)</span><span class="v">2/7</span><span class="p">29%</span></div>
+      <div class="stat ok"><span class="k">운영·인사 (18~20)</span><span class="v">2/3</span><span class="p">67%</span></div>
+    </div>
+    <div class="pat-grid">
+      <div class="pat"><b>① 승인·의결 주체 혼동 (14·17·19번)</b>회장 / 사무총장 / 상임위 / 중앙위 / 해당 기관장 / 해당 징계위 치환 함정에 연속 노출</div>
+      <div class="pat"><b>② 절차·시한·법령 치환 (9·10·11·13·15번)</b>본 규약↔절차규정, 정관↔법률, 7일 전 통지, 해산 승인(총회)↔잔여재산 인가(복지부)</div>
+      <div class="pat"><b>③ 국제인도법 세부 요건 (2·5·8번)</b>제1↔제2추가의정서, 제3의정서 채택 이전↔후, 아동 보호 ‘어느 경우에나 용이’</div>
+    </div>
+    <div class="gap-alert"><b>• 맞혔지만 숨은 빈틈 2문항:</b> <b>4번</b>(아동 선택의정서 1989→실제 <b>2000년</b>) · <b>20번</b>(2027.1.1 개정 ④ 복수정답으로 맞혔으나 원래 함정 ① <b>인사위원회를 통해</b> 연장 암기 필수)</div>
+  </section>
+
+  <section class="ctrl-bar" aria-label="필터 및 문항 이동">
+    <div class="chips" role="group" aria-label="문항 필터">
+      <button type="button" class="chip on" data-f="all">전체 20</button>
+      <button type="button" class="chip" data-f="bad">❌ 오답만 11</button>
+      <button type="button" class="chip" data-f="ok">✅ 맞힌 것 9</button>
+      <button type="button" class="chip" data-f="ihl">국제인도법 8</button>
+      <button type="button" class="chip" data-f="stat">규약 2</button>
+      <button type="button" class="chip" data-f="org">조직·정관·재무 7</button>
+      <button type="button" class="chip" data-f="hr">운영·인사 3</button>
+    </div>
+    <div class="jump" aria-label="번호 바로가기"><button type="button" class="jc ok" data-jump="q1" aria-label="1번 이동">1</button><button type="button" class="jc bad" data-jump="q2" aria-label="2번 이동">2</button><button type="button" class="jc ok" data-jump="q3" aria-label="3번 이동">3</button><button type="button" class="jc ok" data-jump="q4" aria-label="4번 이동">4<span class="jdot" title="숨은 빈틈">•</span></button><button type="button" class="jc bad" data-jump="q5" aria-label="5번 이동">5</button><button type="button" class="jc ok" data-jump="q6" aria-label="6번 이동">6</button><button type="button" class="jc ok" data-jump="q7" aria-label="7번 이동">7</button><button type="button" class="jc bad" data-jump="q8" aria-label="8번 이동">8</button><button type="button" class="jc bad" data-jump="q9" aria-label="9번 이동">9</button><button type="button" class="jc bad" data-jump="q10" aria-label="10번 이동">10</button><button type="button" class="jc bad" data-jump="q11" aria-label="11번 이동">11</button><button type="button" class="jc ok" data-jump="q12" aria-label="12번 이동">12</button><button type="button" class="jc bad" data-jump="q13" aria-label="13번 이동">13</button><button type="button" class="jc bad" data-jump="q14" aria-label="14번 이동">14</button><button type="button" class="jc bad" data-jump="q15" aria-label="15번 이동">15</button><button type="button" class="jc ok" data-jump="q16" aria-label="16번 이동">16</button><button type="button" class="jc bad" data-jump="q17" aria-label="17번 이동">17</button><button type="button" class="jc ok" data-jump="q18" aria-label="18번 이동">18</button><button type="button" class="jc bad" data-jump="q19" aria-label="19번 이동">19</button><button type="button" class="jc ok" data-jump="q20" aria-label="20번 이동">20<span class="jdot" title="숨은 빈틈">•</span></button></div>
+  </section>
+
+  <div id="cards"><article class="qcard ok" id="q1" data-no="1" data-cat="ihl" data-ok="1">
+  <header class="qhead">
+    <div class="qhead-left">
+      <span class="qno">1번</span>
+      <span class="pill pill-cat">국제인도법</span>
+      <span class="pill pill-ok">O</span>
+      
+    </div>
+    <div class="qans-pair">
+      <span>내 답 <b>③</b></span>
+      <span class="sep">/</span>
+      <span>정답 <b class="mask ans-b">③</b></span>
+    </div>
+  </header>
+  <h2 class="qtitle">국제적 무력충돌의 보호대상</h2>
+  <div class="qref">국제인도법 제7장 2)~4)</div>
+  <div class="qbox"><p class="q-stem">국제적 무력충돌 시 국제인도법의 보호대상에 관한 사항이다. 다음 중 가장 적절하지 않은 것은?</p><div class="opts"><div class="opt">① 적국 국민이 아닌 민간인의 경우 충돌 당사자의 권력 내에 있을 때 피보호자로 분류된다.</div><div class="opt">② 자유를 박탈당한 민간인을 보호하기 위해 억류 조건, 피구금자가 갖는 사법 및 절차상의 권리, 피구금자의 석방에 대한 규칙을 제공한다.</div><div class="opt">③ 민병대, 의용대 및 조직된 저항운동단체의 구성원은 전투원으로 포함되지 않는다.</div><div class="opt">④ 포로를 보호하는 규칙으로서 억류조건, 사법 및 절차상의 권리, 석방 및 본국 송환에 대한 내용을 포함한다.</div></div></div>
+  <section class="blk blk-note"><h3>✏️ 내 필기 흔적 &amp; 진단</h3><ul>
+<li>①·②를 지우고 ③을 바로 선택해 정답 처리. ④에는 별도 표기가 없었음.</li>
+<li>③의 부정 치환을 정확히 잡아냈지만, ①의 번역투(<code>적국 국민이 아닌 민간인</code>)와 ④의 <code>본국 송환</code> 구별 포인트, 그리고 제7장 5)(비국제적 충돌)까지 함께 정리해 둘 것.</li>
+</ul></section><section class="blk blk-anal"><h3>🔍 선지별 원문 1:1 해부</h3><div class="tbl-wrap"><table><thead><tr><th>선지</th><th>정오</th><th>근거</th><th>원문 핵심 · 함정 (<code>원문 → 보기</code>)</th></tr></thead><tbody>
+<tr><td>①</td><td>O</td><td><code>제7장 2)</code></td><td>충돌 당사자 권력 내 민간인이 <strong class="mask">피보호자</strong>가 되는 3조건: <strong class="mask">해당 적국 국민이 아닌 경우</strong> · 해당 적국의 우방국 국민이 아닌 경우(정상 외교 전제) · 중립국 국민이 아닌 경우(정상 외교 전제).</td></tr>
+<tr><td>②</td><td>O</td><td><code>제7장 3)</code></td><td>자유를 박탈당한 민간인 보호: 억류 조건, 피구금자가 갖는 사법 및 절차상의 권리, <strong class="mask">피구금자의 석방</strong>에 대한 규칙 제공.</td></tr>
+<tr><td><strong>③</strong></td><td><strong class="mask">X</strong></td><td><code>제7장 4)</code></td><td>정규군뿐 아니라 <strong class="mask">민병대·의용대(비정규 군대)와 조직된 저항운동단체의 구성원까지 포함된다.</strong> (<code>포함된다 → 포함되지 않는다</code>)</td></tr>
+<tr><td>④</td><td>O</td><td><code>제7장 4)</code></td><td>포로 보호 규칙: 억류조건, 사법 및 절차상의 권리, <strong class="mask">석방 및 본국 송환</strong> 포함.</td></tr>
+</tbody></table></div></section><section class="blk blk-ext"><h3>💡 옆 문장 · 연관 기출 확장 포인트</h3><ul>
+<li><strong class="mask">점령지 중립국 예외 (<code>제7장 2)</code>, 2022 전직 기출)</strong>: 점령지에서 중립국 국민은 <strong class="mask">언제나 보호 대상</strong>이다.</li>
+<li><strong class="mask">민간인 일반적 보호 예외 (<code>제7장 2)</code>, 2018 4급·2022 전직)</strong>: 민간인(= 전투원이 아닌 모든 사람)은 <strong class="mask">적대행위에 직접적으로 가담하는 동안에만</strong> 공격 대상이 된다.</li>
+<li><strong class="mask">전투원에서 제외되는 2직군 (<code>제7장 4)</code>)</strong>: 충돌 당사자 군대의 모든 구성원 중 <strong class="mask">의무요원 및 군종요원</strong>만 제외.</li>
+<li><strong class="mask">제3제네바협약 vs 제1추가의정서</strong>: <strong class="mask">제3제네바협약</strong>이 더 엄격해 비정규 군대·조직된 저항운동단체가 포로로 분류되려면 추가 조건 충족 필요.</li>
+<li><strong class="mask">전투력 상실(<code>hors de combat</code>)</strong>: 적 권력 하 놓임 · 투항 의사 분명 · 스스로 방어 불가한 부상/병 — 단, <strong class="mask">적대행위 X &amp; 탈출 시도 X</strong>일 때만 인정.</li>
+<li><strong class="mask">국제적 vs 비국제적 무력충돌 포로 지위 (<code>제7장 5)</code>, 2024 4급 기출)</strong>:</li>
+</ul>
+<div class="tbl-wrap"><table><thead><tr><th>구분</th><th>전투원 지위</th><th>포로 지위</th><th>적대행위 가담 자체 기소</th></tr></thead><tbody>
+<tr><td>국제적 무력충돌</td><td>있음</td><td>있음</td><td><strong class="mask">기소 면제</strong> (단, 전쟁범죄는 책임)</td></tr>
+<tr><td>비국제적 무력충돌</td><td><strong class="mask">없음</strong></td><td><strong class="mask">없음</strong></td><td><strong class="mask">국내법에 따라 기소 가능</strong></td></tr>
+</tbody></table></div>
+<ul>
+<li><strong class="mask">자유 박탈 민간인(②) vs 포로(④)</strong>: 공통 = 억류 조건·사법/절차상 권리 / 차이 = 민간인은 <strong class="mask">석방</strong>, 포로는 <strong class="mask">석방 및 본국 송환</strong>.</li>
+</ul></section>
+</article><article class="qcard bad" id="q2" data-no="2" data-cat="ihl" data-ok="0">
+  <header class="qhead">
+    <div class="qhead-left">
+      <span class="qno">2번</span>
+      <span class="pill pill-cat">국제인도법</span>
+      <span class="pill pill-bad">X</span>
+      
+    </div>
+    <div class="qans-pair">
+      <span>내 답 <b>②</b></span>
+      <span class="sep">/</span>
+      <span>정답 <b class="mask ans-b">①</b></span>
+    </div>
+  </header>
+  <h2 class="qtitle">국제인도법 적용 범위</h2>
+  <div class="qref">국제인도법 제5장 2)·4)~6), 제8장 4)</div>
+  <div class="qbox"><p class="q-stem">국제인도법 적용에 관한 사항이다. 다음 중 가장 적절하지 않은 것은?</p><div class="opts"><div class="opt">① 자기결정권을 행사하여 인종차별적 정권에 대항하는 민족해방전쟁은 특정 조건에서 제2추가의정서에 적용된다.</div><div class="opt">② 체약국 영토에서 발생하는 정부 군대와 반정부 군대 간의 무력충돌은 제2추가의정서에 적용된다.</div><div class="opt">③ 체약국 영토에서 발생하는 조직된 비국가 무장단체 간의 무력충돌은 공통 제3조에 적용된다.</div><div class="opt">④ 특정한 상황에서 여러 무력충돌이 동시에 같은 영역 내에서 발생할 경우, 국제적 및 비국제적 무력충돌의 분류와 적용 가능한 법은 교전자 간의 관계에 따라 달라진다.</div></div></div>
+  <section class="blk blk-note"><h3>✏️ 내 필기 흔적 &amp; 오답 원인 진단</h3><ul>
+<li><strong>필기</strong>: ①을 사선으로 지워(O로 오판) 통과하고, ②에 <code>△</code>를 표시한 뒤 ②를 선택.</li>
+<li><strong>원인</strong>: ①의 <strong>민족해방전쟁</strong>이 비국제적(제2추가의정서)이 아니라 <strong>국제적 무력충돌(제1추가의정서)</strong>로 분류된다는 핵심 개념을 반대로 기억함. ②는 영토 지배 등 세부 요건이 생략돼 다소 찝찝해 보였지만, ①이 명백한 법령 오답(<code>제1추가의정서 → 제2추가의정서</code>)임.</li>
+</ul></section><section class="blk blk-anal"><h3>🔍 선지별 원문 1:1 해부</h3><div class="tbl-wrap"><table><thead><tr><th>선지</th><th>정오</th><th>근거</th><th>원문 핵심 · 함정 (<code>원문 → 보기</code>)</th></tr></thead><tbody>
+<tr><td><strong>①</strong></td><td><strong class="mask">X</strong></td><td><code>제8장 4)</code> · <code>제5장 2)</code></td><td>식민 지배·외국 점령·인종차별적 정권에 대항하는 민족해방전쟁은 수탁자(스위스 연방정부)에 일방적 선언 등으로 제네바 제협약 및 <strong class="mask">제1추가의정서</strong>(국제적 무력충돌)를 적용하기로 약정 가능. (<code>제1추가의정서 → 제2추가의정서</code>)</td></tr>
+<tr><td>②</td><td>O</td><td><code>제5장 5)</code></td><td>체약국 영토에서 정부 군대와 반정부 군대(또는 영토 지배 요건을 갖춘 조직된 무장단체) 간 충돌은 제2추가의정서 적용(세부 요건 생략).</td></tr>
+<tr><td>③</td><td>O</td><td><code>제5장 4)</code></td><td>체약국 영토에서 발생하는 조직된 <strong class="mask">비국가 무장단체 간</strong> 무력충돌은 공통 제3조 적용.</td></tr>
+<tr><td>④</td><td>O</td><td><code>제5장 6)</code></td><td>같은 영역 내 여러 무력충돌 동시 발생 시 분류와 적용법은 <strong class="mask">교전자 간의 관계</strong>에 따라 달라진다.</td></tr>
+</tbody></table></div></section><section class="blk blk-ext"><h3>💡 옆 문장 · 연관 기출 확장 포인트</h3><ul>
+<li><strong class="mask">국제적 무력충돌(IAC)에 포함되는 것 (<code>제5장 2)</code>)</strong>: 국가 간 무력 사용 · <strong class="mask">국가와 국제기구 간</strong> · <strong class="mask">민족해방전쟁</strong>(특정 조건). <em>선전포고는 요건이 아님(기출 함정).</em></li>
+<li><strong class="mask">공통 제3조 vs 제2추가의정서 비교 (<code>제5장 4)~5)</code>, 2026 4급 기출)</strong>: 제2추가의정서는 공통 제3조보다 <strong class="mask">좁은 의미</strong>다(두 가지 이유).</li>
+</ul>
+<div class="tbl-wrap"><table><thead><tr><th>기준</th><th>공통 제3조</th><th>제2추가의정서</th></tr></thead><tbody>
+<tr><td>무장단체의 영토 지배 요건</td><td>없음</td><td><strong class="mask">필수</strong> (영토 일부 차지 → 지속적·일치된 군사작전 및 이행 능력)</td></tr>
+<tr><td>비국가 무장단체끼리 충돌</td><td><strong class="mask">적용됨</strong></td><td><strong class="mask">적용되지 않음</strong> (정부 군대 포함 필수)</td></tr>
+</tbody></table></div>
+<ul>
+<li><strong class="mask">동시 발생 사례 (<code>제5장 6)</code>)</strong>: A국 vs 비국가 무장단체(비국제적) 중에 B국이 <strong class="mask">무장단체 편</strong>으로 직접 개입 → <code>A vs B</code>는 <strong class="mask">국제적</strong>, <code>A vs 무장단체</code>는 <strong class="mask">비국제적</strong> 유지. B국이 <strong class="mask">A국 편</strong>으로 개입 → <code>A vs 무장단체</code>, <code>B vs 무장단체</code> 모두 <strong class="mask">비국제적</strong>.</li>
+</ul></section>
+</article><article class="qcard ok" id="q3" data-no="3" data-cat="ihl" data-ok="1">
+  <header class="qhead">
+    <div class="qhead-left">
+      <span class="qno">3번</span>
+      <span class="pill pill-cat">국제인도법</span>
+      <span class="pill pill-ok">O</span>
+      
+    </div>
+    <div class="qans-pair">
+      <span>내 답 <b>①</b></span>
+      <span class="sep">/</span>
+      <span>정답 <b class="mask ans-b">① (0개)</b></span>
+    </div>
+  </header>
+  <h2 class="qtitle">적대행위 3대 기본규칙</h2>
+  <div class="qref">국제인도법 제11장 1)~3)</div>
+  <div class="qbox"><p class="q-stem">적대행위를 규정하는 주요 국제인도법 규칙에 관한 사항이다. 다음 【보기】의 설명 중 옳은 것은 몇 개인가?</p>
+<div class="bogi-hd">【보기】</div>
+<div class="bogi-ln">가. 세 가지 기본규칙으로 구별, 비례, 사전경고가 있으며, 이들 규칙은 관습국제법 내에 존재하나 성문화되어 있지는 않다.</div>
+<div class="bogi-ln">나. 구별의 규칙에 의해 공격은 군사 목표물로만 제한되어야 하며, 민간 물자는 군사적 목적으로 사용되었을지라도 군사 목표물이 될 수 없다.</div>
+<div class="bogi-ln">다. 비례의 원칙은 구체적이고 직접적인 소기의 군사적 이익에 비해 우발적인 전투원 인명 손실과 부상, 민간 물자의 손상이 과도할 여지가 많은 공격의 개시를 금지하는 것을 말한다.</div>
+<div class="bogi-ln">라. 비례의 원칙에 의해 민간인 손실이 소기의 군사적 이익을 초과할지라도 군사 목표물인 경우에는 공격할 수 있다.</div><div class="opts"><div class="opt">① 0개</div><div class="opt">② 1개</div><div class="opt">③ 2개</div><div class="opt">④ 3개</div></div></div>
+  <section class="blk blk-note"><h3>✏️ 내 필기 흔적 &amp; 진단</h3><ul>
+<li><strong>필기</strong>: 가~라 모두 X 체크하고, 다의 <code>전투원</code>에 동그라미까지 쳐서 <strong>0개(①)</strong>를 정확히 골라냄. (구 자료 해설 오류를 완벽히 이긴 문항!)</li>
+</ul></section><section class="blk blk-anal"><h3>🔍 선지별 원문 1:1 해부</h3><div class="tbl-wrap"><table><thead><tr><th>보기</th><th>정오</th><th>근거</th><th>원문 핵심 · 함정 (<code>원문 → 보기</code>)</th></tr></thead><tbody>
+<tr><td>가</td><td><strong class="mask">X</strong></td><td><code>제11장 1)</code></td><td>구별·비례·사전경고는 <strong class="mask">제1추가의정서에 뚜렷이 성문화되어 있으며</strong>, 관습국제법 내에도 존재한다. (<code>뚜렷이 성문화되어 있으며 → 성문화되어 있지는 않다</code>)</td></tr>
+<tr><td>나</td><td><strong class="mask">X</strong></td><td><code>제11장 2)</code></td><td>민간 물자가 군사적 목적으로 사용된 경우(예: 무기·전투원 수송 민간 열차) 해당 물자는 <strong class="mask">군사 목표물로 간주된다</strong>. (<code>군사 목표물로 간주된다 → 될 수 없다</code>)</td></tr>
+<tr><td>다</td><td><strong class="mask">X</strong></td><td><code>제11장 3)</code></td><td>우발적인 <strong class="mask">민간인 인명 손실, 민간인 부상</strong> 및/또는 민간 물자의 손상. (<code>민간인 인명 손실, 민간인 부상 → 전투원 인명 손실과 부상</code>)</td></tr>
+<tr><td>라</td><td><strong class="mask">X</strong></td><td><code>제11장 3)</code></td><td>민간인 손실이 소기의 군사적 이익을 <strong class="mask">초과하지 않는다는 결론에 다다랐을 때만</strong> 공격 가능. (<code>초과하지 않는다는 결론에 다다랐을 때만 → 초과할지라도</code>)</td></tr>
+</tbody></table></div></section><section class="blk blk-ext"><h3>💡 옆 문장 · 연관 기출 확장 포인트</h3><ul>
+<li><strong class="mask">3대 기본규칙</strong>: 구별 · 비례 · 사전 경고 (<code>중립</code> 끼워 넣기 함정 주의).</li>
+<li><strong class="mask">무차별 공격 3유형 (<code>제11장 2)</code>, 구별에서 파생)</strong>:</li>
+</ul>
+<ol>
+<li>특정 군사 목표물을 대상으로 하지 않는 공격 (예: 무차별 총기 발사)</li>
+<li>특정 군사 목표물을 대상으로 하지 않는 전쟁 방법·수단 사용 (예: 정확 조준 불가 장거리 미사일)</li>
+<li><strong class="mask">효과를 제한할 수 없는</strong> 전쟁 방법·수단 사용 (예: 건물 하나 파괴에 10톤짜리 폭탄)</li>
+</ol>
+<ul>
+<li><strong class="mask">비례 비교 방향 암기</strong>: <code>민간인 손실 ≤ 소기의 군사적 이익</code>일 때만 공격 가능.</li>
+</ul></section>
+</article><article class="qcard ok has-gap" id="q4" data-no="4" data-cat="ihl" data-ok="1">
+  <header class="qhead">
+    <div class="qhead-left">
+      <span class="qno">4번</span>
+      <span class="pill pill-cat">국제인도법</span>
+      <span class="pill pill-ok">O</span>
+      <span class="pill pill-warn">맞혔지만 숨은 빈틈</span>
+    </div>
+    <div class="qans-pair">
+      <span>내 답 <b>④</b></span>
+      <span class="sep">/</span>
+      <span>정답 <b class="mask ans-b">④</b></span>
+    </div>
+  </header>
+  <h2 class="qtitle">국제인도법·인권법 조약 채택 연도</h2>
+  <div class="qref">국제인도법 제4장 2), 제9장 2)</div>
+  <div class="qbox"><p class="q-stem">국제인도법에 관한 사항이다. 다음 【보기】 중 ( )안의 채택 또는 체결연도가 오래된 순서대로 나열된 것을 고르시오.</p>
+<div class="bogi-hd">【보기】</div>
+<div class="bogi-ln">가. (    )년 4개 제네바협약에 대한 2개 추가의정서</div>
+<div class="bogi-ln">나. (    )년 아동의 무력충돌 참여에 관한 아동의 권리 보호 협약에 대한 선택의정서</div>
+<div class="bogi-ln">다. (    )년 모든 이주노동자와 그 가족의 권리 보호에 관한 국제협약</div>
+<div class="bogi-ln">라. (    )년 강제실종으로부터 모든 사람을 보호하기 위한 국제협약</div><div class="opts"><div class="opt">① 가-나-라-다</div><div class="opt">② 가-나-다-라</div><div class="opt">③ 가-다-라-나</div><div class="opt">④ 가-다-나-라</div></div></div>
+  <section class="blk blk-note"><h3>✏️ 내 필기 흔적 &amp; 숨은 빈틈 진단</h3><ul>
+<li><strong>필기</strong>: 가 <code>1977</code>, 다 <code>1990</code>(옆에 수정 흔적), 라 <code>2006</code>은 맞혔으나, <strong>나(선택의정서)를 <code>1989</code>년으로 잘못 적어 놓고도</strong> ④를 골라 우연히 정답 처리됨!</li>
+<li><strong>교정</strong>: <code>1989년</code>은 <strong>아동권리협약(제38조) 본협약</strong> 연도이고, <strong>아동의 무력충돌 참여 선택의정서</strong>는 <strong><code>2000년</code></strong>이다. 순서 문제에서 <code>나</code>와 <code>다</code>를 직접 비교했으면 틀렸을 빈틈.</li>
+</ul></section><section class="blk blk-anal"><h3>🔍 선지별 원문 1:1 해부</h3><div class="tbl-wrap"><table><thead><tr><th>보기</th><th>연도</th><th>근거</th><th>비고</th></tr></thead><tbody>
+<tr><td>가</td><td><strong class="mask">1977년</strong></td><td><code>제4장 2)</code></td><td>4개 제네바협약(1949)에 대한 2개 추가의정서</td></tr>
+<tr><td>다</td><td><strong class="mask">1990년</strong></td><td><code>제4장 2)</code></td><td>모든 이주노동자와 그 가족의 권리 보호에 관한 국제협약 <em>(※ <code>제9장 2)</code> 본문에는 1999년으로 표기 — 어느 쪽이든 순서는 동일)</em></td></tr>
+<tr><td>나</td><td><strong class="mask">2000년</strong></td><td><code>제4장 2)</code></td><td>아동의 무력충돌 참여에 관한 <strong class="mask">선택의정서</strong> <em>(본협약 아동권리협약은 1989년)</em></td></tr>
+<tr><td>라</td><td><strong class="mask">2006년</strong></td><td><code>제9장 2)</code></td><td>강제실종으로부터 모든 사람을 보호하기 위한 국제협약 (같은 해: 장애인권리협약 2006)</td></tr>
+</tbody></table></div></section><section class="blk blk-ext"><h3>💡 옆 문장 · 연관 기출 확장 포인트 (단골 연표 묶음)</h3><ul>
+<li><strong class="mask">제네바 축</strong>: <code>1864</code>(육전 부상자) → <code>1906</code>(개정) → <code>1929</code>(2개: 부상자 개정 + 포로 신규) → <code>1949</code>(4개: 민간인 신규) → <code>1977</code>(제1·2추가의정서) → <code>2005</code>(제3추가의정서: 적수정)</li>
+<li><strong class="mask">무기 축</strong>: <code>1868</code>(세인트피터스버그) → <code>1925</code>(가스·세균 사용 금지 의정서) → <code>1968</code>(NPT) → <code>1972</code>(생물무기협약) → <code>1980</code>(CCW 1~3의정서) → <code>1993</code>(화학무기협약) → <code>1995</code>(CCW 4 실명레이저) → <code>1997</code>(대인지뢰) → <code>2003</code>(CCW 5 전쟁잔류폭발물) → <code>2008</code>(집속탄) → <code>2011</code>(핵무기 제거 결의) → <code>2013</code>(무기거래조약)</li>
+<li><strong class="mask">인권·형사·아동 축</strong>: <code>1948</code>(세계인권선언·집단살해) → <code>1965</code>(인종차별) → <code>1966</code>(자유권·사회권 규약) → <code>1979</code>(여성차별) → <code>1984</code>(고문방지) → <code>1989</code>(아동권리협약) → <code>1990/1999</code>(이주노동자) → <code>1998</code>(로마규정, 2002 발효) → <code>2000</code>(아동 선택의정서) → <code>2006</code>(강제실종·장애인권리)</li>
+</ul></section>
+</article><article class="qcard bad" id="q5" data-no="5" data-cat="ihl" data-ok="0">
+  <header class="qhead">
+    <div class="qhead-left">
+      <span class="qno">5번</span>
+      <span class="pill pill-cat">국제인도법</span>
+      <span class="pill pill-bad">X</span>
+      
+    </div>
+    <div class="qans-pair">
+      <span>내 답 <b>①</b></span>
+      <span class="sep">/</span>
+      <span>정답 <b class="mask ans-b">④</b></span>
+    </div>
+  </header>
+  <h2 class="qtitle">조약 당사자·IHL 구속·적수정 내 표장</h2>
+  <div class="qref">국제인도법 제8장 2), 제9장 7), 제10장 4), 표장 8)</div>
+  <div class="qbox"><p class="q-stem">국제인도법에 관한 사항이다. 다음 중 가장 적절하지 않은 것은?</p><div class="opts"><div class="opt">① 조직된 비국가 무장단체는 제네바협약과 추가의정서와 같은 국제 조약의 당사자가 될 수 있는 주체가 아니다.</div><div class="opt">② 국제인도법은 국가와 비국가의 행위로 피해를 입는 모든 이들을 위해 국가 쪽과 비국가 쪽에 권리와 의무를 공평하게 부가한다.</div><div class="opt">③ 자유를 박탈당한 사람에 대한 보호는 국제적 무력충돌 시에 비해서 비국제적 무력충돌 시 덜 구체적이고 덜 명확하다.</div><div class="opt">④ 적수정 안에 다른 표장 또는 표지를 포함시킬 수 있기 위해서는 다른 표장 또는 표지는 이미 실제로 사용되고 있어야 하고, 제3의정서 채택 후 스위스 연방정부를 통해 다른 체약국 및 ICRC에 사용에 관한 사항이 전달되어야 한다.</div></div></div>
+  <section class="blk blk-note"><h3>✏️ 내 필기 흔적 &amp; 오답 원인 진단</h3><ul>
+<li><strong>필기</strong>: ①과 ②를 괄호로 묶어 고민한 뒤 ①을 선택, ④는 지우고 아래에 <code>2005</code> 메모.</li>
+<li><strong>원인 (2겹)</strong>:</li>
+</ul>
+<ol>
+<li><strong>조약 당사자(<code>국가 한정</code>) vs IHL 구속(<code>국가·비국가 공평 부가</code>)</strong>을 서로 충돌하는 말로 착각함. 비국가 무장단체는 조약에 서명·비준하는 <strong>당사자</strong>가 될 수 없지만(① O), 공통 제3조·관습IHL 등으로 <strong>권리·의무를 공평하게 부여받고 구속</strong>된다(② O).</li>
+<li>④의 시점 함정 <strong><code>채택 후</code></strong>(원문 <code>채택 이전에</code>)를 놓치고 <code>2005년</code> 연도만 떠올려 지워 버림.</li>
+</ol></section><section class="blk blk-anal"><h3>🔍 선지별 원문 1:1 해부</h3><div class="tbl-wrap"><table><thead><tr><th>선지</th><th>정오</th><th>근거</th><th>원문 핵심 · 함정 (<code>원문 → 보기</code>)</th></tr></thead><tbody>
+<tr><td>①</td><td>O</td><td><code>제8장 2)</code></td><td>제네바협약과 추가의정서 같은 국제 조약의 <strong class="mask">당사자가 될 수 있는 주체는 국가로 한정</strong>된다.</td></tr>
+<tr><td>②</td><td>O</td><td><code>제9장 7)</code></td><td>IHL은 모든 무력충돌 당사자를 구속하며, 국가 쪽과 비국가 쪽에 <strong class="mask">권리와 의무를 공평하게 부가</strong>(수평적 관계).</td></tr>
+<tr><td>③</td><td>O</td><td><code>제10장 4)</code></td><td>자유 박탈자 보호는 국제적 충돌보다 <strong class="mask">비국제적 충돌 시 덜 구체적이고 덜 명확</strong>하다(구금 규칙 비세부·절차상 안전장치 결여).</td></tr>
+<tr><td><strong>④</strong></td><td><strong class="mask">X</strong></td><td><code>표장 8)</code></td><td>적수정 내 다른 표장·표지 포함 2조건: ① 이미 실제 사용 중 ② <strong class="mask">제3의정서 채택 이전에</strong> 수탁처(스위스 연방정부)를 통해 다른 체약국 및 ICRC에 전달. (<code>채택 이전에 → 채택 후</code>)</td></tr>
+</tbody></table></div></section><section class="blk blk-ext"><h3>💡 옆 문장 · 연관 기출 확장 포인트</h3><ul>
+<li><strong class="mask">적수정 내 다윗의 붉은 방패 (<code>표장 8)</code>)</strong>: 두 조건을 충족하는 표장은 이스라엘 <code>마겐 다비드 아돔(Magen David Adom)</code>이 1930년대부터 써 온 <strong class="mask">다윗의 붉은 방패</strong>가 유일.</li>
+<li><strong class="mask">IHL vs 인권법 구속 당사자 (<code>제9장 7)</code>, 2026 4급 기출)</strong>:<div class="sub-li">· IHL = <strong class="mask">수평적</strong> 관계(국가 + 비국가 무장단체 공평 구속)</div><div class="sub-li">· 인권법 = <strong class="mask">수직적</strong> 관계(<strong class="mask">국가만</strong> 구속; 단, 영역을 안정적으로 지배하는 비국가 무장단체는 예외적으로 사실상 인정 가능)</div></li>
+<li><strong class="mask">억류 vs 구금 (<code>제10장 4)</code>, 2022 전직 기출)</strong>: <strong class="mask">억류</strong> = 형사소송 제기 의도 없는 안전상 행정 구금 / <strong class="mask">구금</strong> = 형사 소송 절차상 최종 판결 전 자유 박탈.</li>
+</ul></section>
+</article><article class="qcard ok" id="q6" data-no="6" data-cat="ihl" data-ok="1">
+  <header class="qhead">
+    <div class="qhead-left">
+      <span class="qno">6번</span>
+      <span class="pill pill-cat">국제인도법</span>
+      <span class="pill pill-ok">O</span>
+      
+    </div>
+    <div class="qans-pair">
+      <span>내 답 <b>③</b></span>
+      <span class="sep">/</span>
+      <span>정답 <b class="mask ans-b">③ (2개)</b></span>
+    </div>
+  </header>
+  <h2 class="qtitle">테러리즘과 구금자 보호법</h2>
+  <div class="qref">국제인도법 제18장 1)·3)</div>
+  <div class="qbox"><p class="q-stem">국제인도법의 테러리즘에 관한 사항이다. 다음 【보기】의 설명 중 옳은 것은 몇 개인가?</p>
+<div class="bogi-hd">【보기】</div>
+<div class="bogi-ln">가. 테러리즘에 대한 투쟁으로 벌어진 국제적 무력충돌 시 적대행위에 직접 가담한 민간인은 적국 국민인 경우 제3제네바협약의 보호를 받는다.</div>
+<div class="bogi-ln">나. 평시에 행해지는 테러 행위는 국제인도법에 의해 규제 받지 않고 국내법 및 국제법, 특히 인권법의 적용을 받는다.</div>
+<div class="bogi-ln">다. 테러리즘에 대한 투쟁의 일환으로 벌어진 국제적 무력충돌과 관련해 구금된 사람들은 공통 제3조와 제2추가의정서 그리고 관련 관습국제인도법 규칙의 보호를 받는다.</div>
+<div class="bogi-ln">라. 테러리즘에 대한 투쟁 중 무력충돌의 영역 밖에서 구금된 모든 사람은 구금 국가의 국내법과 인권법의 보호를 받는다.</div><div class="opts"><div class="opt">① 0개</div><div class="opt">② 1개</div><div class="opt">③ 2개</div><div class="opt">④ 3개</div></div></div>
+  <section class="blk blk-note"><h3>✏️ 내 필기 흔적 &amp; 진단</h3><ul>
+<li><strong>필기</strong>: 나·라에 동그라미 정확히 쳐서 ③(2개) 정답 처리. (구 자료 해설 오류를 완벽히 이긴 문항!)</li>
+</ul></section><section class="blk blk-anal"><h3>🔍 선지별 원문 1:1 해부</h3><div class="tbl-wrap"><table><thead><tr><th>보기</th><th>정오</th><th>근거</th><th>원문 핵심 · 함정 (<code>원문 → 보기</code>)</th></tr></thead><tbody>
+<tr><td>가</td><td><strong class="mask">X</strong></td><td><code>제18장 3)</code></td><td>적대행위에 직접 가담한 민간인(비특권/불법 교전자)은 적국 국민인 경우 <strong class="mask">제4제네바협약</strong>의 보호. (<code>제4제네바협약 → 제3제네바협약</code>)</td></tr>
+<tr><td>나</td><td>O</td><td><code>제18장 1)</code></td><td>IHL은 무력충돌 시에만 적용 → 평시 테러는 국내법·국제법(특히 인권법) 적용.</td></tr>
+<tr><td>다</td><td><strong class="mask">X</strong></td><td><code>제18장 3)</code></td><td>공통 제3조·제2추가의정서(적용 가능 시)·관습IHL은 <strong class="mask">비국제적 무력충돌</strong>과 관련해 구금된 사람에게 적용. (<code>비국제적 무력충돌과 관련해 → 국제적 무력충돌과 관련해</code>)</td></tr>
+<tr><td>라</td><td>O</td><td><code>제18장 3)</code></td><td>무력충돌 영역 밖에서 구금된 모든 사람은 구금 국가의 <strong class="mask">국내법과 인권법</strong>의 보호.</td></tr>
+</tbody></table></div></section><section class="blk blk-ext"><h3>💡 옆 문장 · 연관 기출 확장 포인트 — 테러 투쟁 구금자 3상황 표</h3><blockquote>핵심 문장: <strong>&quot;법적 보호에 있어 ‘블랙홀’은 없다.&quot;</strong></blockquote>
+<div class="tbl-wrap"><table><thead><tr><th>상황</th><th>적용 법규</th><th>재판·석방 핵심</th></tr></thead><tbody>
+<tr><td>국제적 무력충돌 — 생포 전투원</td><td>포로 지위 (제3협약)</td><td>적대행위 가담 재판 X / 전쟁범죄 재판 O / 지위 불확실 시 권한 있는 재판소 판단</td></tr>
+<tr><td>국제적 무력충돌 — 민간인·비특권 교전자</td><td><strong class="mask">제4제네바협약</strong> (적국 국민 시)</td><td>무기 소지·범죄 국내법 재판 O / 미기소 시 안보 사유 해소 즉시 석방</td></tr>
+<tr><td><strong>비국제적</strong> 무력충돌 구금자</td><td>공통 제3조 · 제2추가의정서 · 관습IHL · 인권법·국내법</td><td>공정한 재판 보장</td></tr>
+<tr><td>무력충돌 <strong>영역 밖</strong> 구금자</td><td>구금 국가 국내법 · 인권법</td><td>공정한 재판 보장</td></tr>
+</tbody></table></div></section>
+</article><article class="qcard ok" id="q7" data-no="7" data-cat="ihl" data-ok="1">
+  <header class="qhead">
+    <div class="qhead-left">
+      <span class="qno">7번</span>
+      <span class="pill pill-cat">국제인도법</span>
+      <span class="pill pill-ok">O</span>
+      
+    </div>
+    <div class="qans-pair">
+      <span>내 답 <b>②</b></span>
+      <span class="sep">/</span>
+      <span>정답 <b class="mask ans-b">②</b></span>
+    </div>
+  </header>
+  <h2 class="qtitle">전쟁 수단(화생무기·핵무기·신무기) 규제</h2>
+  <div class="qref">국제인도법 수단과 방법 6)~8)</div>
+  <div class="qbox"><p class="q-stem">국제인도법의 전쟁 수단의 규제에 관한 사항이다. 다음 중 가장 적절하지 않은 것은?</p><div class="opts"><div class="opt">① 국제사회는 제1차 세계대전 이후, 1925년 화학무기와 생물학무기의 사용을 금지했다.</div><div class="opt">② 1996년 국제사법재판소는 권고적 의견에서 핵무기에 국제인도법이 적용되며, 특히 비례의 원칙과 불필요한 고통 유발 금지 원칙이 적용된다고 밝혔다.</div><div class="opt">③ 2011년 핵무기에 대한 적십자운동의 입장을 설명하는 결의안으로서 “핵무기 제거를 위한 노력”이 채택되었다.</div><div class="opt">④ 국제인도법은 무기 기술의 발달과 국가의 신무기 획득을 규제하기도 한다.</div></div></div>
+  <section class="blk blk-note"><h3>✏️ 내 필기 흔적 &amp; 진단</h3><ul>
+<li><strong>필기</strong>: ①·③·④ 지우고 ② 정확히 선택. (2026 4급 기출에도 연이어 출제된 초고빈출 절!)</li>
+</ul></section><section class="blk blk-anal"><h3>🔍 선지별 원문 1:1 해부</h3><div class="tbl-wrap"><table><thead><tr><th>선지</th><th>정오</th><th>근거</th><th>원문 핵심 · 함정 (<code>원문 → 보기</code>)</th></tr></thead><tbody>
+<tr><td>①</td><td>O</td><td><code>수단과 방법 6)</code></td><td><strong class="mask">제1차 세계대전</strong> 이후 1925년 의정서로 화학·생물학무기 전시 사용 금지 <em>(2026 기출 함정: 제2차 세계대전 X)</em>.</td></tr>
+<tr><td><strong>②</strong></td><td><strong class="mask">X</strong></td><td><code>수단과 방법 7)</code></td><td>1996년 ICJ 권고적 의견: <strong class="mask">구별의 원칙</strong>과 불필요한 고통 유발 금지 원칙 적용. (<code>구별의 원칙 → 비례의 원칙</code>)</td></tr>
+<tr><td>③</td><td>O</td><td><code>수단과 방법 7)</code></td><td>2011년 <strong class="mask">국제적십자운동 대표위원회</strong>에서 “핵무기 제거를 위한 노력” 결의안 채택.</td></tr>
+<tr><td>④</td><td>O</td><td><code>수단과 방법 8)</code></td><td>제1추가의정서 <strong class="mask">제36조</strong>: 새로운 무기·전쟁수단·방법의 연구·개발·획득·채택 시 국제법 준수 여부 평가.</td></tr>
+</tbody></table></div></section><section class="blk blk-ext"><h3>💡 옆 문장 · 연관 기출 확장 포인트</h3><ul>
+<li><strong class="mask">화생무기 3단계 연도</strong>: <code>1925</code>(사용 금지 의정서, 제1차 세계대전 후) → <code>1972</code>(생물무기협약: 개발·비축·이전 금지·파괴) → <code>1993</code>(화학무기협약: <strong class="mask">폭동진압 작용제/최루가스</strong>도 전쟁 방법으로 사용 금지).</li>
+<li><strong class="mask">핵무기 3연도 짝짓기</strong>:<div class="sub-li">· <code>1968</code> <strong class="mask">핵무기비확산조약(NPT)</strong>: 확산 방지·핵군축 <em>(포괄적·보편적 금지 조약 아님)</em></div><div class="sub-li">· <code>1996</code> <strong class="mask">ICJ 권고적 의견</strong>: <strong class="mask">구별</strong> + <strong class="mask">불필요한 고통 유발 금지</strong> (“일반적으로 반하나 국가 존립 위협 극단 상황은 결정 못 내림”)</div><div class="sub-li">· <code>2011</code> <strong class="mask">대표위원회 결의안</strong>: <strong class="mask">구별 · 사전 경고 · 비례</strong> 3원칙 양립 방안 모색 불가 선언 → “핵무기 제거를 위한 노력”</div></li>
+</ul></section>
+</article><article class="qcard bad" id="q8" data-no="8" data-cat="ihl" data-ok="0">
+  <header class="qhead">
+    <div class="qhead-left">
+      <span class="qno">8번</span>
+      <span class="pill pill-cat">국제인도법</span>
+      <span class="pill pill-bad">X</span>
+      
+    </div>
+    <div class="qans-pair">
+      <span>내 답 <b>③</b></span>
+      <span class="sep">/</span>
+      <span>정답 <b class="mask ans-b">④ (5개)</b></span>
+    </div>
+  </header>
+  <h2 class="qtitle">피구금자·아동·여성·사법심사·통신</h2>
+  <div class="qref">국제인도법 제1장 6), 제7장 7), 제9장 8), 제14장 2)</div>
+  <div class="qbox"><p class="q-stem">국제인도법에 관한 사항이다. 다음 【보기】의 설명 중 옳은 것은 몇 개인가?</p>
+<div class="bogi-hd">【보기】</div>
+<div class="bogi-ln">가. 포로가 된 전투원은 가족과 연락을 취하고 원조를 받을 권리가 있다.</div>
+<div class="bogi-ln">나. 무력충돌 시 아동의 부양, 종교생활 및 교육은 어느 경우에나 용이해야 한다.</div>
+<div class="bogi-ln">다. 자유를 박탈당한 여성은 남성이 아닌 여성의 직접 감독 하에 놓여야 한다.</div>
+<div class="bogi-ln">라. 국제인도법에서는 일반적으로 구금의 적법성 여부에 대한 사법 심사를 하지 않는다.</div>
+<div class="bogi-ln">마. 자유를 박탈당한 사람은 절대적인 군사적 필요성이 있는 경우, 통신의 권리가 제한될 수 있다.</div><div class="opts"><div class="opt">① 2개</div><div class="opt">② 3개</div><div class="opt">③ 4개</div><div class="opt">④ 5개</div></div></div>
+  <section class="blk blk-note"><h3>✏️ 내 필기 흔적 &amp; 오답 원인 진단</h3><ul>
+<li><strong>필기</strong>: 가·다·라·마는 동그라미로 정확히 맞혔으나, <strong>나에만 X 체크</strong>해 ③(4개)을 선택.</li>
+<li><strong>원인</strong>: <strong>&quot;어느 경우에나 용이해야 한다&quot;</strong>라는 문장을 시험용 과장·절대 표현 함정으로 의심해 X로 지움. <em>교훈: 원문에 실제로 있는 절대 표현(<code>어느 경우에나</code>, <code>언제나</code>, <code>반드시</code>)을 느낌으로 X 처리하지 말고 원문 문장을 그대로 외워야 함.</em></li>
+</ul></section><section class="blk blk-anal"><h3>🔍 선지별 원문 1:1 해부</h3><div class="tbl-wrap"><table><thead><tr><th>보기</th><th>정오</th><th>근거</th><th>원문 핵심</th></tr></thead><tbody>
+<tr><td>가</td><td>O</td><td><code>제1장 6)</code> <em>(핵심규칙 7)</em></td><td>포로가 된 전투원과 적측 권력 내 민간인은 가족과 연락하고 원조를 받을 권리가 있다.</td></tr>
+<tr><td><strong>나</strong></td><td><strong class="mask">O</strong></td><td><code>제7장 7)</code></td><td>아동의 <strong class="mask">부양, 종교생활 및 교육은 어느 경우에나 용이해야 한다.</strong> (원문 그대로!)</td></tr>
+<tr><td>다</td><td>O</td><td><code>제7장 7)</code></td><td>가족단위 수용 예외, 여성은 남성과 분리 수용 + <strong class="mask">여성은 남성이 아닌 여성의 직접 감독 하</strong>에 놓여야 함.</td></tr>
+<tr><td>라</td><td>O</td><td><code>제9장 8)</code></td><td><strong class="mask">국제인도법에서는 일반적으로 구금의 적법성 여부에 대한 사법 심사를 하지 않는다.</strong> <em>(인권법과 핵심 차이!)</em></td></tr>
+<tr><td>마</td><td>O</td><td><code>제14장 2)</code></td><td>통신의 권리는 <strong class="mask">절대적인 군사적 필요성</strong>이 있는 경우 제한될 수 있다.</td></tr>
+</tbody></table></div></section><section class="blk blk-ext"><h3>💡 옆 문장 · 연관 기출 확장 포인트</h3><ul>
+<li><strong class="mask">아동 숫자 함정 (<code>제7장 7)</code>, 2019 4급 기출)</strong>:<div class="sub-li">· 적대행위 직접 가담 방지: <strong class="mask"><code>15세 미만</code></strong> (<code>18세 미만</code> X)</div><div class="sub-li">· 사형 집행 금지: 범행 당시 나이 <strong class="mask"><code>18세 미만</code></strong></div><div class="sub-li">· 아동 분리 수용: <strong class="mask">가족 단위 수용시설 제외</strong>하고 성인과 분리</div></li>
+<li><strong class="mask">IHL vs 인권법 구금·무력 사용 (<code>제9장 8)</code>, 2026 4급 기출)</strong>:<div class="sub-li">· 무력 사용: IHL = 군사 목표물 공격 허용(사전 경고) / 인권법 = 법집행, <strong class="mask">‘사살보다는 생포’</strong>, 마지막 수단</div><div class="sub-li">· 구금 사법심사: IHL = <strong class="mask">일반적으로 하지 않음</strong> / 인권법(자유권규약) = 이유 불문 <strong class="mask">사법심사 받을 권리</strong> 보장</div><div class="sub-li">· 충돌 시 해결: 적어도 국제적 무력충돌 시 특별법인 <strong class="mask">국제인도법(<code>lex specialis</code>)</strong> 참고.</div></li>
+</ul></section>
+</article><article class="qcard bad" id="q9" data-no="9" data-cat="stat" data-ok="0">
+  <header class="qhead">
+    <div class="qhead-left">
+      <span class="qno">9번</span>
+      <span class="pill pill-cat">규약</span>
+      <span class="pill pill-bad">X</span>
+      
+    </div>
+    <div class="qans-pair">
+      <span>내 답 <b>③</b></span>
+      <span class="sep">/</span>
+      <span>정답 <b class="mask ans-b">④</b></span>
+    </div>
+  </header>
+  <h2 class="qtitle">국제적십자운동 규약: 승인·ICRC·IFRC·체약국</h2>
+  <div class="qref">국제적십자규약 제2·4·5·6조</div>
+  <div class="qbox"><p class="q-stem">국제적십자운동 규약에 관한 사항이다. 다음 중 가장 적절하지 않은 것은?</p><div class="opts"><div class="opt">① 적십자사로 승인받기 위해서는 인도주의 분야에 있어서 공공당국의 보조적 역할을 하는 봉사단체로서 제네바협약과 국내법에 근거하여 그 나라의 합법적 정부의 정식 승인을 받아야 한다.</div><div class="opt">② ICRC는 무력충돌에 대비하여 각국 적십자사, 군 및 민간 의료기관, 그 밖의 관계 당국과 협력하여 의무요원의 훈련과 의료장비 준비에 기여한다.</div><div class="opt">③ IFRC는 각국 내에서 적십자사를 통하여 또는 적십자사와 합의 하에 해당 국가의 국내법에 따라 활동하여야 한다.</div><div class="opt">④ 제네바협약 체약국은 제네바협약과 국제적십자운동 절차규정 및 국제적십자회의의 결의사항에 따라 적십자 운동 구성기관들과 협력한다.</div></div></div>
+  <section class="blk blk-note"><h3>✏️ 내 필기 흔적 &amp; 오답 원인 진단</h3><ul>
+<li><strong>필기</strong>: ①의 <code>봉사단체</code>에 물결·물음표(<code>?</code>), ③의 <code>국가</code>에 체크 후 <strong>①·②·④를 지우고 ③을 선택</strong>.</li>
+<li><strong>원인</strong>: ④에 끼워 넣은 <strong><code>국제적십자운동 절차규정</code></strong>(원문: <strong><code>본 규약</code></strong>)을 그럴듯한 법규명으로 보고 넘어가고, 정작 원문 그대로인 ③을 의심함. <em>(규약 기출 단골 수법 = <code>본 규약</code> ↔ <code>절차규정</code> 맞바꾸기!)</em></li>
+</ul></section><section class="blk blk-anal"><h3>🔍 선지별 원문 1:1 해부</h3><div class="tbl-wrap"><table><thead><tr><th>선지</th><th>정오</th><th>근거</th><th>원문 핵심 · 함정 (<code>원문 → 보기</code>)</th></tr></thead><tbody>
+<tr><td>①</td><td>O</td><td><code>규약 제4조 3호</code></td><td>공공당국의 보조적 역할을 하는 봉사단체로서 제네바협약과 국내법에 근거해 합법적 정부의 정식 승인 필요.</td></tr>
+<tr><td>②</td><td>O</td><td><code>규약 제5조 2항 f)</code></td><td>ICRC: 무력충돌 대비 각국 적십자사·군/민간 의료기관 등과 협력해 <strong class="mask">의무요원 훈련과 의료장비 준비</strong> 기여.</td></tr>
+<tr><td>③</td><td>O</td><td><code>규약 제6조 5항</code></td><td>IFRC는 각국 내에서 <strong class="mask">적십자사를 통하여 또는 적십자사와 합의 하에 해당 국가의 국내법에 따라</strong> 활동.</td></tr>
+<tr><td><strong>④</strong></td><td><strong class="mask">X</strong></td><td><code>규약 제2조 1항</code></td><td>체약국은 제네바협약과 <strong class="mask">본 규약</strong> 및 국제적십자회의 결의사항에 따라 협력. (<code>본 규약 → 국제적십자운동 절차규정</code>)</td></tr>
+</tbody></table></div></section><section class="blk blk-ext"><h3>💡 옆 문장 · 연관 기출 확장 포인트</h3><ul>
+<li><strong class="mask">규약 제2조 4종 함정 목록</strong>:</li>
+</ul>
+<ol>
+<li><code>본 규약</code> → <code>절차규정</code> (본 문항)</li>
+<li><code>적십자사의 설립</code> 촉진 → <code>IFRC 사무소의 설립</code> X</li>
+<li><code>국제적십자회의 결의사항</code> → <code>상치위원회의 결의사항</code> X</li>
+<li>국가주권에 <strong class="mask"><code>영향을 미치지 아니한다</code></strong> → <code>영향을 미친다</code> X</li>
+</ol>
+<ul>
+<li><strong class="mask">ICRC vs IFRC 구별 핵심</strong>:<div class="sub-li">· <code>ICRC</code>: <strong class="mask">정관</strong> / 1863년 제네바 / 스위스 국민 중 호선 / 적십자사 승인·통보 / 중앙심인국 / 무력충돌·국내소요 보호지원 / 의무요원 훈련·의료장비 준비</div><div class="sub-li">· <code>IFRC</code>: <strong class="mask">자체 헌장</strong> <em>(정관 X!)</em> / 각국 적십자사 연합체 / 모든 재난 희생자 구호 / 국제구호 조직·조정·지도 / 적십자사 공식 대표</div></li>
+</ul></section>
+</article><article class="qcard bad" id="q10" data-no="10" data-cat="stat" data-ok="0">
+  <header class="qhead">
+    <div class="qhead-left">
+      <span class="qno">10번</span>
+      <span class="pill pill-cat">규약</span>
+      <span class="pill pill-bad">X</span>
+      
+    </div>
+    <div class="qans-pair">
+      <span>내 답 <b>③</b></span>
+      <span class="sep">/</span>
+      <span>정답 <b class="mask ans-b">④</b></span>
+    </div>
+  </header>
+  <h2 class="qtitle">국제적십자회의 기능과 절차</h2>
+  <div class="qref">국제적십자규약 제10·11조</div>
+  <div class="qbox"><p class="q-stem">국제적십자회의에 관한 사항이다. 다음 중 가장 적절하지 않은 것은?</p><div class="opts"><div class="opt">① 국제적십자회의는 ICRC 정관, IFRC 헌장 및 국제적십자운동 규약의 범위 내에서 양 기관에 임무를 부여할 수 있다.</div><div class="opt">② 국제적십자회의 기간 중 국제적십자운동 절차 규정에 따라 보조기관을 설치할 수 있다.</div><div class="opt">③ 국제적십자회의는 ICRC 정관과 IFRC 헌장을 개정할 수 없다.</div><div class="opt">④ 국제적십자회의는 국제적십자운동 규약에 규정된 대로 의견일치에 의하여 결의사항을 채택하여야 한다.</div></div></div>
+  <section class="blk blk-note"><h3>✏️ 내 필기 흔적 &amp; 오답 원인 진단</h3><ul>
+<li><strong>필기</strong>: ①·②·④를 지우고 <strong>③을 선택</strong>.</li>
+<li><strong>원인 (2겹)</strong>:</li>
+</ul>
+<ol>
+<li>ICRC·IFRC는 각자 독립된 조직이라 국제적십자회의라도 <strong>그 정관·헌장을 개정할 수 없다(③ O)</strong>는 원칙을 반대로 알고 있었음.</li>
+<li>④에는 함정이 <strong>2개</strong>(<code>규약 → 절차규정</code>, <code>채택하도록 노력하여야 한다 → 채택하여야 한다</code>)나 숨어 있었는데 둘 다 놓침.</li>
+</ol></section><section class="blk blk-anal"><h3>🔍 선지별 원문 1:1 해부</h3><div class="tbl-wrap"><table><thead><tr><th>선지</th><th>정오</th><th>근거</th><th>원문 핵심 · 함정 (<code>원문 → 보기</code>)</th></tr></thead><tbody>
+<tr><td>①</td><td>O</td><td><code>규약 제10조 6항</code></td><td>ICRC 정관·IFRC 헌장·본 규약 범위 내에서 양 기관에 임무 부여 가능.</td></tr>
+<tr><td>②</td><td>O</td><td><code>규약 제10조 8항</code></td><td>회의 기간 중 <strong class="mask">절차규정</strong>에 따라 보조기관 설치 가능.</td></tr>
+<tr><td>③</td><td>O</td><td><code>규약 제11조 6항</code></td><td>국제적십자회의는 <strong class="mask">ICRC 정관과 IFRC 헌장을 개정할 수 없으며</strong>, 이에 배치되는 결정을 내릴 수 없음 <em>(단, 규약·절차규정 개정은 유일한 권한, 제10조 3항 a))</em>.</td></tr>
+<tr><td><strong>④</strong></td><td><strong class="mask">X</strong></td><td><code>규약 제11조 7항</code></td><td><strong class="mask">절차규정</strong>에 규정된 대로 의견일치(consensus)에 의하여 결의사항을 <strong class="mask">채택하도록 노력하여야 한다</strong>. 의견일치 불발 시 <strong class="mask">절차규정</strong>에 따라 투표 실시. (<code>규약</code> X · <code>채택하여야 한다</code> X)</td></tr>
+</tbody></table></div></section><section class="blk blk-ext"><h3>💡 옆 문장 · 연관 기출 확장 포인트</h3><ul>
+<li><strong class="mask">국제적십자회의 핵심 숫자 (<code>규약 제10·11조</code>)</strong>:<div class="sub-li">· 정기 개최: <strong class="mask">매 4년마다</strong></div><div class="sub-li">· 개최 장소·일자 변경 요청(예외 상황 시 상치위원회): ICRC · IFRC · 각국 적십자사 <strong class="mask"><code>3분의 1 이상</code></strong></div><div class="sub-li">· 절차·메달 수여 등 규정 제정: 출석 투표 구성원 <strong class="mask"><code>3분의 2 이상</code></strong> 찬성 <em>(함정: 3분의 1 이상 X)</em></div></li>
+<li><strong class="mask">유일한 권한 3가지 (<code>제10조 3항</code>)</strong>: ① 규약 및 절차규정 <strong class="mask">개정</strong> ② 해석·적용 이견 <strong class="mask">최종 결정</strong> <em>(대표자회의 회부 X)</em> ③ 상치위·ICRC·IFRC 제출 문제 결정.</li>
+</ul></section>
+</article><article class="qcard bad" id="q11" data-no="11" data-cat="org" data-ok="0">
+  <header class="qhead">
+    <div class="qhead-left">
+      <span class="qno">11번</span>
+      <span class="pill pill-cat">조직·정관·재무</span>
+      <span class="pill pill-bad">X</span>
+      
+    </div>
+    <div class="qans-pair">
+      <span>내 답 <b>④</b></span>
+      <span class="sep">/</span>
+      <span>정답 <b class="mask ans-b">②</b></span>
+    </div>
+  </header>
+  <h2 class="qtitle">적십자사 회원</h2>
+  <div class="qref">조직법 제6조, 정관 제27·36조</div>
+  <div class="qbox"><p class="q-stem">조직법 및 정관에 관한 사항이다. 다음에 해당하는 대상에 대한 설명으로 가장 적절하지 않은 것은?</p>
+<div class="bogi-ln">- 적십자사에 대하여 업무수행과 관련한 의견을 대의원을 통하여 보고받거나 제의할 수 있다.</div>
+<div class="bogi-ln">- 적십자사의 임원, 중앙위원 및 전국대의원총회의 대의원으로 선임될 수 있다.</div><div class="opts"><div class="opt">① 대한민국의 법률에 따라 설립된 법인도 될 수 있다.</div><div class="opt">② 법률로 정하는 바에 따라 권리와 의무를 가진다.</div><div class="opt">③ 대한민국에 거주하는 자는 누구나 될 수 있다.</div><div class="opt">④ 지사대의원으로 선출될 수 있다.</div></div></div>
+  <section class="blk blk-note"><h3>✏️ 내 필기 흔적 &amp; 오답 원인 진단</h3><ul>
+<li><strong>필기</strong>: 보기 옆에 <strong><code>회원</code></strong>이라고 정확히 적어 대상을 맞혔는데, <strong>④(지사대의원으로 선출될 수 있다)를 선택</strong>.</li>
+<li><strong>원인</strong>: <strong>정관 제27조①(&quot;지사대의원총회는 적십자 회원 중에서 선출한…&quot;)</strong>을 몰라 회원은 지사대의원이 못 된다고 오판하고, ②의 단골 함정 <strong><code>법률로</code></strong>(원문: <strong><code>정관으로</code></strong>)를 놓침.</li>
+</ul></section><section class="blk blk-anal"><h3>🔍 선지별 원문 1:1 해부</h3><div class="tbl-wrap"><table><thead><tr><th>선지</th><th>정오</th><th>근거</th><th>원문 핵심 · 함정 (<code>원문 → 보기</code>)</th></tr></thead><tbody>
+<tr><td>①</td><td>O</td><td><code>조직법 제6조②</code></td><td>대한민국의 법률에 따라 설립된 <strong class="mask">법인 또는 단체</strong>도 회원이 될 수 있다.</td></tr>
+<tr><td><strong>②</strong></td><td><strong class="mask">X</strong></td><td><code>조직법 제6조⑤</code></td><td>회원은 <strong class="mask">정관으로</strong> 정하는 바에 따라 회원으로서의 권리와 의무를 가진다. (<code>정관으로 → 법률로</code>)</td></tr>
+<tr><td>③</td><td>O</td><td><code>조직법 제6조①</code></td><td>대한민국에 거주하는 사람은 성별·국적·종교·정치적 신념과 관계없이 회원이 될 수 있다 <em>(국적 요건 X!)</em>.</td></tr>
+<tr><td>④</td><td>O</td><td><code>정관 제27조①</code></td><td><strong class="mask">지사대의원총회는 적십자 회원 중에서 선출</strong>한 대의원으로 구성한다.</td></tr>
+</tbody></table></div></section><section class="blk blk-ext"><h3>💡 옆 문장 · 연관 기출 확장 포인트</h3><ul>
+<li><strong class="mask">회원 관련 함정 단골 (<code>조직법 제6조</code>, <code>정관 제36조</code>)</strong>:<div class="sub-li">· <code>대한민국 국민</code> X → <strong class="mask"><code>대한민국에 거주하는 사람</code></strong> (외국인도 가능)</div><div class="sub-li">· <code>법률로 정하는 바</code> X → <strong class="mask"><code>정관으로 정하는 바</code></strong></div><div class="sub-li">· <code>재정감독을 통하여</code> X → <strong class="mask"><code>대의원을 통하여</code></strong> 보고받거나 제의(<code>정관 제36조②</code>)</div><div class="sub-li">· 회원 자격 요건: <strong class="mask">회비를 납부하는 자</strong>(<code>조직법 제6조③</code>)</div></li>
+<li><strong class="mask">지사대의원총회 구성 (<code>정관 제27조①</code>)</strong>: 상임위 선출 <strong class="mask">10명</strong> + 명예지사회장·지사회장 협의 선출 <strong class="mask">10명</strong> + 시·군·구 장 선출 <strong class="mask">1명</strong>(6개 지역 이하 <strong class="mask">2인</strong>). 임기 <strong class="mask">3년</strong>.</li>
+</ul></section>
+</article><article class="qcard ok" id="q12" data-no="12" data-cat="org" data-ok="1">
+  <header class="qhead">
+    <div class="qhead-left">
+      <span class="qno">12번</span>
+      <span class="pill pill-cat">조직·정관·재무</span>
+      <span class="pill pill-ok">O</span>
+      
+    </div>
+    <div class="qans-pair">
+      <span>내 답 <b>③</b></span>
+      <span class="sep">/</span>
+      <span>정답 <b class="mask ans-b">③</b></span>
+    </div>
+  </header>
+  <h2 class="qtitle">보건복지부장관의 권한·당연직·벌칙/과태료</h2>
+  <div class="qref">조직법 제5·11·12·27~29조, 정관 제43조</div>
+  <div class="qbox"><p class="q-stem">조직법 및 정관에 관한 사항이다. 다음 중 A에 대한 설명으로 가장 적절하지 않은 것은?</p>
+<div class="bogi-ln">- 적십자사는 정관을 변경하려면 A의 인가를 받아야 한다.</div>
+<div class="bogi-ln">- 적십자사가 사업목적에 필요한 토지 및 사옥의 취득, 양도, 교환 또는 담보로 제공하고자 할 때에는 A의 인가를 받아야 한다.</div><div class="opts"><div class="opt">① 행정안전부장관 및 다른 6개 부처 장관과 함께 중앙위원회의 위원이 된다.</div><div class="opt">② 적십자사 의결기관의 의결이 현저히 부당하다고 인정할 때에는 그 시정을 요구할 수 있다.</div><div class="opt">③ 중앙위원회가 운영위원회 위원으로 호선할 수 있다.</div><div class="opt">④ 조직법상 유사명칭의 사용금지 조항을 위반한 자에게 과태료를 부과·징수할 수 있다.</div></div></div>
+  <section class="blk blk-note"><h3>✏️ 내 필기 흔적 &amp; 진단</h3><ul>
+<li><strong>필기</strong>: 보기 옆에 <strong><code>보건복지부</code></strong> 정확히 적고 ③을 깔끔하게 선택! (구 자료 해설 오류 &quot;유사명칭은 벌금&quot;을 완벽히 이김!)</li>
+</ul></section><section class="blk blk-anal"><h3>🔍 선지별 원문 1:1 해부</h3><div class="tbl-wrap"><table><thead><tr><th>선지</th><th>정오</th><th>근거</th><th>원문 핵심</th></tr></thead><tbody>
+<tr><td>①</td><td>O</td><td><code>조직법 제11조②2호</code></td><td>중앙위원회 당연직 장관 <strong class="mask">8명</strong>: 재정경제 · 교육 · 외교 · 통일 · 법무 · 국방 · 행정안전 · <strong class="mask">보건복지부장관</strong>.</td></tr>
+<tr><td>②</td><td>O</td><td><code>조직법 제27조②</code></td><td>보건복지부장관은 집행·의결이 위법하거나 현저히 부당할 때 <strong class="mask">시정 요구</strong> 가능.</td></tr>
+<tr><td><strong>③</strong></td><td><strong class="mask">X</strong></td><td><code>조직법 제12조②</code></td><td>운영위원회(회장 포함 <strong class="mask">7명</strong>) = 중앙위가 그 위원 중 <strong class="mask">호선 4명</strong> + <strong class="mask">행정안전부장관·보건복지부장관(당연직)</strong>. 복지부장관은 호선 대상이 아님!</td></tr>
+<tr><td>④</td><td>O</td><td><code>조직법 제29조①②</code></td><td>유사명칭 사용금지(제26조) 위반 = <strong class="mask">500만원 이하 과태료</strong>(<strong class="mask">보건복지부장관</strong> 부과·징수).</td></tr>
+</tbody></table></div></section><section class="blk blk-ext"><h3>💡 옆 문장 · 연관 기출 확장 포인트</h3><ul>
+<li><strong class="mask">표장(제25조) vs 유사명칭(제26조) 구분</strong>:<div class="sub-li">· 표장(<code>제25조</code>) 위반 → <strong class="mask"><code>1천만원 이하 벌금</code></strong> (<code>제28조</code>)</div><div class="sub-li">· 유사명칭(<code>제26조</code>) 위반 → <strong class="mask"><code>500만원 이하 과태료</code></strong>, 보건복지부장관 부과·징수 (<code>제29조</code>)</div></li>
+<li><strong class="mask">기본재산 인가 예외 (<code>정관 제43조</code>)</strong>: <strong class="mask">200평 미만 건물 · 400평 미만 토지로서 가액 7억원 미만</strong>이면 보건복지부장관 인가 불필요 <em>(단, <strong class="mask">인가</strong>를 <strong class="mask">승인</strong>으로 바꾸는 함정 주의, 중앙위 의결은 별도 필요!)</em>.</li>
+</ul></section>
+</article><article class="qcard bad" id="q13" data-no="13" data-cat="org" data-ok="0">
+  <header class="qhead">
+    <div class="qhead-left">
+      <span class="qno">13번</span>
+      <span class="pill pill-cat">조직·정관·재무</span>
+      <span class="pill pill-bad">X</span>
+      
+    </div>
+    <div class="qans-pair">
+      <span>내 답 <b>③</b></span>
+      <span class="sep">/</span>
+      <span>정답 <b class="mask ans-b">②</b></span>
+    </div>
+  </header>
+  <h2 class="qtitle">적십자사 해산 절차·정족수·잔여재산</h2>
+  <div class="qref">정관 제50조, 조직법 제11조</div>
+  <div class="qbox"><p class="q-stem">정관에 관한 사항이다. 다음의 이유가 발생했을 때 필요한 조치에 관한 설명으로 가장 적절하지 않은 것은?</p>
+<div class="bogi-ln">- 「대한적십자사 조직법」이 폐지되었을 때</div>
+<div class="bogi-ln">- 제네바협약과 국제적십자운동기본원칙에 따라 사업을 수행할 수 없을 때</div><div class="opts"><div class="opt">① 중앙위원회 재적위원 중 19명의 출석으로 개의하고, 그 중 15명이 찬성한 경우 의결할 수 있다.</div><div class="opt">② 중앙위원회의 의결을 거쳐 보건복지부장관의 인가를 받아야 한다.</div><div class="opt">③ 채무가 있는 경우 우선 변제한다.</div><div class="opt">④ 잔여재산이 있을 때에는 절차에 따라 그 재산을 지방자치단체에 귀속할 수 있다.</div></div></div>
+  <section class="blk blk-note"><h3>✏️ 내 필기 흔적 &amp; 오답 원인 진단</h3><ul>
+<li><strong>필기</strong>: 시험지 여백에 <code>28×2/3 = 18.67→19</code>, <code>19×3/4 = 14.25→15</code>까지 계산해 ①을 완벽히 통과하고도 <strong>②를 놓친 채 ③에 동그라미</strong>.</li>
+<li><strong>원인</strong>: <strong>해산 자체의 승인 주체(<code>전국대의원총회 승인</code>)</strong>와 <strong>잔여재산 처분의 인가 주체(<code>보건복지부장관 인가</code>)</strong>를 뒤섞어 ②를 자연스럽게 읽고 넘김.</li>
+</ul></section><section class="blk blk-anal"><h3>🔍 선지별 원문 1:1 해부</h3><div class="tbl-wrap"><table><thead><tr><th>선지</th><th>정오</th><th>근거</th><th>원문 핵심 · 함정 (<code>원문 → 보기</code>)</th></tr></thead><tbody>
+<tr><td>①</td><td>O</td><td><code>정관 제50조④</code> · <code>조직법 제11조②</code></td><td>재적 28명 중 <strong class="mask">3분의 2 이상</strong>(18.67 → <strong class="mask">19명</strong>) 출석 개의, 출석 19명 중 <strong class="mask">4분의 3 이상</strong>(14.25 → <strong class="mask">15명</strong>) 찬성 의결 충족!</td></tr>
+<tr><td><strong>②</strong></td><td><strong class="mask">X</strong></td><td><code>정관 제50조②</code></td><td>적십자사의 <strong class="mask">해산</strong>은 <strong class="mask">중앙위원회 의결과 전국대의원총회의 승인</strong>을 거쳐야 한다. (<code>전국대의원총회의 승인 → 보건복지부장관의 인가</code>)</td></tr>
+<tr><td>③</td><td>O</td><td><code>정관 제50조③</code></td><td>해산하는 경우 <strong class="mask">채무를 변제하고도</strong> 잔여재산이 있을 때 처분.</td></tr>
+<tr><td>④</td><td>O</td><td><code>정관 제50조③</code></td><td>잔여재산은 <strong class="mask">중앙위원회 의결 → 보건복지부장관 인가</strong> → 국가 <strong class="mask">또는 지방자치단체 귀속</strong>, 또는 유사 설립목적 공익법인 기부 가능. <em>(국고 귀속만 원칙이라는 구 자료 해설은 오기)</em></td></tr>
+</tbody></table></div></section><section class="blk blk-ext"><h3>💡 옆 문장 · 연관 기출 확장 포인트 — 정족수 2대장 비교</h3><div class="tbl-wrap"><table><thead><tr><th>구분</th><th>근거</th><th>개의 (출석)</th><th>의결 (찬성)</th><th>후속 절차</th></tr></thead><tbody>
+<tr><td><strong>정관 변경</strong></td><td><code>정관 제48조</code></td><td>중앙위원 <strong class="mask">과반수</strong> 출석 (15명+)</td><td>출석위원 <strong class="mask">3분의 2 이상</strong> 찬성</td><td>보건복지부장관 <strong class="mask">인가</strong> (<code>조직법 제5조②</code>)</td></tr>
+<tr><td><strong>해산 · 잔여재산 처분</strong></td><td><code>정관 제50조④</code></td><td>재적위원/대의원 <strong class="mask">3분의 2 이상</strong></td><td>출석위원/대의원 <strong class="mask">4분의 3 이상</strong></td><td>해산 = <strong class="mask">총회 승인</strong> / 잔여재산 = <strong class="mask">복지부장관 인가</strong></td></tr>
+</tbody></table></div></section>
+</article><article class="qcard bad" id="q14" data-no="14" data-cat="org" data-ok="0">
+  <header class="qhead">
+    <div class="qhead-left">
+      <span class="qno">14번</span>
+      <span class="pill pill-cat">조직·정관·재무</span>
+      <span class="pill pill-bad">X</span>
+      
+    </div>
+    <div class="qans-pair">
+      <span>내 답 <b>③ (3개)</b></span>
+      <span class="sep">/</span>
+      <span>정답 <b class="mask ans-b">② (2개)</b></span>
+    </div>
+  </header>
+  <h2 class="qtitle">운영위원회 vs 중앙위원회 안건 배분</h2>
+  <div class="qref">조직법 제11조, 정관 제3조의2·8·11·43조, 재무규정 제17조의6</div>
+  <div class="qbox"><p class="q-stem">【보기】 중 운영위원회 및 중앙위원회 회의에 상정하는 안건이 조직법, 정관 및 재무운영규정에 위배되거나 부합되지 않는 것은 몇 개인가? (단, 다른 회의에 안건을 위임하거나 긴급을 요하는 사항은 고려하지 않음)</p>
+<div class="bogi-hd">【보기】</div>
+<p class="q-stem">대한적십자사 회장은 운영위원회 및 중앙위원회 회의를 소집하여 2025년 5월 23일에 다음의 안건을 처리하였다.</p>
+<div class="bogi-sub">&lt;운영위원회&gt;</div>
+<div class="bogi-ln">- 제1호 의안: 전국대의원총회에서 건의한 정책의 심의</div>
+<div class="bogi-ln">- 제2호 의안: 예산에 편성되지 않은 사업발전준비금 3억 원의 사용 승인</div>
+<div class="bogi-ln">- 제3호 의안: 직원 임용 관련 &#x27;고시의 방법&#x27;을 조정하기 위한 운영규정 개정</div>
+<div class="bogi-sub">&lt;중앙위원회&gt;</div>
+<div class="bogi-ln">- 제1호 의안: 인재개발원 제주 이전에 따른 소재지 변경</div>
+<div class="bogi-ln">- 제2호 의안: 임기만료가 예정된 법률고문 선출</div>
+<div class="bogi-ln">- 제3호 의안: ○○지사 봉사관 건물(면적 150평, 가액 6억 5천만 원) 처분</div><div class="opts"><div class="opt">① 1개</div><div class="opt">② 2개</div><div class="opt">③ 3개</div><div class="opt">④ 4개</div></div></div>
+  <section class="blk blk-note"><h3>✏️ 내 필기 흔적 &amp; 오답 원인 진단</h3><ul>
+<li><strong>필기</strong>: 운영위 1·2호, 중앙위 1호 등 3건을 묶어 표시하고 ②를 X 친 뒤 ③(3개)을 선택.</li>
+<li><strong>원인</strong>: 6건 중 위배는 <strong>운영위 1호·2호(2개)</strong>뿐인데, 나머지 적법한 안건 중 하나를 위배로 잘못 셌음. 특히 시험에 자주 걸리는 함정 포인트 2곳:<div class="sub-li">· <strong>중앙위 3호(<code>150평·6억 5천만원</code>)</strong>: 정관 제43조(<code>200평 미만·7억원 미만</code>)는 <strong>보건복지부장관 인가 예외</strong>일 뿐, <strong>중앙위원회 심의·의결(<code>조직법 제11조①8호·정관 제8조 9호</code>)은 반드시 거쳐야 한다!</strong></div><div class="sub-li">· <strong>중앙위 1호(<code>인재개발원 이전</code>)</strong>: 분사무소 소재지는 정관 별표 → 소재지 변경 = <strong>정관 변경 = 중앙위원회 의결</strong>.</div></li>
+</ul></section><section class="blk blk-anal"><h3>🔍 6개 안건 1:1 해부</h3><div class="tbl-wrap"><table><thead><tr><th>회의·안건</th><th>적법 여부</th><th>근거</th><th>핵심 이유</th></tr></thead><tbody>
+<tr><td>운영위 제1호 (총회 건의 정책 심의)</td><td><strong class="mask">X (위배)</strong></td><td><code>정관 제8조 10호</code></td><td>전국대의원총회가 건의한 정책은 <strong class="mask">중앙위원회</strong> 심의·의결 사항.</td></tr>
+<tr><td>운영위 제2호 (미편성 사업발전준비금 3억 승인)</td><td><strong class="mask">X (위배)</strong></td><td><code>재무규정 제17조의6①</code></td><td>예산 미편성 사업발전준비금 사용은 부득이한 경우 <strong class="mask">해당 기관장</strong> 승인 사항.</td></tr>
+<tr><td>운영위 제3호 (고시의 방법 운영규정 개정)</td><td>O</td><td><code>정관 제11조 3호</code> · <code>운영규정 제14조</code></td><td>운영규정의 제정 또는 개정은 <strong class="mask">운영위원회</strong> 심의·의결 사항.</td></tr>
+<tr><td>중앙위 제1호 (인재개발원 소재지 변경)</td><td>O</td><td><code>정관 제3조의2</code> · <code>제8조 1호</code></td><td>분사무소 소재지는 정관 별표 → 변경은 <strong class="mask">정관 변경(중앙위 의결)</strong>.</td></tr>
+<tr><td>중앙위 제2호 (법률고문 선출)</td><td>O</td><td><code>정관 제8조 3호</code></td><td>임원 및 <strong class="mask">법률고문 선출</strong>은 중앙위원회 사항.</td></tr>
+<tr><td>중앙위 제3호 (150평·6.5억 건물 처분)</td><td>O</td><td><code>조직법 제11조①8호</code> · <code>정관 제8조 9호</code></td><td><strong class="mask">복지부장관 인가 예외</strong>(200평·7억 미만)일 뿐 <strong class="mask">부동산 처분은 중앙위 의결 대상</strong>.</td></tr>
+</tbody></table></div></section><section class="blk blk-ext"><h3>💡 옆 문장 · 연관 기출 확장 포인트</h3><ul>
+<li><strong class="mask">사업발전준비금 (<code>재무규정 제17조의6</code>)</strong>:<div class="sub-li">· 적십자회비에 의존하는 <strong class="mask">이외의</strong> 사업 수행용 <em>(함정: <code>이외의</code> 빠뜨림, <code>고유목적사업준비금</code>으로 치환)</em></div><div class="sub-li">· 원칙 = 예산 편성 사용 / 예외(부득이한 경우) = <strong class="mask">해당 기관장 승인</strong></div><div class="sub-li">· 재원: 초과 수납 일반회비·특별회비(교부금 제외), 금융기관 예탁이자, 회장 기금편입 지정액, 예산 편성 편입액 <em>(<code>기부금</code>, <code>후원회비</code> X)</em></div></li>
+</ul></section>
+</article><article class="qcard bad" id="q15" data-no="15" data-cat="org" data-ok="0">
+  <header class="qhead">
+    <div class="qhead-left">
+      <span class="qno">15번</span>
+      <span class="pill pill-cat">조직·정관·재무</span>
+      <span class="pill pill-bad">X</span>
+      
+    </div>
+    <div class="qans-pair">
+      <span>내 답 <b>①</b></span>
+      <span class="sep">/</span>
+      <span>정답 <b class="mask ans-b">④</b></span>
+    </div>
+  </header>
+  <h2 class="qtitle">정관 변경 정족수·특별기금·법률고문·소집 통지</h2>
+  <div class="qref">정관 제9·23·48조, 재무규정 제58조, 조직법 제11조</div>
+  <div class="qbox"><p class="q-stem">다음 중 가장 적절하지 않은 것은?</p><div class="opts"><div class="opt">① 중앙위원회 제1호 의안은 중앙위원회 재적위원 3분의 2의 출석과 출석위원 3분의 2의 찬성으로 의결하여 안건을 처리하였다.</div><div class="opt">② 회장은 인도주의 사업운영상 필요하다고 판단되어 회의 당일 특별기금 설치건을 안건으로 상정하여 중앙위원회의 승인을 받았다.</div><div class="opt">③ 법률고문은 중앙위원회에 출석하여 제3호 안건에 대한 의견을 진술하였다.</div><div class="opt">④ 회장은 2025년 5월 18일에 각 중앙위원회 위원에게 문서로 회의의 소집을 통지하였다.</div></div></div>
+  <section class="blk blk-note"><h3>✏️ 내 필기 흔적 &amp; 오답 원인 진단</h3><ul>
+<li><strong>필기</strong>: ①을 동그라미로 선택하고 ④에는 X 표기를 남겼다가 ①로 확정.</li>
+<li><strong>원인</strong>:</li>
+</ul>
+<ol>
+<li>①의 정관 변경 정족수(<code>과반수 출석</code> + <code>출석 2/3 이상 찬성</code>)에서 <strong>재적 <code>3분의 2</code> 출석은 <code>과반수(1/2)</code> 이상을 당연히 충족한다</strong>는 포함 관계를 놓치고 ‘정족수 숫자가 다르다’고 착각함.</li>
+<li>④의 <strong><code>5월 23일 - 5월 18일 = 5일 전</code></strong>을 보고 <code>7일 전</code> 기준 위반임을 끝까지 밀어붙이지 못함.</li>
+</ol></section><section class="blk blk-anal"><h3>🔍 선지별 원문 1:1 해부</h3><div class="tbl-wrap"><table><thead><tr><th>선지</th><th>정오</th><th>근거</th><th>원문 핵심</th></tr></thead><tbody>
+<tr><td>①</td><td>O</td><td><code>정관 제48조</code></td><td>정관 변경(중앙위 1호) = <strong class="mask">과반수 출석 + 출석 2/3 이상 찬성</strong>. 재적 2/3 출석은 과반수를 초과 충족!</td></tr>
+<tr><td>②</td><td>O</td><td><code>재무규정 제58조①</code> · <code>조직법 제11조①9호</code></td><td>특별기금 설치·운영은 중앙위 승인 사항이며, 회장이 회의에 부치는 사항으로 당일 상정 가능.</td></tr>
+<tr><td>③</td><td>O</td><td><code>정관 제23조</code></td><td>법률고문은 전국대의원총회·중앙위원회·운영위원회에 <strong class="mask">출석해 의견 진술 가능</strong>.</td></tr>
+<tr><td><strong>④</strong></td><td><strong class="mask">X</strong></td><td><code>정관 제9조②</code></td><td>중앙위원회 소집 시 <strong class="mask">회의개최 7일전에 각 위원에게 문서로 통지</strong> 필요. 5.23 회의 → <strong class="mask">5.16까지</strong> 통지해야 함(5.18 = 5일 전 위반).</td></tr>
+</tbody></table></div></section><section class="blk blk-ext"><h3>💡 옆 문장 · 연관 기출 확장 포인트</h3><ul>
+<li><strong class="mask">특별기금 전용 함정 (<code>재무규정 제58조②</code>)</strong>:<div class="sub-li">· 설치·운영 = <strong class="mask">중앙위원회 승인</strong> / 전용 보고 = 차기 <strong class="mask">운영위원회 보고</strong> <em>(중앙위↔운영위 맞바꾸기 단골!)</em></div><div class="sub-li">· 전용 불가 = <strong class="mask">특정목적 지정 기부금</strong> 조성 금액</div><div class="sub-li">· 전용 한도 = 기금의 <strong class="mask">50% 초과 불가</strong></div></li>
+<li><strong class="mask">소집 통지 날짜 계산 습관</strong>: 회의일 - 7일 = <code>23 - 7 = 16일</code> → <code>5월 16일</code>까지.</li>
+</ul></section>
+</article><article class="qcard ok" id="q16" data-no="16" data-cat="org" data-ok="1">
+  <header class="qhead">
+    <div class="qhead-left">
+      <span class="qno">16번</span>
+      <span class="pill pill-cat">조직·정관·재무</span>
+      <span class="pill pill-ok">O</span>
+      
+    </div>
+    <div class="qans-pair">
+      <span>내 답 <b>③</b></span>
+      <span class="sep">/</span>
+      <span>정답 <b class="mask ans-b">③</b></span>
+    </div>
+  </header>
+  <h2 class="qtitle">명예고문·소집 요구·서면의결·상근 임원</h2>
+  <div class="qref">정관 제14조의2·16·17조, 조직법 제11조</div>
+  <div class="qbox"><p class="q-stem">조직법 및 정관에 관한 사항이다. 다음 설명 중 가장 적절하지 않은 것은?</p><div class="opts"><div class="opt">① 회장은 중앙위원회 승인을 받아 명예고문을 위촉할 수 있다.</div><div class="opt">② 중앙위원회 위원 10명이 중앙위원회 회의의 소집을 요구할 때에는 회장은 회의를 소집하여야 한다.</div><div class="opt">③ 운영위원회 관장 사항 중 긴급히 처리해야 할 사항이나 중요한 사항은 서면의결을 시행할 수 있다.</div><div class="opt">④ 회장은 부회장이 특수업무를 담당하도록 운영위원회의 승인을 얻어 상근하게 할 수 있다.</div></div></div>
+  <section class="blk blk-note"><h3>✏️ 내 필기 흔적 &amp; 진단</h3><ul>
+<li><strong>필기</strong>: 아래 여백에 <code>28 ÷ 3 = 9.3</code> 계산까지 완벽하게 하고 ③(<code>중요한</code> → <code>경미한</code>) 선택! (구 자료 해설 오류 &quot;상근 부회장은 중앙위 승인&quot;을 완벽히 이김!)</li>
+</ul></section><section class="blk blk-anal"><h3>🔍 선지별 원문 1:1 해부</h3><div class="tbl-wrap"><table><thead><tr><th>선지</th><th>정오</th><th>근거</th><th>원문 핵심 · 함정 (<code>원문 → 보기</code>)</th></tr></thead><tbody>
+<tr><td>①</td><td>O</td><td><code>정관 제16조</code></td><td>본사 명예고문: 회장이 <strong class="mask">중앙위원회 승인</strong> 받아 위촉 <em>(17번의 지사명예고문=<code>상임위원회 승인</code>과 짝!)</em>.</td></tr>
+<tr><td>②</td><td>O</td><td><code>조직법 제11조②④</code></td><td>28명의 <code>3분의 1</code> ≈ 9.3명 → <strong class="mask">10명 이상</strong> 요구 시 회장은 소집하여야 함.</td></tr>
+<tr><td><strong>③</strong></td><td><strong class="mask">X</strong></td><td><code>정관 제14조의2</code></td><td>서면의결 = <strong class="mask">긴급히 처리해야 할 사항이나 경미한 사항</strong>. 결과는 <strong class="mask">차기 회의에 보고</strong>. (<code>경미한 → 중요한</code>)</td></tr>
+<tr><td>④</td><td>O</td><td><code>정관 제17조④</code></td><td>특수업무 담당 상근 임원 지정 = <strong class="mask">운영위원회 승인</strong>.</td></tr>
+</tbody></table></div></section><section class="blk blk-ext"><h3>💡 옆 문장 · 연관 기출 확장 포인트 — 정관 제17조 3종 세트 (기출 10회, 정관 1위!)</h3><ul>
+<li><strong class="mask">상근 승인(<code>④</code>)</strong> = <strong class="mask">운영위원회</strong></li>
+<li><strong class="mask">상근 임원·고문 보수(<code>⑥</code>)</strong> = <strong class="mask">중앙위원회</strong></li>
+<li><strong class="mask">임원·고문 처우(<code>⑦</code>)</strong> = <strong class="mask">운영규정</strong></li>
+<li><strong class="mask">서면의결(<code>정관 제14조의2</code>) 함정</strong>: 주체(<code>회장</code>→<code>지사회장</code> X), 대상(<code>경미한</code>→<code>중요한</code> X), 사후(<code>차기 회의 보고</code>→<code>승인</code> X).</li>
+</ul></section>
+</article><article class="qcard bad" id="q17" data-no="17" data-cat="org" data-ok="0">
+  <header class="qhead">
+    <div class="qhead-left">
+      <span class="qno">17번</span>
+      <span class="pill pill-cat">조직·정관·재무</span>
+      <span class="pill pill-bad">X</span>
+      
+    </div>
+    <div class="qans-pair">
+      <span>내 답 <b>④ (3개)</b></span>
+      <span class="sep">/</span>
+      <span>정답 <b class="mask ans-b">① (0개)</b></span>
+    </div>
+  </header>
+  <h2 class="qtitle">‘회장’ 주체 치환 4연타</h2>
+  <div class="qref">정관 제31조, 재무규정 제5·19조, 운영규정 제39조</div>
+  <div class="qbox"><p class="q-stem">정관, 직원운영규정 및 재무운영규정에 관한 사항이다. 다음 【보기】의 내용 중 옳은 것은 몇 개인가?</p>
+<div class="bogi-hd">【보기】</div>
+<div class="bogi-ln">가. 지사회장은 적십자사에 경험이 있고, 사회적으로 덕망이 있는 인사를 지사명예고문으로 회장의 승인을 얻어 위촉할 수 있다.</div>
+<div class="bogi-ln">나. 세출예산중 경비의 성질상 연도내에 그 지출을 끝내지 못할 것이 예측될 때에는 회장의 승인을 얻어 다음 연도에 이월하여 사용할 수 있다.</div>
+<div class="bogi-ln">다. 대한적십자사의 채권을 면제하거나 그 효력을 변경하고자 할 경우에는 금액에 관계없이 회장의 승인을 거쳐 시행하여야 한다.</div>
+<div class="bogi-ln">라. 기관장급 직원이 국외출장을 하고자 할 때에는 사전에 회장의 승인을 얻어야 한다.</div><div class="opts"><div class="opt">① 0개</div><div class="opt">② 1개</div><div class="opt">③ 2개</div><div class="opt">④ 3개</div></div></div>
+  <section class="blk blk-note"><h3>✏️ 내 필기 흔적 &amp; 오답 원인 진단</h3><ul>
+<li><strong>필기</strong>: <strong>다에만 X</strong>, 가·나·라를 모두 O로 판정해 ④(3개) 선택.</li>
+<li><strong>원인</strong>: 4개 모두 <strong><code>회장</code></strong>으로 주체를 바꾼 전형적인 주체 치환 함정 문제인데 <strong>3개를 전부 회장 권한으로 오해</strong>함. <em>(16번 ①의 본사 명예고문=중앙위와 달리 지사는 상임위, 국외출장 기관장급=사무총장!)</em></li>
+</ul></section><section class="blk blk-anal"><h3>🔍 선지별 원문 1:1 해부</h3><div class="tbl-wrap"><table><thead><tr><th>보기</th><th>정오</th><th>근거</th><th>바꾼 말 → <strong>원문 주체 / 핵심</strong></th></tr></thead><tbody>
+<tr><td>가</td><td><strong class="mask">X</strong></td><td><code>정관 제31조②</code></td><td>회장의 승인 → <strong class="mask"><code>상임위원회의 승인</code></strong> (지사명예고문 위촉)</td></tr>
+<tr><td>나</td><td><strong class="mask">X</strong></td><td><code>재무규정 제19조①</code></td><td>회장의 승인 → 그 취지를 세입세출예산에 명시해 <strong class="mask"><code>중앙위원회의 승인</code></strong> (명시이월)</td></tr>
+<tr><td>다</td><td><strong class="mask">X</strong></td><td><code>재무규정 제5조</code></td><td>회장의 승인 → <strong class="mask"><code>중앙위원회의 승인</code></strong>, <strong class="mask">단 5백만원 이하 등 각 기관장 처리 가능</strong> (<code>금액에 관계없이</code>도 X)</td></tr>
+<tr><td>라</td><td><strong class="mask">X</strong></td><td><code>운영규정 제39조①</code></td><td>회장의 승인 → <strong class="mask"><code>사무총장의 승인</code></strong> (기관장급=제18조 제2호 국외출장)</td></tr>
+</tbody></table></div></section><section class="blk blk-ext"><h3>💡 옆 문장 · 연관 기출 확장 포인트 — 주체 짝짓기 암기표</h3><ul>
+<li><strong class="mask">명예고문</strong>: 본사 = 회장 + <strong class="mask">중앙위원회 승인</strong> (<code>정관 제16조</code>) / 지사 = 지사회장 + <strong class="mask">상임위원회 승인</strong> (<code>정관 제31조②</code>)</li>
+<li><strong class="mask">채권 면제·효력변경 예외 2호 (<code>재무규정 제5조</code>)</strong>: ① 법령 및 법원의 판결에 의한 <strong class="mask">5백만원 이하</strong>의 채권 ② <strong class="mask">대손충당금 범위 내</strong>에서의 대손금 → 각 기관의 장이 처리 가능.</li>
+<li><strong class="mask">국외출장 승인 (<code>운영규정 제39조①</code>)</strong>: 기관장급(제18조 2호) = <strong class="mask">사전 사무총장 승인</strong> / 그 외 직원 = <strong class="mask">해당 기관장 승인</strong> / 귀국 후 = <strong class="mask">본사 보고</strong>.</li>
+</ul></section>
+</article><article class="qcard ok" id="q18" data-no="18" data-cat="hr" data-ok="1">
+  <header class="qhead">
+    <div class="qhead-left">
+      <span class="qno">18번</span>
+      <span class="pill pill-cat">운영·인사</span>
+      <span class="pill pill-ok">O</span>
+      
+    </div>
+    <div class="qans-pair">
+      <span>내 답 <b>②</b></span>
+      <span class="sep">/</span>
+      <span>정답 <b class="mask ans-b">②</b></span>
+    </div>
+  </header>
+  <h2 class="qtitle">성희롱 징계 사례 종합</h2>
+  <div class="qref">운영규정 제12·57·59·61조, 규칙 별표 제5호</div>
+  <div class="qbox"><p class="q-stem">직원운영규정 및 인사관리시행규칙에 관한 사항이다. 다음 【보기】에 대한 설명 중 가장 적절하지 않은 것은? (단, 제시된 내용 이외의 다른 변수는 없다고 가정함)</p>
+<div class="bogi-hd">【보기】</div>
+<p class="q-stem">○○혈액원 &#x27;직원 A(남, 임상병리사 5급)&#x27;가 2025. 3. 31. 같은 혈액원에 근무하는 직원 B(여, 임상병리사 6급)에게 「국가인권위원회법」에 해당되는 성희롱을 한 사실이 ○○혈액원 인사위원회에서 확인되었다. 이에 ○○혈액원장은 직원 A에 대한 징계의결을 관할 징계위원회에 요구하려고 한다.</p><div class="opts"><div class="opt">① 직원 A에 대한 징계의결 요구는 2035. 4. 1. 이후에는 할 수 없다.</div><div class="opt">② 관할 징계위원회는 직원 A에 대해 최고 &#x27;파면&#x27; 처분에서부터 최저 &#x27;감봉&#x27; 처분을 징계의결 할 수 있다.</div><div class="opt">③ 직원 A가 &#x27;정직 3월&#x27; 처분을 받는 경우, 징계처분의 집행이 종료된 날로부터 2년 동안 승진 및 호봉 승급을 할 수 없다.</div><div class="opt">④ 관할 징계위원회의 위원장은 혈액관리본부 기획관리국장이며, 위원장을 제외한 위원 중 2인 이상을 여성으로 구성하여야 한다.</div></div></div>
+  <section class="blk blk-note"><h3>✏️ 내 필기 흔적 &amp; 진단</h3><ul>
+<li><strong>필기</strong>: ③·④ 지우고 ② 정확히 선택! (구 자료 해설 오류 &quot;답안 기준 4번&quot;을 완벽히 이김!)</li>
+</ul></section><section class="blk blk-anal"><h3>🔍 선지별 원문 1:1 해부</h3><div class="tbl-wrap"><table><thead><tr><th>선지</th><th>정오</th><th>근거</th><th>원문 핵심</th></tr></thead><tbody>
+<tr><td>①</td><td>O</td><td><code>운영규정 제57조④</code></td><td>성매매·성폭력·성희롱 징계시효 = <strong class="mask">10년</strong> (2025.3.31 발생 → 2035.4.1 이후 요구 불가).</td></tr>
+<tr><td><strong>②</strong></td><td><strong class="mask">X</strong></td><td><code>인사관리시행규칙 별표 제5호 5.다</code></td><td>성희롱 양정: 파면 / 파면-해임 / 강등-정직 / <strong class="mask">감봉-견책</strong> → 최저는 감봉이 아니라 <strong class="mask"><code>견책</code></strong>.</td></tr>
+<tr><td>③</td><td>O</td><td><code>운영규정 제12조②</code></td><td>정직 <strong class="mask">18개월</strong> + 성희롱 가산 <strong class="mask">6개월</strong> = <strong class="mask">24개월(2년)</strong> 승진·호봉승급 제한 <em>(집행 종료일 기산)</em>.</td></tr>
+<tr><td>④</td><td>O</td><td><code>운영규정 제59조⑥</code> · <code>제61조③⑧</code></td><td>혈액원(소속기관) 직원 성희롱 → 상급기관인 <strong class="mask">혈액관리본부 보통징계위</strong> 관할. 위원장 = <strong class="mask">기획관리국장</strong>, 위원장 제외 위원 <strong class="mask">6인</strong> 중 <strong class="mask">1/3 이상(2인 이상)</strong> 피해자와 같은 성별(<strong class="mask">여성</strong>) 포함.</td></tr>
+</tbody></table></div></section><section class="blk blk-ext"><h3>💡 옆 문장 · 연관 기출 확장 포인트</h3><ul>
+<li><strong class="mask">징계시효 (<code>운영규정 제57조④</code>)</strong>: 일반 <strong class="mask">3년</strong> / 제57조의2①·채용비위 <strong class="mask">5년</strong> / 성매매·성폭력·성희롱 <strong class="mask">10년</strong>.</li>
+<li><strong class="mask">승진·호봉승급 제한기간 (<code>운영규정 제12조②</code>)</strong>: 강등 <strong class="mask">18</strong> · 정직 <strong class="mask">18</strong> · 감봉 <strong class="mask">12</strong> · 견책 <strong class="mask">6개월</strong> <em>(기산일: 징계처분의 <strong class="mask">집행이 종료된 날</strong>)</em> + <strong class="mask">7대 비위 6개월 가산</strong>(금품·향응 / 공금 횡령·유용 / 성폭력 / 성매매 / 성희롱 / 채용비위 / 행동강령 제23조 부당행위 — <em>음주운전은 가산 대상 아님!</em>).</li>
+<li><strong class="mask">성폭력 vs 성희롱 최저 양정 (<code>별표 제5호</code>)</strong>: 업무상 위력·미성년자/장애인 대상 성폭력(<code>5.가</code>) = 최저 <strong class="mask"><code>강등-정직</code></strong> / 그 밖의 성폭력(<code>5.나</code>)·성희롱(<code>5.다</code>) = 최저 <strong class="mask"><code>감봉-견책</code></strong>.</li>
+<li><strong class="mask">외부위원 비율 (<code>운영규정 제61조⑦</code>)</strong>: 위원장을 제외한 위원 수의 <strong class="mask"><code>2분의 1 이상</code></strong> <em>(함정: 3분의 1 X)</em>.</li>
+</ul></section>
+</article><article class="qcard bad" id="q19" data-no="19" data-cat="hr" data-ok="0">
+  <header class="qhead">
+    <div class="qhead-left">
+      <span class="qno">19번</span>
+      <span class="pill pill-cat">운영·인사</span>
+      <span class="pill pill-bad">X</span>
+      
+    </div>
+    <div class="qans-pair">
+      <span>내 답 <b>④ (4개)</b></span>
+      <span class="sep">/</span>
+      <span>정답 <b class="mask ans-b">③ (3개)</b></span>
+    </div>
+  </header>
+  <h2 class="qtitle">신규채용·징계의결 연장·승진고시</h2>
+  <div class="qref">인사관리시행규칙 제5·9·24조의2, 운영규정 제11조</div>
+  <div class="qbox"><p class="q-stem">직원운영규정 및 인사관리시행규칙에 관한 사항이다. 다음 【보기】의 내용 중 옳은 것은 몇 개인가?</p>
+<div class="bogi-hd">【보기】</div>
+<div class="bogi-ln">가. A기관은 직원의 신규채용 임용고시 공고를 원서접수 종료일로부터 15일 이전에 인터넷 공고를 하였다.</div>
+<div class="bogi-ln">나. B기관 징계위원회는 부득이한 사유가 있어 30일 이내에 의결이 어려워 징계요구권자인 기관장의 승인을 받아 징계의결 기간을 30일 연장하였다.</div>
+<div class="bogi-ln">다. C기관은 면접시험 시행일로부터 7일 이내에 최종합격자 발표를 공고하였다.</div>
+<div class="bogi-ln">라. D기관의 임용권자는 인사의 공정성을 유지하기 위해 5급 승진후보자를 대상으로 자체 필기 시험을 시행하였다.</div><div class="opts"><div class="opt">① 1개</div><div class="opt">② 2개</div><div class="opt">③ 3개</div><div class="opt">④ 4개</div></div></div>
+  <section class="blk blk-note"><h3>✏️ 내 필기 흔적 &amp; 오답 원인 진단</h3><ul>
+<li><strong>필기</strong>: 가·다·라에 체크하고 나까지 O로 판정해 <strong>④(4개)</strong> 선택.</li>
+<li><strong>원인</strong>: 징계위원회의 독립성을 간과해 <strong>&quot;기관장의 승인&quot;</strong>이 자연스럽다고 넘김. 징계의결 기한 연장은 <strong>징계요구권자가 아니라 <code>해당 징계위원회의 의결</code></strong>로 한다! <em>(기출 3회 반복 함정!)</em></li>
+</ul></section><section class="blk blk-anal"><h3>🔍 선지별 원문 1:1 해부</h3><div class="tbl-wrap"><table><thead><tr><th>보기</th><th>정오</th><th>근거</th><th>원문 핵심 · 함정 (<code>원문 → 보기</code>)</th></tr></thead><tbody>
+<tr><td>가</td><td>O</td><td><code>인사관리시행규칙 제5조①</code></td><td>신규채용 임용고시 공고: <strong class="mask">원서접수 종료일로부터 15일 이전</strong> 인터넷 공고.</td></tr>
+<tr><td><strong>나</strong></td><td><strong class="mask">X</strong></td><td><code>인사관리시행규칙 제24조의2①</code></td><td>징계의결 요구일로부터 <strong class="mask">30일 이내</strong> 의결. 부득이한 사유 시 <strong class="mask"><code>해당 징계위원회의 의결로</code></strong> 30일에 한해 연장. (<code>해당 징계위원회의 의결로 → 기관장의 승인을 받아</code>)</td></tr>
+<tr><td>다</td><td>O</td><td><code>인사관리시행규칙 제9조</code></td><td>최종합격자 발표: 면접시험 시행일로부터 <strong class="mask">10일 이내</strong> 공고/개별통지 원칙 → 7일 이내도 부합.</td></tr>
+<tr><td>라</td><td>O</td><td><code>운영규정 제11조①</code></td><td><strong class="mask">5급 이하</strong> 직원 승진임용 시 필요하다고 인정하면 승진고시 <strong class="mask">병용 가능</strong> <em>(4급 승진임용은 필수)</em>.</td></tr>
+</tbody></table></div></section><section class="blk blk-ext"><h3>💡 옆 문장 · 연관 기출 확장 포인트</h3><ul>
+<li><strong class="mask">근속승진 (<code>운영규정 제11조②</code>)</strong>: 5급 직원 <strong class="mask">해당 계급에</strong> <strong class="mask">15년 이상</strong> 근무 + 근무성적 우수 → 4급으로 근속승진(다음 계급으로만).</li>
+<li><strong class="mask">채용 공고 단축 (<code>규칙 제5조②</code>)</strong>: 법령상 긴급 채용·회장 필요 인정 시 단축 가능(세부사항 별도 지침).</li>
+</ul></section>
+</article><article class="qcard ok has-gap" id="q20" data-no="20" data-cat="hr" data-ok="1">
+  <header class="qhead">
+    <div class="qhead-left">
+      <span class="qno">20번</span>
+      <span class="pill pill-cat">운영·인사</span>
+      <span class="pill pill-ok">O (현행)</span>
+      <span class="pill pill-warn">2027.1.1 개정 복수정답 · 숨은 빈틈</span>
+    </div>
+    <div class="qans-pair">
+      <span>내 답 <b>④</b></span>
+      <span class="sep">/</span>
+      <span>정답 <b class="mask ans-b">①, ④</b></span>
+    </div>
+  </header>
+  <h2 class="qtitle">휴직 연장·가족/자녀돌봄·배우자 출산전후휴가</h2>
+  <div class="qref">운영규정 제45·53·54조</div>
+  <div class="qbox"><p class="q-stem">직원운영규정에 관한 사항이다. 다음 중 가장 적절하지 않은 것은?</p><div class="opts"><div class="opt">① 직무와 관련되는 국제기구 또는 외국기관, 국가기관에 임시로 고용될 때의 휴직기간은 2년 이내로 하되, 부득이한 경우 회장의 승인을 받아 연장할 수 있다.</div><div class="opt">② 가족돌봄휴가는 무급으로 하며 일단위로 사용할 수 있고, 가족돌봄휴직 기간에 포함된다.</div><div class="opt">③ 자녀가 2명이 있는 직원이 「영유아보육법」에 따른 어린이집, 「유아교육법」에 따른 유치원 및 「초·중등교육법」 제2조 각 호의 학교에서 공식적으로 주최하는 행사, 교사와의 상담에 참여하기 위해 연간 3일의 범위에서 자녀돌봄휴가를 받을 수 있다.</div><div class="opt">④ 출산휴가의 사용은 직원의 배우자가 출산할 날부터 120일 이내에 하여야 하며, 3회 분할 사용이 가능하다.</div></div></div>
+  <section class="blk blk-note"><h3>✏️ 내 필기 흔적 &amp; 숨은 빈틈 진단</h3><ul>
+<li><strong>필기</strong>: ①에 <code>△</code>, ②를 지우고 <strong>④ 선택</strong>.</li>
+<li><strong>교정 (매우 중요!)</strong>:<div class="sub-li">· 2027.1.1 개정(2026.9.18 소급) 덕분에 ④가 구 문구가 되어 현행 기준 복수정답으로 맞혔음.</div><div class="sub-li">· 그러나 <strong>원래 출제 함정인 ①</strong>을 확실히 X로 못 걸렀음! <strong><code>최초 휴직 신청(제53조②1호) = 사전에 회장의 승인</code></strong>, <strong><code>휴직기간 연장(제54조 4호) = 인사위원회를 통해 연장</code></strong> — 이 둘을 분리해서 외울 것!</div></li>
+</ul></section><section class="blk blk-anal"><h3>🔍 선지별 원문 1:1 해부</h3><div class="tbl-wrap"><table><thead><tr><th>선지</th><th>정오</th><th>근거</th><th>원문 핵심 · 개정 사항</th></tr></thead><tbody>
+<tr><td><strong>①</strong></td><td><strong class="mask">X (출제당시 정답)</strong></td><td><code>운영규정 제54조 4호</code></td><td>제53조②1호 휴직기간은 <strong class="mask">2년 이내</strong>, 부득이한 경우 회장의 승인이 아니라 <strong class="mask"><code>인사위원회를 통해</code></strong> 연장 가능 <em>(※ 최초 휴직 시에만 제53조② 단서로 사전 회장 승인)</em>.</td></tr>
+<tr><td>②</td><td>O</td><td><code>운영규정 제45조 13호 나</code></td><td>가족돌봄휴가는 무급 · 일단위 사용 · 가족돌봄휴직 기간에 포함 <em>(연간 최장 10일, 연장 20일, 한부모 25일 이내)</em>.</td></tr>
+<tr><td>③</td><td>O</td><td><code>운영규정 제45조 12호</code></td><td>자녀돌봄휴가: 연간 2일(<strong class="mask">자녀 2명 이상·장애인·한부모 모/부 = 3일</strong>).</td></tr>
+<tr><td><strong>④</strong></td><td><strong class="mask">X (2027.1.1 개정)</strong></td><td><code>운영규정 제45조 8호 ※</code></td><td><strong class="mask">2027.1.1(2026.9.18 소급) 개정</strong>: 배우자 출산전후휴가는 <strong class="mask">출산예정일 50일 전부터</strong> 사용 가능하며, 배우자가 출산한 날부터 <strong class="mask">120일이 지나면 사용 불가</strong>(3회 분할 가능).</td></tr>
+</tbody></table></div></section><section class="blk blk-ext"><h3>💡 옆 문장 · 연관 기출 확장 포인트 — 2027.1.1 휴가·휴직 개정 1순위 요약</h3><ul>
+<li><strong class="mask">배우자 출산전후휴가 (<code>제45조 8호 ※</code>)</strong>: <code>출산한 날부터 120일 이내</code> → <strong class="mask"><code>출산예정일 50일 전부터 ~ 출산한 날부터 120일이 지나면 사용 불가</code></strong> (20일, 3회 분할).</li>
+<li><strong class="mask">배우자 유산·사산휴가 신설 (<code>제45조 7호 바</code>)</strong>: 5일 이내(최초 3일 유급).</li>
+<li><strong class="mask">육아휴직 사유 확대 (<code>제53조②4호 다·라</code>)</strong>: 남성 직원의 임신 배우자 돌봄(다), <strong class="mask">단기 육아휴직</strong>(라).</li>
+<li><strong class="mask">단기 육아휴직 기간 (<code>제54조 7호 다</code>)</strong>: <strong class="mask">연 1회 1주 또는 2주 단위</strong>, 근속기간 포함 휴직에서 차감, 업무상 불가피 시 협의해 시기 변경.</li>
+<li><strong class="mask">가족돌봄휴직 (<code>제54조 8호</code>)</strong>: 연간 90일 이내(분할 1회 30일 이상, 근속 포함) / 추가 휴직 연간 9개월 이내·총 3년(근속 미포함).</li>
+</ul></section>
+</article></div>
+  <div id="empty" class="empty-msg">선택한 조건에 맞는 문항이 없습니다.</div>
+  <footer>승진고시 마스터 · 2025년 4급 기출(past-08) 1~20번 딥다이브 · 2027.1.1 현행 원문 기준 · 학습 기록 미변경</footer>
+</main>
+<script>
+(() => {
+  const root = document.documentElement;
+  const saved = localStorage.getItem('study25_theme');
+  if (saved === 'dark' || (!saved && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches)) {
+    root.classList.add('dark');
+  }
+  const btnTheme = document.getElementById('btnTheme');
+  const syncThemeIcon = () => { btnTheme.textContent = root.classList.contains('dark') ? '☀️' : '🌙'; };
+  syncThemeIcon();
+  btnTheme.addEventListener('click', () => {
+    root.classList.toggle('dark');
+    localStorage.setItem('study25_theme', root.classList.contains('dark') ? 'dark' : 'light');
+    syncThemeIcon();
+  });
+
+  const btnMask = document.getElementById('btnMask');
+  btnMask.addEventListener('click', () => {
+    const on = document.body.classList.toggle('hide-ans');
+    btnMask.classList.toggle('on', on);
+    btnMask.setAttribute('aria-pressed', String(on));
+    if (!on) document.querySelectorAll('.mask.rev').forEach(el => el.classList.remove('rev'));
+  });
+
+  document.addEventListener('click', e => {
+    if (!document.body.classList.contains('hide-ans')) return;
+    const m = e.target.closest('.mask');
+    if (m) m.classList.toggle('rev');
+  });
+
+  document.getElementById('btnPrint').addEventListener('click', () => window.print());
+
+  const cards = [...document.querySelectorAll('.qcard')];
+  const jchips = [...document.querySelectorAll('.jc')];
+  const empty = document.getElementById('empty');
+
+  function applyFilter(f) {
+    let shown = 0;
+    const visibleNos = new Set();
+    cards.forEach(c => {
+      const show = f === 'all' || (f === 'bad' && c.dataset.ok === '0') || (f === 'ok' && c.dataset.ok === '1') || c.dataset.cat === f;
+      c.classList.toggle('hidden', !show);
+      if (show) { shown++; visibleNos.add(c.id); }
+    });
+    jchips.forEach(j => j.classList.toggle('dim', !visibleNos.has(j.dataset.jump)));
+    empty.style.display = shown ? 'none' : 'block';
+  }
+
+  document.querySelectorAll('.chip').forEach(ch => {
+    ch.addEventListener('click', () => {
+      document.querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === ch));
+      applyFilter(ch.dataset.f);
+    });
+  });
+
+  jchips.forEach(j => {
+    j.addEventListener('click', () => {
+      const el = document.getElementById(j.dataset.jump);
+      if (!el) return;
+      if (el.classList.contains('hidden')) {
+        document.querySelector('.chip[data-f="all"]').click();
+      }
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  });
+})();
+</script>
+</body>
+</html>
