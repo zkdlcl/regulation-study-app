@@ -62,6 +62,7 @@ class ExportTests(unittest.TestCase):
             '2026년 전권능 (직원운영규정 12/15)',
             '2026년 전영민 (직원운영규정 12/17)',
             '2026년 국제인도법 연습문제 (12/25)',
+            '2026년 국제인도법 연습문제 (12/27)',
         })
 
     def test_unsolvable_and_multi(self):
