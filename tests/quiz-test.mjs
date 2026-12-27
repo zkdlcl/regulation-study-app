@@ -33,7 +33,7 @@ const h = await page.evaluate(() => ({
 }));
 ok("섹션 구성(오답노트·법령별·기출 2종)", h.hs.length === 4, h.hs.join(" | "));
 ok("법령별 모아 풀기 11개(유관법령 등 문제 없는 것은 비활성)", h.law === 11, `비활성: ${h.lawDis.join(",")}`);
-ok("스터디 묶음 111개 · 기출 13개(past-13 포함)", h.past === 13 && h.sen === 111 && h.qi === 124, `${h.past}/${h.sen}/${h.qi}`);
+ok("스터디 묶음 112개 · 기출 13개(past-13 포함)", h.past === 13 && h.sen === 112 && h.qi === 125, `${h.past}/${h.sen}/${h.qi}`);
 ok("원문 복원본 10묶음(스터디 1~7·10주차 + 사례형 + 2026) 유지", h.local === 10, String(h.local));
 ok("모아 풀기 문제 수 칩", h.chips.length === 4, h.chips.join(","));
 ok("처음엔 문제 파일 요청 없음", reqs.length === 0);
@@ -147,13 +147,14 @@ ok("연도 필터(2025) + 펼침 유지", yf.n > 0 && yf.n < 101 && yf.open && y
 await click('[data-xsf="2026"]');
 const yf26 = await page.evaluate(async () => {
   const btns = [...document.querySelectorAll("#x-sen [data-xstart]")].map((b) => b.dataset.xstart);
-  const ids = ["sen-099", "sen-100", "sen-101", "sen-102", "sen-103", "sen-104", "sen-105", "sen-106", "sen-107", "sen-108", "sen-109", "sen-110", "sen-111"];
+  const ids = ["sen-099", "sen-100", "sen-101", "sen-102", "sen-103", "sen-104", "sen-105", "sen-106", "sen-107", "sen-108", "sen-109", "sen-110", "sen-111", "sen-112"];
   const loaded = await Promise.all(ids.map((id) => loadQuizGroup(id).then((items) => items.length)));
   const sheet = await loadQuizGroup("sen-102");
   const sheet2 = await loadQuizGroup("sen-103");
   const sheet3 = await loadQuizGroup("sen-104");
   const sheet4 = await loadQuizGroup("sen-105");
   const sheet111 = await loadQuizGroup("sen-111");
+  const sheet112 = await loadQuizGroup("sen-112");
   const boxes = (q) => {
     const runs = (q.match(/□+/g) || []).map((s) => s.length);
     return (q.includes("□에 들어갈") && runs[0] === 1) ? runs.slice(1) : runs;
@@ -180,10 +181,13 @@ const yf26 = await page.evaluate(async () => {
     s4b4: boxes(sheet4[3].q).join(","),
     a111: sheet111.map((i) => i.a).join("|"),
     k111: sheet111.map((i) => i.kind).join(""),
+    a112: sheet112.map((i) => i.a).join("|"),
+    k112: sheet112.map((i) => i.kind).join(""),
   };
 });
-ok("2026년 묶음 13개(sen-099~111) 필터 및 문항 로딩", ["sen-099", "sen-100", "sen-101", "sen-102", "sen-103", "sen-104", "sen-105", "sen-106", "sen-107", "sen-108", "sen-109", "sen-110", "sen-111"].every((id) => yf26.btns.includes(id)) && yf26.btns.length === 13 && JSON.stringify(yf26.loaded) === JSON.stringify([10, 10, 10, 10, 10, 10, 10, 9, 10, 10, 10, 10, 10]), JSON.stringify({ btns: yf26.btns, loaded: yf26.loaded }));
+ok("2026년 묶음 14개(sen-099~112) 필터 및 문항 로딩", ["sen-099", "sen-100", "sen-101", "sen-102", "sen-103", "sen-104", "sen-105", "sen-106", "sen-107", "sen-108", "sen-109", "sen-110", "sen-111", "sen-112"].every((id) => yf26.btns.includes(id)) && yf26.btns.length === 14 && JSON.stringify(yf26.loaded) === JSON.stringify([10, 10, 10, 10, 10, 10, 10, 9, 10, 10, 10, 10, 10, 15]), JSON.stringify({ btns: yf26.btns, loaded: yf26.loaded }));
 ok("sen-111 정답·유형(국제인도법 연습문제 12/27)", yf26.k111 === "mcmcmcmcmcmcmcmcmcmc" && yf26.a111 === "③|③|②|④|⑤|④|③|①|④|④", yf26.a111);
+ok("sen-112 정답·유형(실전 모의고사 5회 12/27)", yf26.k112 === "mc".repeat(15) && yf26.a112 === "②|③|①|④|③|②|④|①|②|①|④|①|②|③|④", yf26.a112);
 ok("sen-102 정답·빈칸 칸 수·공식 확정", yf26.kinds === "mcmcsasasaoxoxoxoxox" && yf26.a === "①③|④|명칭, 임원, 재산, 인가|명예지사회장, 명예지부회장, 혈액, 청소년적십자, 남북적십자교류|취득, 양도, 교환, 담보, 인가, 7|X|X|O|X|O" && yf26.b3 === "2,2,2,2" && yf26.b4 === "6,6,2,6,7" && yf26.b5 === "2,2,2,2,2,1" && yf26.prov && yf26.noMine, JSON.stringify(yf26));
 ok("sen-103 정답·유형·내 채점", yf26.k2 === "sasasamcmcoxoxoxoxox" && yf26.a2 === "집행, 관장, 담당|중앙위원회, 결의|인종, 종교적 신념, 정치적 입장|④|①|X|X|X|X|X" && yf26.mine, yf26.a2);
 ok("sen-104 정답·유형·확신", yf26.k3 === "sasasamcmcoxoxoxoxox" && yf26.a3 === "업무 수행|업무수행|취득, 양도, 교환, 담보|②|③|X|X|O|X|O" && yf26.conf, yf26.a3);
