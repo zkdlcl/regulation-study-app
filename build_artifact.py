@@ -66,11 +66,41 @@ _errs = check_kb.check(_recs, _A, _E)
 if _errs:
     print('\n'.join('✗ ' + x for x in _errs)); sys.exit(f'빌드 멈춤: 기출 근거 DB 오류 {len(_errs)}건 (kb/check_kb.py)')
 _kb = check_kb.build(_recs, _A, _E)
+_art_traps = {}
+for _r in _kb['items'].values():
+    _yr = _r.get('year')
+    for _p in _r.get('points', []):
+        _tr = _p.get('trap')
+        _ak = _p.get('art')
+        if not _tr or not _ak:
+            continue
+        _orig = _tr.get('orig', '')
+        _alt = _tr.get('alt', '')
+        _why = _p.get('why', '')
+        _bucket = _art_traps.setdefault(_ak, {})
+        _tk = (_orig, _alt)
+        if _tk not in _bucket:
+            _bucket[_tk] = [_orig, _alt, _why, [_yr] if _yr else []]
+        else:
+            if not _bucket[_tk][2] and _why:
+                _bucket[_tk][2] = _why
+            if _yr and _yr not in _bucket[_tk][3]:
+                _bucket[_tk][3].append(_yr)
+def _kb_art_entry(k, v):
+    _ent = {'n': v['n'], 'y': v['years']}
+    if v.get('focus'):
+        _ent['f'] = [fk for fk, _ in sorted(v['focus'].items(), key=lambda x: (-x[1], x[0]))[:4]]
+    if k in _art_traps:
+        _ent['t'] = sorted(
+            ([o, al, w, sorted(ys)] for o, al, w, ys in _art_traps[k].values()),
+            key=lambda x: (-(max(x[3]) if x[3] else 0), x[0], x[1])
+        )
+    return _ent
 D['kb'] = {
     'items': {i: {'f': r['form'], 'lv': r['level'], 'c': bool(r.get('case')), 'st': r['status'], 'a': r.get('arts', []),
                   't': [[p['trap']['orig'], p['trap']['alt'], p.get('why', '')] for p in r.get('points', []) if p.get('trap')],
                   'n': r.get('note', '')} for i, r in _kb['items'].items()},
-    'arts': {k: {'n': v['n'], 'y': v['years']} for k, v in _kb['arts'].items()},
+    'arts': {k: _kb_art_entry(k, v) for k, v in _kb['arts'].items()},
 }
 print('기출 근거 DB:', len(_kb['items']), '문항,', len(_kb['arts']), '조문')
 # 빈칸 경계: 조직법·정관·운영규정(선배 앱 데이터)의 낱말 중간 빈칸 징계[의결] → [징계의결] (blankfix.py)

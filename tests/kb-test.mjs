@@ -63,6 +63,94 @@ const badge = await page.evaluate((k) => { const el = document.getElementById("a
 ok(`회독 조문에 기출 배지 (${art})`, badge === "기출 " + KB.arts[art].n, String(badge));
 const noBadge = await page.evaluate(() => [...document.querySelectorAll('.art[id^="a-운영규정:"]')].filter((el) => !D.kb.arts[el.id.slice(2)] && el.querySelector(".kbb")).length);
 ok("기출에 안 나온 조문엔 배지 없음", noBadge === 0, String(noBadge));
+
+// 회독 기출 배지 클릭 → 함정·초점 드로어 펼침/접기 + 가리기 모드 차단
+const artTrap = await page.evaluate(() => Object.keys(D.kb.arts).find((k) => k.startsWith("운영규정:") && !k.includes("별표") && Array.isArray(D.kb.arts[k].t) && D.kb.arts[k].t.length > 0 && document.getElementById("a-" + k)));
+const artEmpty = await page.evaluate(() => Object.keys(D.kb.arts).find((k) => k.startsWith("운영규정:") && !k.includes("별표") && !(D.kb.arts[k].t && D.kb.arts[k].t.length) && document.getElementById("a-" + k)));
+const artMeta = await page.evaluate(() => ({
+  hasTrap: Object.values(D.kb.arts).filter((a) => Array.isArray(a.t) && a.t.length > 0).length,
+  hasFocus: Object.values(D.kb.arts).filter((a) => Array.isArray(a.f) && a.f.length > 0).length,
+}));
+ok("D.kb.arts 에 함정·초점 집계됨", artMeta.hasTrap > 0 && artMeta.hasFocus > 0, JSON.stringify(artMeta));
+
+if (artTrap) {
+  await page.evaluate(() => setMode("0")); await sleep(150);
+  const pre = await page.evaluate((k) => {
+    const b = document.getElementById("a-" + k)?.querySelector(".kbb");
+    return b && { tag: b.tagName, hasTrap: b.classList.contains("has-trap"), exp: b.getAttribute("aria-expanded"), txt: b.textContent, expN: D.kb.arts[k].n };
+  }, artTrap);
+  ok(`함정 있는 조문 배지 버튼 (${artTrap})`, pre && pre.tag === "BUTTON" && pre.hasTrap && pre.exp === "false" && pre.txt === "기출 " + pre.expN, JSON.stringify(pre));
+
+  await page.evaluate((k) => document.getElementById("a-" + k).querySelector(".kbb").click(), artTrap); await sleep(200);
+  const opened = await page.evaluate((k) => {
+    const art = document.getElementById("a-" + k), b = art.querySelector(".kbb"), box = art.querySelector(".kb-art-box");
+    const first = D.kb.arts[k].t[0];
+    const txt = box ? box.textContent : "";
+    return {
+      open: !!box && !box.hidden,
+      exp: b.getAttribute("aria-expanded"),
+      hasOrigOrAlt: (first[0] ? txt.includes(first[0]) : true) && (first[1] ? txt.includes(first[1]) : true),
+      liCount: box ? box.querySelectorAll(".kbtraps li").length : 0,
+      hasLn: box ? !!box.querySelector(".ln") : false,
+    };
+  }, artTrap);
+  ok("원문 모드 배지 클릭 → 함정 드로어 펼침", opened.open && opened.exp === "true" && opened.hasOrigOrAlt && opened.liCount > 0 && !opened.hasLn, JSON.stringify(opened));
+
+  await page.evaluate(() => setMode("1")); await sleep(200);
+  const hid1 = await page.evaluate((k) => {
+    const art = document.getElementById("a-" + k), b = art.querySelector(".kbb"), box = art.querySelector(".kb-art-box");
+    return { exists: !!box, hidden: !box || box.hidden, exp: b.getAttribute("aria-expanded") };
+  }, artTrap);
+  ok("가리기 모드 전환 → 함정 드로어 자동 닫힘", hid1.hidden && hid1.exp === "false", JSON.stringify(hid1));
+
+  await page.evaluate((k) => document.getElementById("a-" + k).querySelector(".kbb").click(), artTrap); await sleep(200);
+  const hid2 = await page.evaluate((k) => {
+    const art = document.getElementById("a-" + k), b = art.querySelector(".kbb"), box = art.querySelector(".kb-art-box");
+    return { hidden: !box || box.hidden, exp: b.getAttribute("aria-expanded") };
+  }, artTrap);
+  ok("가리기 모드에서 배지 클릭 → 열리지 않음", hid2.hidden && hid2.exp === "false", JSON.stringify(hid2));
+
+  await page.evaluate(() => setMode("0")); await sleep(150);
+  await page.evaluate((k) => document.getElementById("a-" + k).querySelector(".kbb").click(), artTrap); await sleep(150);
+  await page.evaluate((k) => document.getElementById("a-" + k).querySelector(".kb-art-close").click(), artTrap); await sleep(150);
+  const closed = await page.evaluate((k) => {
+    const art = document.getElementById("a-" + k), b = art.querySelector(".kbb"), box = art.querySelector(".kb-art-box");
+    return { hidden: !!box && box.hidden, exp: b.getAttribute("aria-expanded") };
+  }, artTrap);
+  ok("닫기 버튼으로 함정 드로어 접힘", closed.hidden && closed.exp === "false", JSON.stringify(closed));
+
+  await page.evaluate((k) => openPeek("a|" + k), artTrap); await sleep(500);
+  const pkPre = await page.evaluate((k) => {
+    const b = document.querySelector("#pk-ti .kbb");
+    return b && { txt: b.textContent, exp: b.getAttribute("aria-expanded"), hasTrap: b.classList.contains("has-trap"), expN: D.kb.arts[k].n };
+  }, artTrap);
+  ok("참조 패널 제목에 기출 배지 표시", pkPre && pkPre.txt === "기출 " + pkPre.expN && pkPre.exp === "false" && pkPre.hasTrap, JSON.stringify(pkPre));
+  await page.evaluate(() => document.querySelector("#pk-ti .kbb").click()); await sleep(200);
+  const pkOpen = await page.evaluate(() => {
+    const box = document.querySelector("#pk-body .kb-art-box"), b = document.querySelector("#pk-ti .kbb");
+    return { open: !!box && !box.hidden, exp: b && b.getAttribute("aria-expanded"), n: box ? box.querySelectorAll(".kbtraps li").length : 0 };
+  });
+  ok("참조 패널 배지 클릭 → 함정 드로어 펼침", pkOpen.open && pkOpen.exp === "true" && pkOpen.n > 0, JSON.stringify(pkOpen));
+  await page.evaluate(() => document.querySelector("#pk-body .kb-art-close").click()); await sleep(150);
+  const pkClosed = await page.evaluate(() => {
+    const box = document.querySelector("#pk-body .kb-art-box"), b = document.querySelector("#pk-ti .kbb");
+    return { hidden: !!box && box.hidden, exp: b && b.getAttribute("aria-expanded") };
+  });
+  ok("참조 패널 닫기 버튼으로 접힘", pkClosed.hidden && pkClosed.exp === "false", JSON.stringify(pkClosed));
+  await page.evaluate(() => closePeek());
+}
+
+if (artEmpty) {
+  await page.evaluate((k) => document.getElementById("a-" + k).querySelector(".kbb").click(), artEmpty); await sleep(150);
+  const emp = await page.evaluate((k) => {
+    const box = document.getElementById("a-" + k).querySelector(".kb-art-box");
+    return { open: !!box && !box.hidden, hasEmpty: !!box && !!box.querySelector(".kb-art-empty") };
+  }, artEmpty);
+  ok(`함정 없는 기출 조문 빈 안내 표시 (${artEmpty})`, emp.open && emp.hasEmpty, JSON.stringify(emp));
+} else {
+  ok("함정 없는 운영규정 기출 조문 없음(생략)", true);
+}
+
 ok("페이지 오류 없음", errors.length === 0, errors.join(" | "));
 
 console.log(res.join("\n"));
