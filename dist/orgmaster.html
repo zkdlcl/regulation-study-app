@@ -1504,9 +1504,9 @@ p.td-ctx{margin:.2em 0 .6em}
 .bk > .slot-guide,
 .bt-tap > .slot-guide,
 .rv-add > .slot-guide{display:none}
-body[data-rd="1"] .b.b1:not(.rev)[data-blank],
-body[data-rd="2"] .b:not(.rev)[data-blank],
-body[data-rd="3"] .b:not(.rev)[data-blank],
+body[data-rd="1"] main .b.b1:not(.rev)[data-blank],
+body[data-rd="2"] main .b:not(.rev)[data-blank],
+body[data-rd="3"] main .b:not(.rev)[data-blank],
 body #pk[data-pkrd="1"] .b.b1:not(.rev)[data-blank],
 body #pk[data-pkrd="2"] .b:not(.rev)[data-blank],
 body #pk[data-pkrd="3"] .b:not(.rev)[data-blank],
@@ -1526,18 +1526,18 @@ body #pk[data-pkrd="3"] .b:not(.rev)[data-blank],
   border:0;
   border-radius:10px;
 }
-body[data-rd="1"] .b.b1:not(.rev)[data-blank] > .slot-guide,
-body[data-rd="2"] .b:not(.rev)[data-blank] > .slot-guide,
-body[data-rd="3"] .b:not(.rev)[data-blank] > .slot-guide,
+body[data-rd="1"] main .b.b1:not(.rev)[data-blank] > .slot-guide,
+body[data-rd="2"] main .b:not(.rev)[data-blank] > .slot-guide,
+body[data-rd="3"] main .b:not(.rev)[data-blank] > .slot-guide,
 body #pk[data-pkrd="1"] .b.b1:not(.rev)[data-blank] > .slot-guide,
 body #pk[data-pkrd="2"] .b:not(.rev)[data-blank] > .slot-guide,
 body #pk[data-pkrd="3"] .b:not(.rev)[data-blank] > .slot-guide,
 .hideall .bk:not(.rev)[data-blank] > .slot-guide,
 .bt-tap:not(.rev)[data-blank] > .slot-guide,
 .rv-hide .rv-add:not(.rev)[data-blank] > .slot-guide{display:inline-flex}
-body[data-rd="1"] .b.b1:not(.rev)[data-blank] > .b-real,
-body[data-rd="2"] .b:not(.rev)[data-blank] > .b-real,
-body[data-rd="3"] .b:not(.rev)[data-blank] > .b-real,
+body[data-rd="1"] main .b.b1:not(.rev)[data-blank] > .b-real,
+body[data-rd="2"] main .b:not(.rev)[data-blank] > .b-real,
+body[data-rd="3"] main .b:not(.rev)[data-blank] > .b-real,
 body #pk[data-pkrd="1"] .b.b1:not(.rev)[data-blank] > .b-real,
 body #pk[data-pkrd="2"] .b:not(.rev)[data-blank] > .b-real,
 body #pk[data-pkrd="3"] .b:not(.rev)[data-blank] > .b-real,
@@ -1548,9 +1548,9 @@ body #pk[data-pkrd="3"] .b:not(.rev)[data-blank] > .b-real,
   width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;
   clip-path:inset(50%);white-space:nowrap;border:0;
 }
-body[data-rd="1"] .b.b1[data-blank]::after,
-body[data-rd="2"] .b[data-blank]::after,
-body[data-rd="3"] .b[data-blank]::after,
+body[data-rd="1"] main .b.b1[data-blank]::after,
+body[data-rd="2"] main .b[data-blank]::after,
+body[data-rd="3"] main .b[data-blank]::after,
 body #pk[data-pkrd="1"] .b.b1[data-blank]::after,
 body #pk[data-pkrd="2"] .b[data-blank]::after,
 body #pk[data-pkrd="3"] .b[data-blank]::after,
@@ -5077,7 +5077,12 @@ document.addEventListener('click', e => {
 }, true);
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#pk') && !$('#pk').hidden) closePeek(); });
 /* 패널·개정 탭의 빈칸을 눌러서 확인 */
-document.addEventListener('click', e => { const b = e.target.closest('.b'); if (b && !b.closest('#r-body') && b.closest('#pk, #p-rev')) b.classList.toggle('rev'); });
+document.addEventListener('click', e => {
+  const b = e.target.closest('.b');
+  if (!b || b.closest('#r-body') || !b.closest('#pk, #p-rev')) return;
+  if (b.closest('#pk') && (PK.mode || '0') === '0') return;
+  b.classList.toggle('rev');
+});
 
 /* ── 가리기 모드는 한 곳에서 관리: 회독 본문·참조 패널·개정 탭에 같이 적용 ── */
 function setMode(v){

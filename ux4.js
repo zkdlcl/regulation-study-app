@@ -268,7 +268,12 @@ document.addEventListener('click', e => {
 }, true);
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#pk') && !$('#pk').hidden) closePeek(); });
 /* 패널·개정 탭의 빈칸을 눌러서 확인 */
-document.addEventListener('click', e => { const b = e.target.closest('.b'); if (b && !b.closest('#r-body') && b.closest('#pk, #p-rev')) b.classList.toggle('rev'); });
+document.addEventListener('click', e => {
+  const b = e.target.closest('.b');
+  if (!b || b.closest('#r-body') || !b.closest('#pk, #p-rev')) return;
+  if (b.closest('#pk') && (PK.mode || '0') === '0') return;
+  b.classList.toggle('rev');
+});
 
 /* ── 가리기 모드는 한 곳에서 관리: 회독 본문·참조 패널·개정 탭에 같이 적용 ── */
 function setMode(v){

@@ -101,6 +101,101 @@ const bk = await page.evaluate(() => {
 });
 ok("대조표 가리기: 상자 수와 공백 간격, 본문 글자는 유지", !!bk.one && bk.one.same && bk.one.boxes === (bk.one.mark.match(/□/g) || []).length && !!bk.sp && bk.sp.same && bk.sp.mark.includes(" ") && bk.sp.boxes === (bk.sp.mark.match(/□/g) || []).length && bk.sp.gaps === (bk.sp.mark.match(/ /g) || []).length, JSON.stringify(bk));
 
+/* 회독 가리기 모드(body[data-rd])가 참조 패널(#pk)의 원문 모드(data-pkrd="0") 및 ① 모드에 누수되지 않는지 확인 */
+await page.setViewport({ width: 1280, height: 900 });
+await page.evaluate(() => {
+  showTab("read");
+  R.law = "조직법";
+  R.topic = "0";
+  setMode("2");
+  openPeek("a|조직법:19");
+});
+await sleep(300);
+const peekA = await page.evaluate(() => {
+  const pk = document.getElementById("pk");
+  const mode0Btn = pk.querySelector('[data-pkmode="0"]');
+  const pkBs = [...pk.querySelectorAll("#pk-body .b")];
+  const pkVisible = pkBs.map((b) => {
+    const g = b.querySelector(".slot-guide");
+    const r = b.querySelector(".b-real");
+    return {
+      txt: b.textContent,
+      guideDisp: g ? getComputedStyle(g).display : "none",
+      clip: r ? getComputedStyle(r).clipPath : "none",
+      w: r ? r.getBoundingClientRect().width : b.getBoundingClientRect().width,
+      color: getComputedStyle(b).color,
+    };
+  });
+  const readB = document.querySelector("#r-body .b:not(.rev)");
+  const readGuide = readB && readB.querySelector(".slot-guide");
+  return {
+    rd: document.body.dataset.rd,
+    pkrd: pk.dataset.pkrd,
+    m0Pressed: mode0Btn && mode0Btn.getAttribute("aria-pressed"),
+    pkCount: pkBs.length,
+    pkAllShown: pkBs.length > 0 && pkVisible.every((x) => x.guideDisp === "none" && x.clip === "none" && x.w > 2 && x.color !== "rgba(0, 0, 0, 0)" && x.color !== "transparent"),
+    pkSample: pkVisible.slice(0, 2),
+    readHidden: !!(readGuide && getComputedStyle(readGuide).display !== "none"),
+  };
+});
+ok("참조 패널 독립 가리기 A: body[data-rd=2] + #pk[data-pkrd=0] 원문 노출", peekA.rd === "2" && peekA.pkrd === "0" && peekA.m0Pressed === "true" && peekA.pkAllShown && peekA.readHidden, JSON.stringify(peekA));
+
+await page.evaluate(() => {
+  const hasBoth = D.articles.find((a) => a.type === "a" && a.law === "조직법" && a.html.includes('class="b b1"') && a.html.includes('class="b b2"'));
+  if (hasBoth) openPeek("a|" + artId(hasBoth));
+});
+await sleep(250);
+await page.evaluate(() => document.querySelector('#pk [data-pkmode="1"]').click());
+await sleep(250);
+const peekB = await page.evaluate(() => {
+  const pk = document.getElementById("pk");
+  const b1s = [...pk.querySelectorAll("#pk-body .b.b1:not(.rev)")];
+  const b2s = [...pk.querySelectorAll("#pk-body .b.b2:not(.rev)")];
+  const isHidden = (b) => { const g = b.querySelector(".slot-guide"); return !!g && getComputedStyle(g).display !== "none"; };
+  const isShown = (b) => { const g = b.querySelector(".slot-guide"); const r = b.querySelector(".b-real"); return (!g || getComputedStyle(g).display === "none") && (!r || (getComputedStyle(r).clipPath === "none" && r.getBoundingClientRect().width > 2)); };
+  return {
+    pkrd: pk.dataset.pkrd,
+    b1Count: b1s.length,
+    b2Count: b2s.length,
+    b1AllHidden: b1s.length > 0 && b1s.every(isHidden),
+    b2AllShown: b2s.every(isShown),
+  };
+});
+ok("참조 패널 독립 가리기 B: body[data-rd=2] + #pk[data-pkrd=1] b1만 가림·b2 노출", peekB.pkrd === "1" && peekB.b1AllHidden && peekB.b2AllShown, JSON.stringify(peekB));
+
+await page.evaluate(() => { document.querySelector('#pk [data-pkmode="0"]').click(); });
+await sleep(200);
+await page.evaluate(() => { setMode("3"); });
+await sleep(250);
+const peekC = await page.evaluate(() => {
+  const pk = document.getElementById("pk");
+  const pkBs = [...pk.querySelectorAll("#pk-body .b")];
+  return {
+    rd: document.body.dataset.rd,
+    pkrd: pk.dataset.pkrd,
+    pkAllShown: pkBs.length > 0 && pkBs.every((b) => { const g = b.querySelector(".slot-guide"); return !g || getComputedStyle(g).display === "none"; }),
+  };
+});
+ok("참조 패널 독립 가리기 C: setMode(3) 후에도 #pk[data-pkrd=0] 유지·노출", peekC.rd === "3" && peekC.pkrd === "0" && peekC.pkAllShown, JSON.stringify(peekC));
+
+await page.evaluate(() => { setMode("0"); document.querySelector('#pk [data-pkmode="2"]').click(); });
+await sleep(250);
+const peekD = await page.evaluate(() => {
+  const pk = document.getElementById("pk");
+  const pkB = pk.querySelector("#pk-body .b:not(.rev)");
+  const readB = document.querySelector("#r-body .b:not(.rev)");
+  const pkG = pkB && pkB.querySelector(".slot-guide");
+  const readG = readB && readB.querySelector(".slot-guide");
+  return {
+    rd: document.body.dataset.rd,
+    pkrd: pk.dataset.pkrd,
+    pkHidden: !!(pkG && getComputedStyle(pkG).display !== "none"),
+    readShown: !!readB && (!readG || getComputedStyle(readG).display === "none"),
+  };
+});
+ok("참조 패널 독립 가리기 D: body[data-rd=0] + #pk[data-pkrd=2] 패널만 가림", peekD.rd === "0" && peekD.pkrd === "2" && peekD.pkHidden && peekD.readShown, JSON.stringify(peekD));
+await page.evaluate(() => closePeek());
+
 ok("브라우저 오류 없음", errors.length === 0, errors.slice(0, 3).join(" | "));
 await browser.close();
 console.log(res.join("\n"));
