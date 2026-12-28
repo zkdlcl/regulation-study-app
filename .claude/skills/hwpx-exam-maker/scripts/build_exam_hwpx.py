@@ -68,8 +68,12 @@ def _make_p(
     return p
 
 
-def _blank_p(page_break: bool = False, column_break: bool = False) -> etree._Element:
-    return _make_p([(CHAR_NORMAL, "")], page_break=page_break, column_break=column_break)
+def _blank_p(
+    char_pr_id: str = CHAR_NORMAL,
+    page_break: bool = False,
+    column_break: bool = False,
+) -> etree._Element:
+    return _make_p([(char_pr_id, "")], page_break=page_break, column_break=column_break)
 
 
 def _estimate_lines(lines: list[str], chars_per_line: int = 26) -> int:
@@ -84,6 +88,9 @@ def _make_box_table(
     tbl_id: int,
     z_order: int,
     char_pr_id: str = CHAR_NORMAL,
+    chars_per_line: int = 26,
+    height_per_line: int = 1950,
+    height_pad: int = 400,
 ) -> etree._Element:
     """Create a 1x1 bordered box table matching the template's box style."""
     p = _make_p([])
@@ -91,8 +98,8 @@ def _make_box_table(
     p.remove(p[0])
     run = _sub_hp(p, "run", charPrIDRef=char_pr_id)
 
-    est_lines = _estimate_lines(lines)
-    height = max(2000, est_lines * 1950 + 400)
+    est_lines = _estimate_lines(lines, chars_per_line=chars_per_line)
+    height = max(2000, est_lines * height_per_line + height_pad)
 
     tbl = _sub_hp(
         run,
@@ -196,11 +203,13 @@ def _make_grid_table(
     table_spec: dict[str, Any],
     tbl_id: int,
     z_order: int,
+    char_pr_id: str = CHAR_NORMAL,
+    header_char_pr_id: str = CHAR_NORMAL,
 ) -> etree._Element:
     """Create a multi-row, multi-column table with optional colspan/rowspan/header styling."""
     rows_spec: list[list[Any]] = table_spec.get("rows", [])
     if not rows_spec:
-        return _make_box_table([""], tbl_id, z_order)
+        return _make_box_table([""], tbl_id, z_order, char_pr_id=char_pr_id)
 
     # Determine column count from first row or col_widths
     col_widths_raw = table_spec.get("col_widths")
@@ -218,7 +227,7 @@ def _make_grid_table(
 
     p = _make_p([])
     p.remove(p[0])
-    run = _sub_hp(p, "run", charPrIDRef=CHAR_NORMAL)
+    run = _sub_hp(p, "run", charPrIDRef=char_pr_id)
 
     tbl = _sub_hp(
         run,
@@ -319,8 +328,9 @@ def _make_grid_table(
                 hasTextRef="0",
                 hasNumRef="0",
             )
+            cell_cid = header_char_pr_id if is_header else char_pr_id
             for line in text.splitlines() or [""]:
-                sub_list.append(_make_p([(CHAR_NORMAL, line)], para_pr_id=para_pr_id, style_id="0"))
+                sub_list.append(_make_p([(cell_cid, line)], para_pr_id=para_pr_id, style_id="0"))
 
             _sub_hp(tc, "cellAddr", colAddr=str(c_cursor), rowAddr=str(r_idx))
             _sub_hp(tc, "cellSpan", colSpan=str(colspan), rowSpan=str(rowspan))
@@ -339,8 +349,104 @@ def _format_choice(idx: int, text: str) -> str:
     return f"{prefix} {stripped}"
 
 
-def _inject_answer_char_styles(header_root: etree._Element) -> dict[str, str]:
-    """Clone charPr id='9' in header.xml to add bold black, bold red, and explanation styles."""
+FONT_LANG_ATTRS = ("hangul", "latin", "hanja", "japanese", "other", "symbol", "user")
+
+
+def _infer_font_weight(font_name: str) -> str:
+    lower = font_name.lower()
+    if "light" in lower:
+        return "3"
+    if "semibold" in lower or "bold" in lower:
+        return "7"
+    if "medium" in lower:
+        return "6"
+    return "5"
+
+
+def _register_custom_fonts(header_root: etree._Element, font_cfg: dict[str, Any]) -> dict[str, str]:
+    """Register requested font faces across all 7 <hh:fontface> groups without duplicates."""
+    fontfaces = header_root.findall(f".//{HH}fontface")
+    if not fontfaces:
+        raise ValueError("header.xml does not contain any <hh:fontface>")
+
+    body_name = str(font_cfg.get("body") or "Pretendard").strip()
+    role_names = {
+        "header": str(font_cfg.get("header") or body_name).strip(),
+        "body": body_name,
+        "medium": str(font_cfg.get("medium") or body_name).strip(),
+        "light": str(font_cfg.get("light") or body_name).strip(),
+    }
+
+    # Build a unified name -> id map using the max existing id across all fontfaces.
+    unique_names: list[str] = []
+    for name in role_names.values():
+        if name and name not in unique_names:
+            unique_names.append(name)
+
+    existing_name_to_id: dict[str, str] = {}
+    max_id = -1
+    for ff in fontfaces:
+        for f in ff.findall(f"{HH}font"):
+            fid = int(f.attrib["id"])
+            if fid > max_id:
+                max_id = fid
+            face = f.attrib.get("face", "")
+            if face and face not in existing_name_to_id:
+                existing_name_to_id[face] = f.attrib["id"]
+
+    name_to_id: dict[str, str] = {}
+    next_id = max_id + 1
+    for name in unique_names:
+        if name in existing_name_to_id:
+            name_to_id[name] = existing_name_to_id[name]
+        else:
+            name_to_id[name] = str(next_id)
+            next_id += 1
+
+    for ff in fontfaces:
+        present_faces = {f.attrib.get("face", "") for f in ff.findall(f"{HH}font")}
+        for name in unique_names:
+            if name in present_faces:
+                continue
+            font_el = etree.SubElement(
+                ff,
+                f"{HH}font",
+                id=name_to_id[name],
+                face=name,
+                type="TTF",
+                isEmbedded="0",
+            )
+            etree.SubElement(
+                font_el,
+                f"{HH}typeInfo",
+                familyType="FCAT_GOTHIC",
+                weight=_infer_font_weight(name),
+                proportion="4",
+                contrast="0",
+                strokeVariation="1",
+                armStyle="1",
+                letterform="1",
+                midline="1",
+                xHeight="1",
+            )
+        ff.attrib["fontCnt"] = str(len(ff.findall(f"{HH}font")))
+
+    return {role: name_to_id[name] for role, name in role_names.items()}
+
+
+def _set_font_ref(char_pr: etree._Element, font_id: str) -> None:
+    font_ref = char_pr.find(f"{HH}fontRef")
+    if font_ref is None:
+        font_ref = etree.SubElement(char_pr, f"{HH}fontRef")
+    for attr in FONT_LANG_ATTRS:
+        font_ref.attrib[attr] = font_id
+
+
+def _inject_answer_char_styles(
+    header_root: etree._Element,
+    font_cfg: dict[str, Any] | None = None,
+) -> dict[str, str]:
+    """Clone charPr id='9' in header.xml to add normal/bold/red/explanation styles."""
     char_props = header_root.find(f".//{HH}charProperties")
     if char_props is None:
         raise ValueError("header.xml does not contain <hh:charProperties>")
@@ -354,7 +460,12 @@ def _inject_answer_char_styles(header_root: etree._Element) -> dict[str, str]:
     existing_ids = [int(cp.attrib["id"]) for cp in char_props.findall(f"{HH}charPr")]
     next_id = max(existing_ids) + 1
 
-    def clone_style(color: str, height: str | None = None, bold: bool = False) -> str:
+    def clone_style(
+        color: str,
+        height: str | None = None,
+        bold: bool = False,
+        font_id: str | None = None,
+    ) -> str:
         nonlocal next_id
         cp = copy.deepcopy(base_cp)
         sid = str(next_id)
@@ -363,6 +474,8 @@ def _inject_answer_char_styles(header_root: etree._Element) -> dict[str, str]:
         cp.attrib["textColor"] = color
         if height is not None:
             cp.attrib["height"] = height
+        if font_id is not None:
+            _set_font_ref(cp, font_id)
         existing_bold = cp.find(f"{HH}bold")
         if bold and existing_bold is None:
             etree.SubElement(cp, f"{HH}bold")
@@ -371,11 +484,38 @@ def _inject_answer_char_styles(header_root: etree._Element) -> dict[str, str]:
         char_props.append(cp)
         return sid
 
-    styles = {
-        "bold_black": clone_style("#000000", bold=True),
-        "bold_red": clone_style("#CC0000", bold=True),
-        "explain": clone_style("#CC0000", height="1100", bold=False),
-    }
+    if font_cfg:
+        font_ids = _register_custom_fonts(header_root, font_cfg)
+        body_height = str(int(font_cfg.get("body_height", 1100)))
+        explain_height = str(int(font_cfg.get("explain_height", 1000)))
+        note_height = str(int(font_cfg.get("note_height", 1000)))
+
+        # Update header cell charPr (id='7') and default empty paragraph charPr (id='0')
+        hdr_cp = char_props.find(f"{HH}charPr[@id='7']")
+        if hdr_cp is not None:
+            _set_font_ref(hdr_cp, font_ids["header"])
+        def_cp = char_props.find(f"{HH}charPr[@id='0']")
+        if def_cp is not None:
+            _set_font_ref(def_cp, font_ids["body"])
+
+        styles = {
+            "normal": clone_style("#000000", height=body_height, bold=False, font_id=font_ids["body"]),
+            "medium": clone_style("#000000", height=body_height, bold=False, font_id=font_ids["medium"]),
+            "note": clone_style("#000000", height=note_height, bold=False, font_id=font_ids["light"]),
+            "bold_black": clone_style("#000000", height=body_height, bold=True, font_id=font_ids["header"]),
+            "bold_red": clone_style("#CC0000", height=body_height, bold=True, font_id=font_ids["header"]),
+            "explain": clone_style("#CC0000", height=explain_height, bold=False, font_id=font_ids["body"]),
+        }
+    else:
+        styles = {
+            "normal": CHAR_NORMAL,
+            "medium": CHAR_NORMAL,
+            "note": CHAR_NORMAL,
+            "bold_black": clone_style("#000000", bold=True),
+            "bold_red": clone_style("#CC0000", bold=True),
+            "explain": clone_style("#CC0000", height="1100", bold=False),
+        }
+
     char_props.attrib["itemCnt"] = str(len(char_props.findall(f"{HH}charPr")))
     return styles
 
@@ -435,6 +575,7 @@ def _render_question_paragraphs(
     styles: dict[str, str],
     tbl_counter: list[int],
     preview_lines: list[str],
+    body_height: int = 1300,
 ) -> list[etree._Element]:
     """Build all <hp:p> elements for a single question."""
     elems: list[etree._Element] = []
@@ -445,6 +586,10 @@ def _render_question_paragraphs(
     col_brk = bool(q.get("column_break_before", False))
     blank_after = int(q.get("blank_lines_after", 1))
     is_answer = mode == "answer"
+    normal_style = styles.get("normal", CHAR_NORMAL)
+    medium_style = styles.get("medium", normal_style)
+    note_style = styles.get("note", normal_style)
+    compact_box = body_height <= 1150
 
     def next_tbl_id() -> tuple[int, int]:
         tid = tbl_counter[0]
@@ -457,26 +602,47 @@ def _render_question_paragraphs(
         suffix = str(q.get("ox_suffix", " (O/X)"))
         ans = str(q.get("answer", "")).strip()
         if is_answer and ans:
-            runs = [(CHAR_NORMAL, f"{num}. {prompt} "), (styles["bold_red"], f"( {ans} )")]
+            runs = [(normal_style, f"{num}. {prompt} "), (styles["bold_red"], f"( {ans} )")]
             preview_lines.append(f"{num}. {prompt} ( {ans} )")
         else:
-            runs = [(CHAR_NORMAL, f"{num}. {prompt}{suffix}")]
+            runs = [(normal_style, f"{num}. {prompt}{suffix}")]
             preview_lines.append(f"{num}. {prompt}{suffix}")
         elems.append(_make_p(runs, page_break=page_brk, column_break=col_brk))
     else:
         stem = f"{num}. {prompt}"
-        elems.append(_make_p([(CHAR_NORMAL, stem)], page_break=page_brk, column_break=col_brk))
+        elems.append(_make_p([(normal_style, stem)], page_break=page_brk, column_break=col_brk))
         preview_lines.append(stem)
 
         if q.get("box") is not None:
             box_lines = _normalize_lines(q["box"])
             tid, z = next_tbl_id()
-            elems.append(_make_box_table(box_lines, tid, z))
+            if compact_box:
+                elems.append(
+                    _make_box_table(
+                        box_lines,
+                        tid,
+                        z,
+                        char_pr_id=normal_style,
+                        chars_per_line=29,
+                        height_per_line=1650,
+                        height_pad=350,
+                    )
+                )
+            else:
+                elems.append(_make_box_table(box_lines, tid, z, char_pr_id=normal_style))
             preview_lines.extend(box_lines)
 
         if q.get("table") is not None:
             tid, z = next_tbl_id()
-            elems.append(_make_grid_table(q["table"], tid, z))
+            elems.append(
+                _make_grid_table(
+                    q["table"],
+                    tid,
+                    z,
+                    char_pr_id=normal_style,
+                    header_char_pr_id=medium_style,
+                )
+            )
             for r in q["table"].get("rows", []):
                 preview_lines.append(
                     " | ".join(str(c.get("text", "") if isinstance(c, dict) else c) for c in r)
@@ -484,7 +650,7 @@ def _render_question_paragraphs(
 
         if q.get("note"):
             for nline in _normalize_lines(q["note"]):
-                elems.append(_make_p([(CHAR_NORMAL, nline)]))
+                elems.append(_make_p([(note_style, nline)]))
                 preview_lines.append(nline)
 
         if qtype == "mcq":
@@ -504,8 +670,8 @@ def _render_question_paragraphs(
                     formatted = _format_choice(c_idx, c_text)
                     sep = "  " if c_idx > 0 else ""
                     if sep:
-                        runs.append((CHAR_NORMAL, sep))
-                    cid = styles["bold_red"] if (is_answer and (c_idx + 1) in ans_set) else CHAR_NORMAL
+                        runs.append((normal_style, sep))
+                    cid = styles["bold_red"] if (is_answer and (c_idx + 1) in ans_set) else normal_style
                     runs.append((cid, formatted))
                     ptext.append(formatted)
                 elems.append(_make_p(runs))
@@ -513,7 +679,7 @@ def _render_question_paragraphs(
             else:
                 for c_idx, c_text in enumerate(choices):
                     formatted = _format_choice(c_idx, c_text)
-                    cid = styles["bold_red"] if (is_answer and (c_idx + 1) in ans_set) else CHAR_NORMAL
+                    cid = styles["bold_red"] if (is_answer and (c_idx + 1) in ans_set) else normal_style
                     elems.append(_make_p([(cid, formatted)]))
                     preview_lines.append(formatted)
         elif qtype == "blank" and is_answer:
@@ -535,7 +701,7 @@ def _render_question_paragraphs(
             preview_lines.append(full_line)
 
     for _ in range(max(0, blank_after)):
-        elems.append(_blank_p())
+        elems.append(_blank_p(char_pr_id=normal_style))
 
     return elems
 
@@ -563,7 +729,14 @@ def build_hwpx(exam: dict[str, Any], template_path: Path, out_path: Path, mode: 
     section_root = etree.fromstring(entries["Contents/section0.xml"][1])
     hpf_root = etree.fromstring(entries["Contents/content.hpf"][1])
 
-    styles = _inject_answer_char_styles(header_root)
+    font_cfg = exam.get("font")
+    if isinstance(font_cfg, dict):
+        body_height = int(font_cfg.get("body_height", 1100))
+    else:
+        font_cfg = None
+        body_height = 1300
+
+    styles = _inject_answer_char_styles(header_root, font_cfg=font_cfg)
 
     # Keep only P00 (secPr + colPr + header) in section0.xml
     if len(section_root) == 0:
@@ -577,7 +750,9 @@ def build_hwpx(exam: dict[str, Any], template_path: Path, out_path: Path, mode: 
     tbl_counter = [1300000001, 1]
     preview_lines = [title, f"출제일 : {date_str}    출제자 : {author}", ""]
     for idx, q in enumerate(questions):
-        q_elems = _render_question_paragraphs(q, idx, mode, styles, tbl_counter, preview_lines)
+        q_elems = _render_question_paragraphs(
+            q, idx, mode, styles, tbl_counter, preview_lines, body_height=body_height
+        )
         for el in q_elems:
             section_root.append(el)
 
@@ -624,7 +799,13 @@ def build_hwpx(exam: dict[str, Any], template_path: Path, out_path: Path, mode: 
             zout.writestr(zinfo, data)
 
 
-def verify_hwpx(path: Path, expected_title: str, expected_date: str, expected_author: str) -> list[str]:
+def verify_hwpx(
+    path: Path,
+    expected_title: str,
+    expected_date: str,
+    expected_author: str,
+    expected_fonts: list[str] | None = None,
+) -> list[str]:
     """Validate structural integrity of generated HWPX file. Returns list of error strings."""
     errors: list[str] = []
     if not path.exists():
@@ -660,6 +841,18 @@ def verify_hwpx(path: Path, expected_title: str, expected_date: str, expected_au
             declared_cnt = int(char_props.attrib.get("itemCnt", "-1"))
             if actual_cnt != declared_cnt:
                 errors.append(f"charProperties itemCnt={declared_cnt} != actual {actual_cnt}")
+
+        for ff in header_root.findall(f".//{HH}fontface"):
+            lang = ff.attrib.get("lang", "?")
+            actual_fcnt = len(ff.findall(f"{HH}font"))
+            declared_fcnt = int(ff.attrib.get("fontCnt", "-1"))
+            if actual_fcnt != declared_fcnt:
+                errors.append(f"fontface[{lang}] fontCnt={declared_fcnt} != actual {actual_fcnt}")
+            if expected_fonts and lang in ("HANGUL", "LATIN"):
+                present = {f.attrib.get("face", "") for f in ff.findall(f"{HH}font")}
+                for fname in expected_fonts:
+                    if fname not in present:
+                        errors.append(f"fontface[{lang}] missing expected font: {fname!r}")
 
         tbl_ids = [t.attrib.get("id") for t in section_root.findall(f".//{HP}tbl")]
         if len(tbl_ids) != len(set(tbl_ids)):
@@ -712,6 +905,15 @@ def main(argv: list[str] | None = None) -> int:
     template_path = Path(args.template)
     modes = ["question", "answer"] if args.mode == "both" else [args.mode]
 
+    font_cfg = exam.get("font")
+    expected_fonts: list[str] | None = None
+    if isinstance(font_cfg, dict):
+        expected_fonts = []
+        for role in ("header", "body", "medium", "light"):
+            val = font_cfg.get(role)
+            if val and str(val).strip() not in expected_fonts:
+                expected_fonts.append(str(val).strip())
+
     generated: list[Path] = []
     for m in modes:
         suffix = "문제" if m == "question" else "정답"
@@ -720,7 +922,7 @@ def main(argv: list[str] | None = None) -> int:
         generated.append(out_path)
         print(f"[OK] Generated: {out_path}")
         if not args.no_verify:
-            errs = verify_hwpx(out_path, title, date_str, author)
+            errs = verify_hwpx(out_path, title, date_str, author, expected_fonts=expected_fonts)
             if errs:
                 print(f"[FAIL] Verification errors for {out_path}:", file=sys.stderr)
                 for e in errs:
