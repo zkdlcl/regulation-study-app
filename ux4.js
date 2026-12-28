@@ -19,36 +19,60 @@ const XRE2 = /(인사서식|별표)(?:\s*(?:제\s*)?(\d+)\s*호?(?:\s*의\s*(\d+
 /* 원문 글자와 실제 서식이 다른 참조: 제3조의2 '별표 제25호의 선임증' 은 인사서식 제25호 */
 const XB_ALIAS = new Map([['인사관리시행규칙:25', '인사관리시행규칙:서25']]);
 /* 본문 속 '제N조'·'별표 제N호'·'인사서식 제N호' 를 눌러서 열 수 있는 링크로 바꾼다 (외부 국가법령은 유관법령 패널 또는 law.go.kr 연결) */
+const CHAIN_ART_RE = /^\s*(?:까지)?\s*(?:및|또는|내지|부터|~|∼|,|·)\s*$/;
 function linkifyNodes(els, lawOf, opts){
   const allowExt = !(opts && opts.noExt);
   els.forEach(el => {
     const defLaw = lawOf(el), w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), nodes = [];
     while (w.nextNode()){ const n = w.currentNode; if (!n.parentElement.closest('.b, .xr, .xr-ext')) nodes.push(n); }
     nodes.forEach(n => {
-      const t = n.nodeValue; XRE2.lastIndex = 0; let m, last = 0, out = null, prev = null;
+      const t = n.nodeValue; XRE2.lastIndex = 0; let m, last = 0, out = null, prev = null, prevArt = null;
       while ((m = XRE2.exec(t))){
         let key, kind, law, ext = null;
         if (m[6]){   /* '별표 제5호 내지 제5호의6' 의 뒤쪽 끝: 앞 참조와 같은 규정·종류로 따로 링크 */
+          prevArt = null;
           if (!prev || !/^\s*(?:내지|~|∼|및|,)\s*$/.test(t.slice(prev.end, m.index))) continue;
           law = prev.law; kind = 'b'; key = law + ':' + (prev.pfx === '인사서식' ? '서' : '') + m[6] + (m[7] ? '의' + m[7] : '');
           if (!XB.has(key)) continue;
         } else {
-          law = lawFromPre(t.slice(Math.max(0, m.index - 35), m.index), defLaw);
-          if (!law){
-            if (m[4] && typeof resolveExternalLaw === 'function'){
+          const chained = !!(m[4] && prevArt && CHAIN_ART_RE.test(t.slice(prevArt.end, m.index)));
+          let r = null;
+          if (chained){
+            law = prevArt.law;
+            if (!law && prevArt.extName && typeof resolveExternalLawByName === 'function'){
               const artNo = m[4] + (m[5] ? '의' + m[5] : '');
-              const r = resolveExternalLaw(t, m.index, artNo);
+              r = resolveExternalLawByName(prevArt.extName, artNo);
               if (r){
                 if (r.kind === 'related'){ key = r.key; kind = 'a'; law = '유관법령'; }
                 else if (r.kind === 'ext' && allowExt){ ext = r; }
               }
             }
-            if (!ext && !law) continue;
-          } else if (m[1]){
-            if (m[1] === '인사서식' && !m[2]) continue;
-            kind = 'b'; key = law + ':' + (m[1] === '인사서식' ? '서' : '') + (m[2] || 1) + (m[3] ? '의' + m[3] : '');
-            if (!XB.has(key)){ const al = XB_ALIAS.get(key); if (!al || !XB.has(al)) continue; key = al; }
-          } else { key = law + ':' + m[4] + (m[5] ? '의' + m[5] : ''); kind = 'a'; if (!XA.has(key)) continue; }
+            prevArt = { end: m.index + m[0].length, law: prevArt.law, extName: prevArt.extName };
+          } else {
+            law = lawFromPre(t.slice(Math.max(0, m.index - 60), m.index), defLaw, t.slice(0, m.index));
+            if (!law && m[4] && typeof resolveExternalLaw === 'function'){
+              const artNo = m[4] + (m[5] ? '의' + m[5] : '');
+              r = resolveExternalLaw(t, m.index, artNo);
+              if (r){
+                if (r.kind === 'related'){ key = r.key; kind = 'a'; law = '유관법령'; }
+                else if (r.kind === 'ext' && allowExt){ ext = r; }
+              }
+            }
+            prevArt = m[4] ? { end: m.index + m[0].length, law: (r ? null : law), extName: (r ? r.lawName : null) } : null;
+          }
+          if (!ext && !law){ prev = null; continue; }
+          if (!ext && law !== '유관법령'){
+            if (m[1]){
+              prevArt = null;
+              if (m[1] === '인사서식' && !m[2]){ prev = null; continue; }
+              if (m[1] === '별표' && !m[2] && XB.has(law + ':2')){ prev = null; continue; }
+              kind = 'b'; key = law + ':' + (m[1] === '인사서식' ? '서' : '') + (m[2] || 1) + (m[3] ? '의' + m[3] : '');
+              if (!XB.has(key)){ const al = XB_ALIAS.get(key); if (!al || !XB.has(al)){ prev = null; continue; } key = al; }
+            } else {
+              key = law + ':' + m[4] + (m[5] ? '의' + m[5] : ''); kind = 'a';
+              if (!XA.has(key)){ prev = null; continue; }
+            }
+          }
         }
         if (!out) out = document.createDocumentFragment();
         out.appendChild(document.createTextNode(t.slice(last, m.index)));

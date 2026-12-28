@@ -95,6 +95,63 @@ for (const law of ["보수운영규정", "재무규정", "여비규정", "감사
 }
 await page.screenshot({ path: "law-ihl.png" });
 
+/* ── 부칙·외부법령 오탐 링크 차단 및 동 규정·단독 별표 검증 ── */
+{
+  await page.evaluate(() => { R.law = "보수운영규정"; R.topic = "0"; drawRead(true); });
+  await waitFor(page, () => lawReady("보수운영규정") && R.law === "보수운영규정" && document.querySelectorAll("#r-body .art").length > 10);
+  const pay0 = await page.evaluate(() => {
+    const lns = [...document.querySelectorAll("#r-body .ln")];
+    const nat = lns.find((el) => el.textContent.includes("국가기술자격법 시행령") && el.textContent.includes("부칙"));
+    const paren = lns.filter((el) => /(직원 및 고용원 정원 운영규정|정원운영규정)\s*」?\s*\(별표 제1호\)/.test(el.textContent));
+    const a43 = document.getElementById("a-보수운영규정:43");
+    const a21 = document.getElementById("a-보수운영규정:21");
+    return {
+      natFound: !!nat,
+      natXr: nat ? nat.querySelectorAll(".xr").length : -1,
+      natExt: nat ? [...nat.querySelectorAll("a.xr-ext")].some((a) => /국가기술자격법 시행령/.test(a.textContent)) : false,
+      parenFound: paren.length,
+      parenBad: paren.flatMap((el) => [...el.querySelectorAll('.xr[data-x="b|보수운영규정:1"]')]).length,
+      a43Ok: !!a43?.querySelector('.xr[data-x="a|운영규정:49"]'),
+      a43Bad: !!a43?.querySelector('.xr[data-x="a|보수운영규정:49"]'),
+      a21Bad: !!a21?.querySelector('.xr[data-x="b|보수운영규정:1"]'),
+    };
+  });
+  ok("보수운영규정 별표2의2⑤ 부칙 제3조·제4조 오탐 링크 없음 + 외부 링크 유지", pay0.natFound && pay0.natXr === 0 && pay0.natExt, JSON.stringify(pay0));
+  ok("보수운영규정 별표 괄호 (별표 제1호) 오탐 없음", pay0.parenFound >= 2 && pay0.parenBad === 0, JSON.stringify(pay0));
+  ok("보수운영규정 제43조⑤ 동 규정 제49조 → 운영규정:49", pay0.a43Ok && !pay0.a43Bad, JSON.stringify(pay0));
+  ok("보수운영규정 제21조③ 단독 '별표' 오탐 없음", !pay0.a21Bad, JSON.stringify(pay0));
+
+  await click('#r-chips [data-mode="2"]'); await sleep(300);
+  const pay2 = await page.evaluate(() => {
+    const nat = [...document.querySelectorAll("#r-body .ln")].find((el) => el.textContent.includes("부칙") && el.textContent.includes("18608호"));
+    return { natFound: !!nat, natXr: nat ? nat.querySelectorAll(".xr").length : -1 };
+  });
+  ok("보수운영규정 가리기 ② 모드에서도 부칙 제3조·제4조 오탐 없음", pay2.natFound && pay2.natXr === 0, JSON.stringify(pay2));
+  await click('#r-chips [data-mode="0"]'); await sleep(200);
+
+  await page.evaluate(() => { R.law = "인사관리시행규칙"; R.topic = "0"; drawRead(true); });
+  await waitFor(page, () => lawReady("인사관리시행규칙") && R.law === "인사관리시행규칙" && document.querySelectorAll("#r-body .art").length > 20);
+  const perBad = await page.evaluate(() => {
+    const td = [...document.querySelectorAll("#r-body td")].find((el) => el.textContent.includes("임직원 행동강령 및 행위기준") && el.textContent.includes("제23조"));
+    return { found: !!td, bad: td ? td.querySelectorAll('.xr[data-x="a|인사관리시행규칙:23"]').length : -1 };
+  });
+  ok("인사관리시행규칙 별표 임직원 행동강령 및 행위기준 제23조 오탐 없음", perBad.found && perBad.bad === 0, JSON.stringify(perBad));
+
+  await page.evaluate(() => { R.law = "운영규정"; R.topic = "0"; drawRead(true); });
+  await waitFor(page, () => R.law === "운영규정" && !!document.getElementById("a-운영규정:10의8"));
+  const opBad = await page.evaluate(() => {
+    const el = document.getElementById("a-운영규정:10의8");
+    const ln = el && [...el.querySelectorAll(".ln")].find((x) => x.textContent.includes("기간제 및 단시간근로자 보호 등에 관한 법률 시행령"));
+    return { found: !!ln, bad: ln ? ln.querySelectorAll('.xr[data-x="b|운영규정:2"]').length : -1 };
+  });
+  ok("운영규정 제10조의8 외부 시행령 별표 2 오탐 없음", opBad.found && opBad.bad === 0, JSON.stringify(opBad));
+
+  await page.evaluate(() => { R.law = "정관"; R.topic = "0"; drawRead(true); });
+  await waitFor(page, () => R.law === "정관" && !!document.getElementById("a-정관:3의2"));
+  const jcOk = await page.evaluate(() => !!document.querySelector('#a-정관\\:3의2 .xr[data-x="b|정관:1"]'));
+  ok("정관 제3조의2 단독 '별표' → 정관:1 링크 유지", jcOk);
+}
+
 /* ── 뻥뚫: 새 규정으로 ── */
 await page.evaluate(() => showTab("bt")); await sleep(400);
 await page.evaluate(() => document.querySelector('[data-btu="6"]').click());

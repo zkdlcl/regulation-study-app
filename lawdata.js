@@ -51,16 +51,26 @@ LAW_INDEX.forEach(l => { l.keys.forEach(k => XA.add(l.law + ':' + k)); l.byeol.f
 const LAW_ALIAS = new Map([['조직법', '조직법'], ['정관', '정관'], ['직원운영규정', '운영규정'], ['운영규정', '운영규정'], ['인사관리시행규칙', '인사관리시행규칙'], ['보수운영규정', '보수운영규정'], ['직원보수운영규정', '보수운영규정'],
   ['재무규정', '재무규정'], ['여비규정', '여비규정'], ['감사운영규정', '감사운영규정'], ['국제인도법', '국제인도법'], ['규약', '국제적십자규약'], ['국제적십자운동규약', '국제적십자규약'], ['적십자운동규약', '국제적십자규약']]);
 /* 참조 앞에 법령 이름이 있으면 그 규정으로, 모르는 법령(「민법」 등)이면 null(외부 법령 해석에 맡김), 없으면 현재 규정 */
-function lawFromPre(pre, def){
-  let m = pre.match(/[「｢]([^」｣]{1,35})[」｣]\s*$/);
+function lawFromPre(pre, def, fullBefore){
+  if (/(?:^|[^가-힣])부칙(?:\s*(?:<[^>]{0,60}>|\([^)]{0,60}\)))?(?:\s*의)?\s*$/.test(pre)) return null;
+  let m = pre.match(/[「｢]([^」｣]{1,35})[」｣]\s*\(?\s*$/);
   if (m) return LAW_ALIAS.get(m[1].replace(/^대한적십자사\s*/, '').replace(/\s+/g, '')) || null;
   if (/(?:^|[^가-힣])(?:본|이)\s*(?:운영규정|시행규칙|규정|규약|정관|법)\s*$/.test(pre)) return def;
-  if (/(?:^|[^가-힣])(?:같은\s*법|동법)\s*$/.test(pre)) return null;
+  if (/(?:^|[^가-힣])(?:같은|동)\s*(?:법|시행령|영|시행규칙|규칙|규정)\s*$/.test(pre)){
+    if (fullBefore){
+      const all = [...fullBefore.matchAll(/[「｢]([^」｣]{1,35})[」｣]/g)];
+      if (all.length){
+        const k = all[all.length - 1][1].replace(/^대한적십자사\s*/, '').replace(/\s+/g, '');
+        if (LAW_ALIAS.has(k)) return LAW_ALIAS.get(k);
+      }
+    }
+    return null;
+  }
   if (def === '정관' && /(?:^|[^가-힣])법\s*$/.test(pre)) return '조직법';
   m = pre.match(/(?:^|[^가-힣])(조직법|정관|직원\s*운영규정|운영규정|직원\s*보수\s*운영규정|인사관리\s*시행규칙|보수\s*운영규정|재무규정|여비규정|감사\s*운영규정|국제인도법|규약)\s*$/);
   if (m) return LAW_ALIAS.get(m[1].replace(/\s+/g, ''));
-  if (/[」｣]\s*$/.test(pre)) return null;
-  if (/[가-힣·ㆍ․․]+(?:법률|법|시행령|시행규칙|규정|규칙|협약|헌장)\s*$/.test(pre)) return null;
+  if (/[」｣]\s*\(?\s*$/.test(pre)) return null;
+  if (/[가-힣·ㆍ․․]+(?:\s*(?:법률|법|시행령|시행규칙|규정|규칙|협약|헌장|행동강령|행위기준))\s*\(?\s*$/.test(pre)) return null;
   return def;
 }
 /* 유관법령 내부 매칭 + 국가법령정보센터(law.go.kr) 외부 링크 해석 */
@@ -92,8 +102,19 @@ function lawGoKrUrl(name, artNo){
   }
   return u;
 }
+function resolveExternalLawByName(name, artNo){
+  if (!name) return null;
+  if (LAW_ALIAS.get(normExtName(name))) return null;
+  if (artNo){
+    const artLabel = /^제/.test(String(artNo)) ? String(artNo) : ('제' + (String(artNo).includes('의') ? String(artNo).replace('의', '조의') : artNo + '조'));
+    const rKey = RELATED_MAP.get(normExtName(name + artLabel));
+    if (rKey) return { kind: 'related', key: '유관법령:' + rKey, lawName: name, artNo };
+  }
+  if (isNationalLawName(name)) return { kind: 'ext', url: lawGoKrUrl(name, artNo), lawName: name, artNo: artNo || '' };
+  return null;
+}
 function resolveExternalLaw(fullText, matchIdx, artNo){
-  const pre = fullText.slice(Math.max(0, matchIdx - 40), matchIdx);
+  const pre = fullText.slice(Math.max(0, matchIdx - 60), matchIdx);
   let name = '';
   let m = pre.match(/[「｢]([^」｣]{1,35})[」｣]\s*$/);
   if (m) name = m[1].trim();
@@ -105,15 +126,7 @@ function resolveExternalLaw(fullText, matchIdx, artNo){
     m = pre.match(/(?:^|[^가-힣])([가-힣·ㆍ․․]{2,25}(?:법률|법|시행령|시행규칙))\s*$/);
     if (m) name = m[1].trim();
   }
-  if (!name) return null;
-  if (LAW_ALIAS.get(normExtName(name))) return null;
-  if (artNo){
-    const artLabel = /^제/.test(String(artNo)) ? String(artNo) : ('제' + (String(artNo).includes('의') ? String(artNo).replace('의', '조의') : artNo + '조'));
-    const rKey = RELATED_MAP.get(normExtName(name + artLabel));
-    if (rKey) return { kind: 'related', key: '유관법령:' + rKey, lawName: name, artNo };
-  }
-  if (isNationalLawName(name)) return { kind: 'ext', url: lawGoKrUrl(name, artNo), lawName: name, artNo: artNo || '' };
-  return null;
+  return resolveExternalLawByName(name, artNo);
 }
 /* 화면이 한가할 때 나머지 규정도 미리 받아 둔다 (검색·개정 탭이 바로 열리도록) */
 setTimeout(() => { (window.requestIdleCallback || (f => setTimeout(f, 300)))(() => loadAllLaws().catch(() => {})); }, 6000);
