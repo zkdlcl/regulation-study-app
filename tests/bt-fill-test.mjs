@@ -63,7 +63,24 @@ const r = await page.evaluate(async () => {
   openPeek("b|정관:1"); PK.mode = "3"; await renderPeek();
   const chByeolPeek = document.querySelectorAll("#pk-body td .b").length;
   closePeek();
-  return { m20: m20.map((x) => x.length), keyIn, diff: m20.some((x, k) => x.join() !== m20b[k].join()), fixed: f1.every((x, k) => x.join() === f2[k].join()), e20: e20.map((x) => x.length), all: all.map((x) => x.length), mk1: marked(1), m5: m5.map((x) => x.length), same, ih1, ih0, weak, easyNoise: easyNoise.filter((w) => !as.some((a) => a.html.includes(`class="b b1">${w}<`))), refNo: m20.flat().some((w) => /^제\d+조/.test(w) && !as.some((a) => a.html.includes(`>${w}<`))), m20Noise, cz2, cz3, org5Bt, org5MaxDup: Math.max(0, ...Object.values(org5Counts)), ch42Cz, ch42Bt, op18Ln, op18Bt, fin10Cz, fin10Bt, per23Cz, per23Bt, ch47Cz, ch47Bt, chByeolRead, chByeolPeek };
+  await loadLaw("보수운영규정");
+  const riskCheck = [2, 3].map((lv) => {
+    const tmp = document.createElement("div");
+    tmp.innerHTML = D.extra["보수운영규정"] || "";
+    const td = [...tmp.querySelectorAll("td")].find((x) => x.textContent.includes("혈액수급과 관련, 부득이한 경우는 따로"));
+    if (!td) return { lv, found: false, blanks: [] };
+    const wrap = document.createElement("div");
+    wrap.className = "tw";
+    const tb = document.createElement("table");
+    const tr0 = document.createElement("tr"); tr0.innerHTML = "<th>구분</th>";
+    const tr1 = document.createElement("tr"); tr1.appendChild(td);
+    tb.append(tr0, tr1); wrap.appendChild(tb);
+    clozeIn(wrap, lv);
+    const blanks = [...td.querySelectorAll(".b")].map((b) => b.textContent.trim());
+    const bad = blanks.filter((w) => /^(?:의|을|를|은|는|이|가|에|로|도|만|과|와|당)$/.test(w) || /^(?:을|를|의|은|는|이|가|에|로)\s/.test(w));
+    return { lv, found: true, blanks, bad, hasBase: blanks.includes("회장") && blanks.includes("승인") };
+  });
+  return { m20: m20.map((x) => x.length), keyIn, diff: m20.some((x, k) => x.join() !== m20b[k].join()), fixed: f1.every((x, k) => x.join() === f2[k].join()), e20: e20.map((x) => x.length), all: all.map((x) => x.length), mk1: marked(1), m5: m5.map((x) => x.length), same, ih1, ih0, weak, easyNoise: easyNoise.filter((w) => !as.some((a) => a.html.includes(`class="b b1">${w}<`))), refNo: m20.flat().some((w) => /^제\d+조/.test(w) && !as.some((a) => a.html.includes(`>${w}<`))), m20Noise, cz2, cz3, org5Bt, org5MaxDup: Math.max(0, ...Object.values(org5Counts)), ch42Cz, ch42Bt, op18Ln, op18Bt, fin10Cz, fin10Bt, per23Cz, per23Bt, ch47Cz, ch47Bt, chByeolRead, chByeolPeek, riskCheck };
 });
 ok("보통 20개: 핵심어+보충으로 조문마다 최대 20칸(낱말이 모자란 조문만 적게)", r.m20.filter((n) => n === 20).length >= 4 && r.m20.every((n) => n <= 20), JSON.stringify(r.m20));
 ok("핵심어는 빠짐없이 가림", r.keyIn);
@@ -85,6 +102,7 @@ ok("재무규정 제10조 [본조개정 2018.1.1] 줄 빈칸 제외", r.fin10Cz.
 ok("인사관리시행규칙 제23조③ [본조개정 2019.1.1] 이력 토큰 빈칸 제외", ![...r.per23Cz, ...r.per23Bt.flat()].some((w) => w === "본조개정" || w === "2019" || w === "1"), JSON.stringify({ cz: r.per23Cz, bt: r.per23Bt }));
 ok("정관 제47조 홈페이지 주소(www.redcross.or.kr) 회독 가리기·뻥뚫 빈칸 제외", ![...r.ch47Cz.flat(), ...r.ch47Bt.flat()].some((w) => /^(?:www|redcross|or|kr)$/i.test(w)), JSON.stringify({ cz: r.ch47Cz, bt: r.ch47Bt }));
 ok("정관 [별표] 분사무소 설치 현황 회독·참조 패널 빈칸 제외", r.chByeolRead === 0 && r.chByeolPeek === 0, JSON.stringify({ read: r.chByeolRead, peek: r.chByeolPeek }));
+ok("보수운영규정 위험수당지급표 td 가리기 ②·③: 단독 조사('의'·'을') 오탐 없음 + 회장·승인 유지", r.riskCheck.every((x) => x.found && x.hasBase && x.bad.length === 0), JSON.stringify(r.riskCheck));
 ok("페이지 오류 없음", errors.length === 0, errors.join(" / "));
 console.log(res.join("\n"));
 await browser.close();

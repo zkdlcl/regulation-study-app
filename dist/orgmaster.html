@@ -4479,12 +4479,24 @@ function clozeIn(root, lv){
     if (tb && tb.firstElementChild === tr) return;
     const w = document.createTreeWalker(td, NodeFilter.SHOW_TEXT), nodes = [];
     while (w.nextNode()){ const n = w.currentNode; if (!n.parentElement.closest('.b, .xr, .xr-ext, .amend')) nodes.push(n); }
+    const TD_LEAD_JOSA = /^((?:으로서|으로써|으로부터|에게서|이라고|라고|에서는|에서도|에서의|에서만|으로는|으로도|까지는|부터는|까지의|으로의|로부터의|에게로의|에게는|에서|에게|으로|로서|로써|로부터|까지|부터|보다|마다|조차|에는|에도|에의|와의|과의|에만|은|는|이|가|을|를|의|에|로|도|만|과|와|나|당)(?:[\s,.)·•]+|$))/;
+    const TD_SKIP_PHRASE = /^(?:인|한|된|할|될|하는|되는|있는|없는)\s*(?:경우|때|것|바|자|사람)$/;
     nodes.forEach((n, k) => {
-      const m = n.nodeValue.match(/^(\s*(?:\d+\.\s*|[가-하]\.\s*)?)(.*?)(\s*)$/s); if (!m || !/[가-힣0-9]/.test(m[2]) || /^<?삭제>?(?:\s*<[^>]*>)?$/.test(m[2])) return;
+      let raw = n.nodeValue, lead = '';
+      const ps = n.previousSibling;
+      if (ps && ps.nodeType === 1 && ps.matches('.b, .xr, .xr-ext')){
+        const jm = raw.match(TD_LEAD_JOSA);
+        if (jm){ lead = jm[1]; raw = raw.slice(lead.length); }
+      }
+      const m = raw.match(/^(\s*(?:\d+\.\s*|[가-하]\.\s*|[○●◎※•·\-→]\s*)?)(.*?)(\s*)$/s); if (!m || !/[가-힣0-9]/.test(m[2]) || /^<?삭제>?(?:\s*<[^>]*>)?$/.test(m[2])) return;
       const num = /\d/.test(m[2]);
+      if (!num){
+        const core = m[2].replace(/^[\s,.)·•:;—\-]+|[\s,.)·•:;—\-]+$/g, '');
+        if (core.length < 2 || CK_JOSA.test(core) || CK_KEEP.has(core) || TD_SKIP_PHRASE.test(core)) return;
+      }
       if (!(num && lv === 3) && czHash(m[2] + '|' + k) >= (lv === 3 ? 75 : 40)) return;
       const f = document.createDocumentFragment();
-      if (m[1]) f.appendChild(document.createTextNode(m[1]));
+      if (lead || m[1]) f.appendChild(document.createTextNode(lead + m[1]));
       f.appendChild(czSpan(m[2])); if (m[3]) f.appendChild(document.createTextNode(m[3]));
       n.parentNode.replaceChild(f, n);
     });
