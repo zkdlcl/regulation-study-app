@@ -100,6 +100,16 @@ for (const [name, w, h, scheme] of VIEWS) {
         물건구입대가: split3("물건구입대가"),
         성과: split3("성과"),
         업무성과: split3("업무성과"),
+        자가: split3("자가"),
+        자에: split3("자에"),
+        것이: split3("것이"),
+        내에: split3("내에"),
+        전에: split3("전에"),
+        수도: split3("수도"),
+        호에: split3("호에"),
+        개의: split3("개의"),
+        국가: split3("국가"),
+        전과: split3("전과"),
       };
       return { blanks, bad, spCases };
     });
@@ -140,6 +150,18 @@ for (const [name, w, h, scheme] of VIEWS) {
       eq(cv.spCases.성과, ["성과", ""]) &&
       eq(cv.spCases.업무성과, ["업무성과", ""]);
     ok("split3 조사 분리 오탐 방지(곤란성과·의결과·군대가·양심의) 및 복합명사 보호", josaSplitOk, JSON.stringify(cv.spCases));
+    const twoJosaOk =
+      cv.spCases.자가 === null &&
+      cv.spCases.자에 === null &&
+      cv.spCases.것이 === null &&
+      cv.spCases.내에 === null &&
+      cv.spCases.전에 === null &&
+      cv.spCases.수도 === null &&
+      cv.spCases.호에 === null &&
+      eq(cv.spCases.개의, ["개", "의"]) &&
+      eq(cv.spCases.국가, ["국가", ""]) &&
+      eq(cv.spCases.전과, ["전과", ""]);
+    ok("split3 단음절+조사 2글자(자가·것이·내에·수도 등) 제외 및 2글자 명사(국가·전과) 보호", twoJosaOk, JSON.stringify(cv.spCases));
   }
   await page.screenshot({ path: `tests/bt-preset-${w}x${h}-${scheme}.png` });
   await page.close();
