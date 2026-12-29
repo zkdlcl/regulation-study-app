@@ -41,6 +41,21 @@ $('#p-exam').addEventListener('click', e => {
 const BT = Object.assign({law:'조직법', topic:'0', lv:2, max:10, md:'type', cnt:10, ord:'weak', ch:0, shuf:1}, S.btp || {},
   {sess:false, done:false, queue:[], i:0, res:[], checked:false, salts:{}});
 const btRec = id => (S.bt && S.bt[id]) || null;
+/* 실전 정답률: 신규 기록은 eff, 레거시 다회 반복 기록은 누적률·최근률 평균 상한으로 과대평가 방지 */
+function btScore(r){
+  if (!r || !r.tot) return null;
+  if (typeof r.eff === 'number') return r.eff;
+  const cum = r.ok / r.tot;
+  const last = typeof r.last === 'number' ? r.last : cum;
+  return r.n > 1 ? Math.min(last, cum * 0.5 + last * 0.5) : last;
+}
+/* 숙달 판정: 실전 90% 이상 + 신규 기록은 초성 없는 직접 쓰기(clean) 90% 이상 */
+function btMastered(r){
+  const sc = btScore(r);
+  if (sc === null || sc < 0.9) return false;
+  if (typeof r.eff === 'number') return typeof r.clean === 'number' && r.clean >= 0.9;
+  return true;
+}
 const btPrefs = () => { S.btp = {law:BT.law, topic:BT.topic, lv:BT.lv, max:BT.max, md:BT.md, cnt:BT.cnt, ord:BT.ord, ch:BT.ch, shuf:BT.shuf}; save(); };
 const LVD = {1:['쉬움', '숫자·주체(기관·장관)만 가립니다.'], 2:['보통', '숫자·주체에 승인·의결 같은 동사까지 가립니다.'], 3:['어려움', '조사·접속어만 남기고 낱말을 가립니다.']};
 const btNorm = s => String(s).replace(/\s+/g, '');
@@ -92,7 +107,7 @@ const btShuffle = arr => { const q = arr.slice(); for (let i = q.length - 1; i >
 function btPick(){
   let c = btCands();
   if (BT.ord === 'rand') c = btShuffle(c);
-  else if (BT.ord === 'weak'){ const k = a => { const r = btRec(artId(a)); return r ? r.last : -1; }; c = c.map((a, i) => [a, i]).sort((x, y) => k(x[0]) - k(y[0]) || x[1] - y[1]).map(x => x[0]); }
+  else if (BT.ord === 'weak'){ const k = a => { const s = btScore(btRec(artId(a))); return s === null ? -1 : s; }; c = c.map((a, i) => [a, i]).sort((x, y) => k(x[0]) - k(y[0]) || x[1] - y[1]).map(x => x[0]); }
   return BT.cnt ? c.slice(0, BT.cnt) : c;
 }
 /* 가리기 ②·③ 공통: 조사·어미는 남기고 낱말을 빈칸으로 만든다.
@@ -259,7 +274,7 @@ function btBuild(a){
     if (BT.md === 'type'){
       const inp = document.createElement('input'); inp.type = 'text'; inp.className = 'bt-in'; inp.dataset.ans = ans;
       inp.style.width = Math.max(3.4, n * 1.05 + 1.6) + 'em'; inp.autocomplete = 'off'; inp.spellcheck = false; inp.setAttribute('aria-label', '빈칸');
-      if (BT.ch) inp.placeholder = czCho(ans);
+      if (BT.ch){ inp.placeholder = czCho(ans); inp.dataset.hinted = '1'; }
       b.replaceWith(inp);
     } else {
       const s = document.createElement('span'); s.className = 'bt-tap'; s.dataset.ans = ans; s.textContent = ans; b.replaceWith(s);
@@ -271,9 +286,21 @@ const BT_PRESETS = [{k:'subj', l:'🎯 주관식 실전', lv:2, ord:'weak', shuf
 function drawBtHome(){
   const topics = btTopics(BT.law);
   if (!topics.some(t => t.v === BT.topic)) BT.topic = '0';
-  const cands = btCands(), seen = D.articles.filter(a => a.type === 'a' && a.law === BT.law && !btExcluded(a) && blankCount(a, 3) > 0 && (btRec(artId(a)) || {}).tot > 0).length;
+  const cands = btCands();
+  const lawArtsAll = D.articles.filter(a => a.type === 'a' && a.law === BT.law && !btExcluded(a) && blankCount(a, 3) > 0);
+  let seen = 0, mastered = 0, effSum = 0;
+  lawArtsAll.forEach(a => {
+    const r = btRec(artId(a)), sc = btScore(r);
+    if (r && r.tot > 0){ seen++; effSum += sc || 0; if (btMastered(r)) mastered++; }
+  });
+  const avgPct = lawArtsAll.length ? Math.round((effSum / lawArtsAll.length) * 100) : 0;
   const chip = (a, v, l, on) => `<button ${a}="${esc(v)}" aria-pressed="${!!on}">${esc(l)}</button>`;
-  const weak = D.articles.filter(a => { const r = a.type === 'a' && btRec(artId(a)); return r && r.tot > 0 && r.last < 0.7 && !btExcluded(a) && blankCount(a, 3) > 0; });
+  const weak = D.articles.filter(a => {
+    if (a.type !== 'a' || btExcluded(a) || blankCount(a, 3) <= 0) return false;
+    const sc = btScore(btRec(artId(a)));
+    return sc !== null && sc < 0.7;
+  });
+  const hintWeak = weak.filter(a => { const r = btRec(artId(a)); return r && r.h === 1 && !btMastered(r); }).length;
   const skippedArts = D.articles.filter(a => a.type === 'a' && a.law === BT.law && btSkipped(artId(a)) && !btArtVoid(a));
   $('#p-bt').innerHTML = `
   <h2>🕳 뻥뚫 <span class="mute small">조문의 빈칸을 직접 채워 외웁니다</span></h2>
@@ -291,9 +318,9 @@ function drawBtHome(){
     <div class="cs-row"><span class="cs-lab">순서</span><div class="cs">${[['weak', '약한 것 먼저'], ['num', '번호순'], ['rand', '무작위']].map(m => chip('data-ord', m[0], m[1], BT.ord === m[0])).join('')}</div></div>
   </div>
   </div><div class="bt-r">
-  <p class="small mute" style="margin:8px 0"><b>${LVD[BT.lv][0]}</b> · ${LVD[BT.lv][1]} 출제 가능 ${cands.length}개 조문 · 이 법령에서 푼 조문 ${seen}개</p>
+  <p class="small mute" style="margin:8px 0"><b>${LVD[BT.lv][0]}</b> · ${LVD[BT.lv][1]} 출제 가능 ${cands.length}개 조문 · 푼 ${seen} · 숙달 ${mastered}${seen ? ` · 실전 ${avgPct}%` : ''}</p>
   <button class="b-red" id="bt-start" ${cands.length ? '' : 'disabled'}>시작 (${Math.min(cands.length, BT.cnt || cands.length)}개 조문)</button>
-  ${weak.length ? `<div class="card"><b>⚠️ 정답률 70% 미만 조문 ${weak.length}개</b><p class="small mute" style="margin:4px 0 0">순서를 '약한 것 먼저'로 두면 이 조문부터 나옵니다.</p></div>` : ''}
+  ${weak.length ? `<div class="card"><b>⚠️ 실전 정답률 70% 미만 조문 ${weak.length}개</b><p class="small mute" style="margin:4px 0 0">${hintWeak ? `초성 의존 ${hintWeak}개 포함 · ` : ''}초성 힌트(50% 반영)·재도전·당일 반복은 바로 100%가 되지 않습니다. 순서를 '약한 것 먼저'로 두면 이 조문부터 나옵니다.</p></div>` : ''}
   ${skippedArts.length ? `<details class="card bt-skip-card"><summary><b>✓ 뻥뚫 제외 조문 ${skippedArts.length}개</b> <span class="small mute">눌러서 다시 포함</span></summary><div class="cs" style="margin-top:8px">${skippedArts.map(a => `<button type="button" data-btunskip="${esc(artId(a))}">${esc(nl(a.no))}${a.title ? ' ' + esc(a.title.slice(0, 12)) : ''} ↩</button>`).join('')}</div><div class="row" style="margin-top:8px"><button type="button" class="b-line" id="bt-unskip-all">이 법령 모두 다시 포함</button></div></details>` : ''}</div></div>`;
 }
 function drawBt(){
@@ -325,30 +352,120 @@ function drawBt(){
   </div>`;
   $('#bt-art').appendChild(root);
 }
-function btRecord(ok, tot){
+function btRecord(ok, tot, meta){
   const a = BT.queue[BT.i], id = artId(a), r = btRec(id) || {n:0, ok:0, tot:0};
   if (tot > 0){
-    S.bt = S.bt || {}; S.bt[id] = {n:r.n + 1, ok:r.ok + ok, tot:r.tot + tot, last:ok / tot, t:Date.now()};
-    BT.res.push({id, ok, tot}); save();
+    const m = meta || {};
+    const md = m.md || BT.md, lv = m.lv || BT.lv;
+    const retry = typeof m.retry === 'boolean' ? m.retry : !!(BT.only && BT.only[id]);
+    const hinted = typeof m.hinted === 'number' ? m.hinted : (BT.ch ? tot : 0);
+    const hintedOk = typeof m.hintedOk === 'number' ? m.hintedOk : (BT.ch ? ok : 0);
+    const cleanOk = Math.max(0, ok - hintedOk);
+    const raw = ok / tot;
+    const cur = md === 'type' ? (cleanOk + hintedOk * 0.5) / tot : raw * 0.7;
+    const prevEff = btScore(r);
+    const now = Date.now();
+    const sameDay = !!(r && r.t && (now - r.t) < 20 * 3600e3);
+    const round3 = v => Math.round(Math.max(0, Math.min(1, v)) * 1000) / 1000;
+    let eff;
+    S.bt = S.bt || {};
+    if (retry){
+      /* 틀린 칸만 다시: 본 시도 실전 점수를 올리지 않고 재도전 횟수(rn)만 기록 */
+      eff = round3(prevEff !== null ? prevEff : Math.min(cur, 0.5));
+      S.bt[id] = {
+        n: r.n || 0,
+        ok: r.ok || 0,
+        tot: r.tot || 0,
+        last: eff,
+        eff: eff,
+        raw: typeof r.raw === 'number' ? r.raw : round3(raw),
+        h: typeof r.h === 'number' ? r.h : (hinted > 0 ? 1 : 0),
+        md: r.md || md,
+        lv: r.lv || lv,
+        rn: (r.rn || 0) + 1,
+        clean: typeof r.clean === 'number' ? r.clean : -1,
+        cOk: r.cOk || 0,
+        cTot: r.cTot || 0,
+        t: now
+      };
+    } else {
+      const isClean = (md === 'type' && hinted === 0);
+      if (prevEff === null){
+        eff = cur;
+      } else if (!isClean){
+        if (cur > prevEff){
+          eff = Math.min(cur, sameDay ? (prevEff * 0.5 + cur * 0.5) : (prevEff * 0.25 + cur * 0.75));
+        } else {
+          eff = raw < prevEff ? (prevEff * 0.5 + cur * 0.5) : prevEff;
+        }
+      } else {
+        if (cur < prevEff){
+          eff = prevEff * 0.3 + cur * 0.7;
+        } else if (sameDay){
+          eff = prevEff * 0.5 + cur * 0.5;
+        } else {
+          eff = (cur === 1 && prevEff >= 0.85) ? 1 : (prevEff * 0.2 + cur * 0.8);
+        }
+      }
+      eff = round3(eff);
+      S.bt[id] = {
+        n: (r.n || 0) + 1,
+        ok: (r.ok || 0) + ok,
+        tot: (r.tot || 0) + tot,
+        last: eff,
+        eff: eff,
+        raw: round3(raw),
+        h: hinted > 0 ? 1 : 0,
+        md: md,
+        lv: lv,
+        rn: r.rn || 0,
+        clean: isClean ? round3(raw) : (typeof r.clean === 'number' ? r.clean : -1),
+        cOk: (r.cOk || 0) + (isClean ? ok : 0),
+        cTot: (r.cTot || 0) + (isClean ? tot : 0),
+        t: now
+      };
+    }
+    BT.res.push({id, ok, tot, raw: round3(raw), cur: round3(cur), eff, prev: prevEff, hinted, hintedOk, retry, sameDay, md});
+    save();
   }
   BT.checked = true;
   $('#bt-act').innerHTML = `<button class="b-red" id="bt-next">${BT.i + 1 < BT.queue.length ? '다음 조문 ▶' : '결과 보기'}</button>`;
 }
+function btCheckNote(rec, ok, tot){
+  if (!rec) return '';
+  const ep = Math.round(rec.eff * 100);
+  if (rec.retry) return ` · 틀린 칸 재도전 (실전 정답률 ${ep}% 유지)`;
+  if (rec.hinted > 0) return ` · 초성 ${rec.hinted}칸 사용 → 실전 ${ep}% 반영`;
+  if (rec.eff < rec.raw - 0.005) return ` · 실전 ${ep}% (당일 반복 점진 반영 · 다음 날 다시 맞히면 100%)`;
+  if (ok === tot && rec.eff >= 0.995) return ` · 실전 100%`;
+  return ` · 실전 ${ep}%`;
+}
 function btCheck(){
   if (BT.checked) return;
-  const ins = $$('#bt-art .bt-in'); let ok = 0;
+  const ins = $$('#bt-art .bt-in'); let ok = 0, hinted = 0, hintedOk = 0;
   ins.forEach(inp => {
     const good = btNorm(inp.value) === btNorm(inp.dataset.ans);
+    const h = inp.dataset.hinted === '1';
+    if (h) hinted++;
     inp.classList.add(good ? 'ok' : 'no'); inp.disabled = true;
-    if (good) ok++; else { const fx = document.createElement('span'); fx.className = 'bt-fix'; fx.textContent = inp.dataset.ans; (inp.closest('.slot-field') || inp).after(fx); }
+    if (good){ ok++; if (h) hintedOk++; } else { const fx = document.createElement('span'); fx.className = 'bt-fix'; fx.textContent = inp.dataset.ans; (inp.closest('.slot-field') || inp).after(fx); }
   });
-  $('#bt-res').innerHTML = `<div class="${ok === ins.length ? 'note' : 'xex'}"><b>${ok} / ${ins.length}</b> ${ok === ins.length ? '모두 맞혔습니다 👏' : '· 틀린 칸의 정답을 초록색으로 표시했습니다.'}</div>`;
-  btRecord(ok, ins.length);
+  const id = artId(BT.queue[BT.i]);
+  btRecord(ok, ins.length, {hinted, hintedOk, retry: !!(BT.only && BT.only[id]), md: 'type', lv: BT.lv});
+  const rec = BT.res[BT.res.length - 1];
+  const sub = rec && !rec.retry && rec.hinted > 0 ? '<p class="small mute bt-tip" style="margin:6px 0 0">초성 없이 직접 맞혀야 실전 100%·숙달로 인정됩니다.</p>' : '';
+  $('#bt-res').innerHTML = `<div class="${ok === ins.length ? 'note' : 'xex'}"><b>${ok} / ${ins.length}</b> ${ok === ins.length ? '모두 맞혔습니다 👏' : '· 틀린 칸의 정답을 초록색으로 표시했습니다.'}${btCheckNote(rec, ok, ins.length)}</div>${sub}`;
 }
 function drawBtEnd(){
   const tot = BT.res.reduce((s, r) => s + r.tot, 0), ok = BT.res.reduce((s, r) => s + r.ok, 0);
   const bad = BT.res.filter(r => r.ok < r.tot).map(r => D.articles.find(a => a.type === 'a' && artId(a) === r.id)).filter(Boolean);
+  const hasRetry = BT.res.some(r => r.retry), hasHint = BT.res.some(r => r.hinted > 0), hasTap = BT.res.some(r => r.md === 'tap');
+  const notes = [];
+  if (hasHint) notes.push('초성 힌트 칸은 50% 반영');
+  if (hasTap) notes.push('눌러서 확인은 최대 70% 반영');
+  if (hasRetry) notes.push('틀린 칸 재도전은 실전 정답률에 합산하지 않음');
   $('#p-bt').innerHTML = `<h2>결과 ${ok} / ${tot} <span class="mute small">(${pct(ok, tot)}%) · ${BT.res.length}개 조문</span></h2>
+  ${notes.length ? `<p class="small mute" style="margin:-4px 0 10px">${notes.join(' · ')}</p>` : ''}
   ${bad.length ? `<div class="card"><b>다시 볼 조문</b>${bad.map(a => { const r = BT.res.find(x => x.id === artId(a)); return `<div class="exrow"><span class="nm grow">${esc(a.law)} ${esc(nl(a.no))} ${esc(a.title || '')}</span><span class="mute small">${r.ok}/${r.tot}</span><button class="rc" data-goart="${esc(artId(a))}">원문</button></div>`; }).join('')}</div>` : '<div class="note">모두 맞혔습니다! 👏</div>'}
   <div class="row"><button class="b-red" id="bt-home">처음으로</button>${bad.length ? '<button class="b-line" id="bt-retry">틀린 조문만 다시</button>' : ''}</div>`;
 }
@@ -386,9 +503,19 @@ $('#p-bt').addEventListener('click', e => {
     return;
   }
   if (id === 'bt-start'){ const q = btPick(); if (!q.length){ toast('출제할 조문이 없습니다.'); return; } BT.queue = q; BT.i = 0; BT.res = []; BT.sess = true; BT.done = false; drawBt(); window.scrollTo(0, 0); }
-  else if (id === 'bt-hint') $$('#bt-art .bt-in:not(:disabled)').forEach(i => { if (!i.value) i.placeholder = czCho(i.dataset.ans); });
+  else if (id === 'bt-hint') $$('#bt-art .bt-in:not(:disabled)').forEach(i => { if (!i.value){ i.placeholder = czCho(i.dataset.ans); i.dataset.hinted = '1'; } });
   else if (id === 'bt-check') btCheck();
-  else if (id === 'bt-ok' || id === 'bt-no'){ if (BT.checked) return; $$('#bt-art .bt-tap').forEach(s => s.classList.add('rev')); const n = $$('#bt-art .bt-tap').length; btRecord(id === 'bt-ok' ? n : 0, n); }
+  else if (id === 'bt-ok' || id === 'bt-no'){
+    if (BT.checked) return;
+    $$('#bt-art .bt-tap').forEach(s => s.classList.add('rev'));
+    const n = $$('#bt-art .bt-tap').length, ok = id === 'bt-ok' ? n : 0, curId = artId(BT.queue[BT.i]);
+    btRecord(ok, n, {hinted: 0, hintedOk: 0, retry: !!(BT.only && BT.only[curId]), md: 'tap', lv: BT.lv});
+    const rec = BT.res[BT.res.length - 1];
+    if (rec && $('#bt-res')){
+      const ep = Math.round(rec.eff * 100);
+      $('#bt-res').innerHTML = `<div class="${id === 'bt-ok' ? 'note' : 'xex'}"><b>${ok} / ${n}</b> ${id === 'bt-ok' ? `눌러서 확인 · 실전 ${ep}% 반영 (최대 70%)` : `틀렸다 표시 · 실전 ${ep}% 반영`}</div>${id === 'bt-ok' ? '<p class="small mute bt-tip" style="margin:6px 0 0">초성 없이 직접 써서 맞혀야 실전 100%·숙달로 인정됩니다.</p>' : ''}`;
+    }
+  }
   else if (id === 'bt-next'){ BT.i++; drawBt(); window.scrollTo(0, 0); }
   else if (id === 'bt-end'){ BT.done = true; drawBtEnd(); }
   else if (id === 'bt-home'){ BT.sess = false; drawBtHome(); }
@@ -417,7 +544,7 @@ function todayEnhance(){
   const show = new Set(firstUp < 0 ? [] : idx.filter(i => i >= firstUp && i < firstUp + 7)); if (dayIdx !== null) show.add(dayIdx);
   row.innerHTML = [...show].sort((a, b) => a - b).map(i => `<button class="chip ${i === dayIdx ? 'on' : ''}" data-day="${i}">${esc(D.days[i].label)}${D.days[i].date === t ? ' · 오늘' : ''}</button>`).join('');
   /* 약점 기반 추천 */
-  const wr = exWrongCount(), weakB = Object.values(S.bt || {}).filter(r => r.last < 0.7).length;
+  const wr = exWrongCount(), weakB = Object.values(S.bt || {}).filter(r => { const s = btScore(r); return s !== null && s < 0.7; }).length;
   const items = amendItems(), maxY = +items[0].latest.slice(0, 4), seenR = S.revSeen || {};
   const revNew = items.filter(it => +it.latest.slice(0, 4) >= maxY - 1 && !seenR[revKey(it)]).length;
   const st = cardStats(), weakT = Object.entries(st.byTopic).filter(([, o]) => o.right + o.wrong >= 3).map(([k, o]) => [k, pct(o.right, o.right + o.wrong)]).filter(x => x[1] < 70).sort((a, b) => a[1] - b[1]).slice(0, 2);

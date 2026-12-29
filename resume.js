@@ -62,7 +62,8 @@ const SNAP = (() => {
       }
       if (BT.sess && !BT.done && BT.queue[BT.i]){
         s.bt = {ids: BT.queue.map(artId), laws: [...new Set(BT.queue.map(a => a.law))], i: BT.i, res: BT.res, salts: BT.salts, keeps: BT.keeps || {}, only: BT.only ? Object.fromEntries(Object.entries(BT.only).map(([k, v]) => [k, [...v]])) : null, checked: BT.checked,
-          lv: BT.lv, md: BT.md, shuf: BT.shuf, max: BT.max, inputs: [...document.querySelectorAll('#bt-art .bt-in')].map(x => x.value)};
+          lv: BT.lv, md: BT.md, shuf: BT.shuf, max: BT.max, inputs: [...document.querySelectorAll('#bt-art .bt-in')].map(x => x.value),
+          hinted: [...document.querySelectorAll('#bt-art .bt-in')].map(x => x.dataset.hinted === '1' ? 1 : 0)};
       }
       if (s.q || s.bt) localStorage.setItem(KEY_S, JSON.stringify(s)); else localStorage.removeItem(KEY_S);
     } catch(e){}
@@ -100,7 +101,14 @@ const SNAP = (() => {
         if (!q.length || newI >= q.length){ localStorage.removeItem(KEY_S); return; }
         Object.assign(BT, {queue: q, i: newI, res: s.bt.res || [], salts: s.bt.salts || {}, keeps: s.bt.keeps || {}, only: s.bt.only ? Object.fromEntries(Object.entries(s.bt.only).map(([k, v]) => [k, new Set(v)])) : null, lv: s.bt.lv, md: s.bt.md, shuf: s.bt.shuf, max: s.bt.max, sess: true, done: false});
         showTab('bt'); drawBt();
-        if (!s.bt.checked && q.length === s.bt.ids.length) document.querySelectorAll('#bt-art .bt-in').forEach((x, k) => { if (s.bt.inputs[k]) x.value = s.bt.inputs[k]; });
+        if (!s.bt.checked && q.length === s.bt.ids.length) document.querySelectorAll('#bt-art .bt-in').forEach((x, k) => {
+          if (s.bt.inputs[k]) x.value = s.bt.inputs[k];
+          if (s.bt.hinted && s.bt.hinted[k]){
+            x.dataset.hinted = '1';
+            if (!x.value && typeof czCho === 'function') x.placeholder = czCho(x.dataset.ans);
+            const fld = x.closest('.slot-field'); if (fld && !x.value) fld.classList.add('slot-cho');
+          }
+        });
         DIAG.add('restore', {kind: 'bt', i: BT.i, n: q.length});
         toast(`뻥뚫 ${Math.min(BT.i + 1, q.length)}/${q.length} 이어서`);
       }

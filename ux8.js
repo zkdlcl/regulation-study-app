@@ -57,7 +57,7 @@ btBuild = function(a){
       const inp = document.createElement('input'); inp.type = 'text'; inp.className = 'bt-in'; inp.dataset.ans = ans; inp.dataset.k = b.dataset.k;
       inp.style.width = Math.max(3.4, n * 1.05 + 1.6) + 'em'; inp.autocomplete = 'off'; inp.spellcheck = false; inp.setAttribute('aria-label', '빈칸');
       if (!S.btkb) inp.inputMode = 'none';
-      if (BT.ch) inp.placeholder = czCho(ans);
+      if (BT.ch){ inp.placeholder = czCho(ans); inp.dataset.hinted = '1'; }
       b.replaceWith(inp);
     } else {
       const s = document.createElement('span'); s.className = 'bt-tap'; s.dataset.ans = ans; s.dataset.k = b.dataset.k; s.textContent = ans; b.replaceWith(s);
@@ -68,20 +68,28 @@ btBuild = function(a){
 btCheck = function(){
   if (BT.checked) return;
   const ae = document.activeElement; if (ae && ae.blur) ae.blur();       /* 포커스된 칸이 disabled 되며 선택 영역이 남던 문제 */
-  const ins = $$('#bt-art .bt-in'); let ok = 0; const miss = [];
+  const ins = $$('#bt-art .bt-in'); let ok = 0, hinted = 0, hintedOk = 0; const miss = [];
   ins.forEach(inp => {
     const good = btNorm(inp.value) === btNorm(inp.dataset.ans);
+    const h = inp.dataset.hinted === '1';
+    if (h) hinted++;
     inp.classList.add(good ? 'ok' : 'no'); inp.disabled = true;
-    if (good) ok++; else { miss.push(+inp.dataset.k); const fx = document.createElement('span'); fx.className = 'bt-fix'; fx.textContent = inp.dataset.ans; (inp.closest('.slot-field') || inp).after(fx); }
+    if (good){ ok++; if (h) hintedOk++; } else { miss.push(+inp.dataset.k); const fx = document.createElement('span'); fx.className = 'bt-fix'; fx.textContent = inp.dataset.ans; (inp.closest('.slot-field') || inp).after(fx); }
   });
   const sel = getSelection(); if (sel) sel.removeAllRanges();
-  $('#bt-res').innerHTML = `<div class="${ok === ins.length ? 'note' : 'xex'}"><b>${ok} / ${ins.length}</b> ${ok === ins.length ? '모두 맞혔습니다 ✅' : '· 틀린 칸의 정답을 초록색으로 표시했습니다.'}</div>${ok === ins.length ? '' : '<p class="small mute bt-tip" style="margin:6px 0 0">틀린 칸만 다시 풀기가 암기 효율이 가장 높습니다</p>'}`;
-  BT.miss = miss; btRecord(ok, ins.length);
+  const id = artId(BT.queue[BT.i]);
+  BT.miss = miss; btRecord(ok, ins.length, {hinted, hintedOk, retry: !!(BT.only && BT.only[id]), md: 'type', lv: BT.lv});
+  const rec = BT.res[BT.res.length - 1];
+  const note = typeof btCheckNote === 'function' ? btCheckNote(rec, ok, ins.length) : '';
+  const tips = [];
+  if (rec && !rec.retry && rec.hinted > 0) tips.push('초성 없이 직접 맞혀야 실전 100%·숙달로 인정됩니다.');
+  if (ok < ins.length) tips.push('틀린 칸만 다시 풀기가 암기 효율이 가장 높습니다');
+  $('#bt-res').innerHTML = `<div class="${ok === ins.length ? 'note' : 'xex'}"><b>${ok} / ${ins.length}</b> ${ok === ins.length ? '모두 맞혔습니다 ✅' : '· 틀린 칸의 정답을 초록색으로 표시했습니다.'}${note}</div>${tips.length ? `<p class="small mute bt-tip" style="margin:6px 0 0">${tips.join(' · ')}</p>` : ''}`;
 };
 const _btRecord8 = btRecord;
-btRecord = function(ok, tot){
+btRecord = function(ok, tot, meta){
   const id = artId(BT.queue[BT.i]);
-  _btRecord8(ok, tot);
+  _btRecord8(ok, tot, meta);
   const r = BT.res[BT.res.length - 1];
   r.miss = BT.miss || $$('#bt-art [data-ans]').map(x => +x.dataset.k); BT.miss = null;
   /* 뻥뚫로 푼 조문은 회독 +1 (같은 날 같은 조문은 한 번) */
@@ -124,15 +132,42 @@ function btUnitOpts(u, law){
   return btTopics(law).filter(t => !t.g);
 }
 function btUnitProg(u){
-  let tot = 0, done = 0;
+  let tot = 0, done = 0, master = 0, weak = 0, scoreSum = 0;
   u.laws.forEach(l => {
     const ix = LAW_INDEX.find(x => x.law === l);
     if (lawReady(l)){
       const as = D.articles.filter(a => a.type === 'a' && a.law === l && (l !== '운영규정' || inTopic(a, u.topic)) && !btExcluded(a) && blankCount(a, 3) > 0);
-      tot += as.length; done += as.filter(a => { const r = btRec(artId(a)); return !!(r && r.tot > 0); }).length;
-    } else if (ix){ tot += ix.count; done += Object.entries(S.bt || {}).filter(([k, r]) => k.startsWith(l + ':') && r && r.tot > 0).length; }
+      tot += as.length;
+      as.forEach(a => {
+        const r = btRec(artId(a)), sc = btScore(r);
+        if (r && r.tot > 0){
+          done++;
+          scoreSum += sc || 0;
+          if (btMastered(r)) master++;
+          if (sc !== null && sc < 0.7) weak++;
+        }
+      });
+    } else if (ix){
+      const cap = ix.count || 0;
+      let ld = 0, lm = 0, lw = 0, ls = 0;
+      Object.entries(S.bt || {}).forEach(([k, r]) => {
+        if (!k.startsWith(l + ':') || btSkipped(k) || (typeof rdSkip === 'function' && rdSkip(k)) || !r || !r.tot) return;
+        const sc = btScore(r);
+        ld++;
+        ls += sc || 0;
+        if (btMastered(r)) lm++;
+        if (sc !== null && sc < 0.7) lw++;
+      });
+      tot += cap;
+      done += Math.min(cap, ld);
+      master += Math.min(cap, lm);
+      scoreSum += Math.min(cap, ls);
+      weak += lw;
+    }
   });
-  return {tot, done};
+  const pctVal = tot ? Math.round((scoreSum / tot) * 100) : 0;
+  const cls = pctVal >= 90 ? 'hi' : pctVal >= 70 ? 'mid' : (done > 0 ? 'lo' : '');
+  return {tot, done, master, weak, pct: pctVal, cls};
 }
 const _drawBtHome8 = drawBtHome;
 drawBtHome = function(){
@@ -140,7 +175,7 @@ drawBtHome = function(){
   const p = $('#p-bt'), seg = $('.seg-scroll', p); if (!seg) return;         /* 불러오는 중 화면 */
   const u = btUnit(), nx = SCHED.find(s => s.n && !s.prep && s.d >= todayKey());
   seg.outerHTML = `<div class="bt-units">${BT_UNITS.map(x => { const pr = btUnitProg(x);
-    return `<button class="bt-u${nx && nx.n === x.n ? ' next' : ''}" data-btu="${x.n}" aria-pressed="${!!(u && u.n === x.n)}"><span class="bt-u-h"><b>${x.n}차</b><span class="mute small">${fmtD(x.d)}</span></span><span class="bt-u-k">${esc(x.k)}</span><span class="bt-u-p"><span class="bar"><i style="width:${pct(pr.done, pr.tot)}%"></i></span><span class="mute small">${pr.done}/${pr.tot}</span></span></button>`; }).join('')}</div>`;
+    return `<button class="bt-u${nx && nx.n === x.n ? ' next' : ''}" data-btu="${x.n}" aria-pressed="${!!(u && u.n === x.n)}" title="실전 ${pr.pct}% · 숙달 ${pr.master}/${pr.tot} · 푼 ${pr.done}/${pr.tot}${pr.weak ? ' · 약점 ' + pr.weak : ''}"><span class="bt-u-h"><b>${x.n}차</b><span class="mute small">${fmtD(x.d)}</span></span><span class="bt-u-k">${esc(x.k)}</span><span class="bt-u-p"><span class="bar bt-bar"><i class="bt-bar-seen" style="width:${pct(pr.done, pr.tot)}%"></i><i class="bt-bar-eff ${pr.cls}" style="width:${pr.pct}%"></i></span><span class="bt-u-pct ${pr.cls}">${pr.pct}%</span></span><span class="bt-u-sub mute">숙달 ${pr.master} · 푼 ${pr.done}/${pr.tot}${pr.weak ? ` · <em class="bt-u-w">약점 ${pr.weak}</em>` : ''}</span></button>`; }).join('')}</div>`;
   const row = $('[data-btt]', p) && $('[data-btt]', p).closest('.cs-row');
   if (row && u){
     const laws = u.laws.length > 1 ? `<div class="cs">${u.laws.map(l => `<button data-bl="${esc(l)}" aria-pressed="${BT.law === l}">${esc(l)}</button>`).join('')}</div>` : '';

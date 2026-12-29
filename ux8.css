@@ -30,8 +30,8 @@
 
 /* ── 뻥뚫: 차수 박스 ── */
 .bt-units{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:4px 0 6px}
-.bt-u{display:flex;flex-direction:column;align-items:stretch;gap:4px;text-align:left;font:inherit;color:var(--ink);cursor:pointer;
-  background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:84px}
+.bt-u{display:flex;flex-direction:column;align-items:stretch;gap:4px;text-align:left;font:inherit;color:var(--ink);cursor:pointer;min-width:0;
+  background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:88px}
 .bt-u:hover{border-color:var(--line2);background:var(--soft)}
 .bt-u[aria-pressed="true"]{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink) inset}
 .bt-u.next .bt-u-h b::after{content:'다음';white-space:nowrap;margin-left:6px;font-size:.68rem;font-weight:700;color:var(--red-d);background:var(--red-bg);border-radius:6px;padding:1px 6px;vertical-align:2px}
@@ -39,7 +39,19 @@
 .bt-u-h{display:flex;flex-wrap:nowrap;justify-content:space-between;align-items:baseline;gap:6px}
 .bt-u-k{font-weight:650;font-size:.92rem;line-height:1.3}
 .bt-u-p{display:flex;align-items:center;gap:8px;margin-top:auto}
-.bt-u-p .bar{flex:1;margin:0;height:5px}
+.bt-u-p .bar{flex:1;margin:0;height:6px}
+.bt-bar{position:relative;overflow:hidden}
+.bt-bar > i{position:absolute;left:0;top:0;bottom:0;border-radius:99px}
+.bt-bar-seen{background:color-mix(in srgb,var(--ink) 16%,transparent)}
+.bt-bar-eff{background:var(--red)}
+.bt-bar-eff.mid{background:var(--warn)}
+.bt-bar-eff.hi{background:var(--ok)}
+.bt-u-pct{font-family:var(--f-mono);font-size:.76rem;font-weight:700;min-width:2.7em;text-align:right;color:var(--mute);flex:none}
+.bt-u-pct.hi{color:var(--ok)}
+.bt-u-pct.mid{color:var(--warn)}
+.bt-u-pct.lo{color:var(--red-d)}
+.bt-u-sub{font-size:.7rem;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bt-u-w{font-style:normal;color:var(--red-d);font-weight:650}
 .bt-scope{display:flex;flex-direction:column;gap:8px;min-width:0}
 #bt-sel{font:inherit;font-size:.95rem;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 10px;max-width:100%}
 @media (max-width:640px){ .bt-units{grid-template-columns:repeat(2,minmax(0,1fr))} }

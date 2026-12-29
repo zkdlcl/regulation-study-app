@@ -91,7 +91,7 @@
   const _pick = btPick;
   btPick = function(){
     if (BT.ord !== 'weak') return _pick.apply(this, arguments);
-    const k = a => { const r = btRec(artId(a)); return r ? r.last : -1; };
+    const k = a => { const s = btScore(btRec(artId(a))); return s === null ? -1 : s; };
     const c = btShuffle(btCands()).sort((x, y) => k(x) - k(y));   /* 안정 정렬: 점수가 같으면 섞인 순서 그대로 */
     return BT.cnt ? c.slice(0, BT.cnt) : c;
   };

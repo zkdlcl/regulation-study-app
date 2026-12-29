@@ -43,16 +43,17 @@ const NOWQ = (() => {
   function btItems(sc, needLaw, only){
     const now = Date.now(), out = [];
     for (const [k, r] of Object.entries(S.bt || {})){
-      if (!r || !r.tot || typeof r.last !== 'number' || r.last >= .7) continue;
+      const scv = typeof btScore === 'function' ? btScore(r) : (r && r.last);
+      if (!r || !r.tot || typeof scv !== 'number' || scv >= .7) continue;
       const law = k.split(':')[0], inS = sc.laws.includes(law);
       if (only && !inS) continue;
       if (!inS && now - (r.t || 0) < 20 * H) continue;
       if (typeof lawReady === 'function' && !lawReady(law)){ needLaw.add(law); continue; }
       const a = D.articles.find(x => x.type === 'a' && artId(x) === k); if (!a) continue;
       if ((typeof btExcluded === 'function' && btExcluded(a)) || (typeof blankCount === 'function' && blankCount(a, 3) <= 0)) continue;
-      out.push({a, r, inS});
+      out.push({a, r, scv, inS});
     }
-    return out.sort((x, y) => (y.inS - x.inS) || (x.r.last - y.r.last) || ((x.r.t || 0) - (y.r.t || 0)));
+    return out.sort((x, y) => (y.inS - x.inS) || (x.scv - y.scv) || ((x.r.t || 0) - (y.r.t || 0)));
   }
   const trapWeak = () => Object.values((S.trap && S.trap.st) || {}).filter(s => (s.w || 0) > (s.c || 0)).length;
 

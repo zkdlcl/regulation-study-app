@@ -131,6 +131,70 @@ await ev(() => document.querySelector(".goal-ck input").click()); await sleep(20
 ok("체크박스로 체크", await ev((k) => !!S.checks[k], k));
 await page.screenshot({ path: "ux8-today.png" });
 
+// ── 뻥뚫 실전 정답률 & 차수 2단 그래프
+const btEffTest = await ev(() => {
+  const prevBt = S.bt ? JSON.parse(JSON.stringify(S.bt)) : undefined;
+  const pick = D.articles.filter((a) => a.type === "a" && a.law === "정관" && !btExcluded(a) && blankCount(a, 2) >= 2).slice(0, 3);
+  const res = {};
+  try {
+    S.bt = {};
+    // 1) 초성 켜고 전부 맞혀도 eff <= 0.5 & 숙달 false
+    BT.law = "정관"; BT.topic = "0"; BT.lv = 2; BT.max = 5; BT.md = "type"; BT.ch = 1; BT.shuf = 0; BT.only = null;
+    BT.queue = [pick[0]]; BT.i = 0; BT.res = []; BT.sess = true; BT.done = false; drawBt();
+    document.querySelectorAll("#bt-art .bt-in").forEach((inp) => { inp.value = inp.dataset.ans; });
+    btCheck();
+    const rHint = S.bt[artId(pick[0])];
+    res.hintAll = { eff: rHint.eff, mast: btMastered(rHint), h: rHint.h, msg: document.getElementById("bt-res").textContent };
+
+    // 2) 1회차 오답 → #bt-retry 전부 정답 → eff 유지 & rn >= 1
+    BT.ch = 0; BT.queue = [pick[1]]; BT.i = 0; BT.res = []; BT.only = null; drawBt();
+    btCheck(); // 0/N 오답
+    const rFirst = Object.assign({}, S.bt[artId(pick[1])]);
+    document.getElementById("bt-next").click();
+    document.getElementById("bt-retry").click();
+    document.querySelectorAll("#bt-art .bt-in").forEach((inp) => { inp.value = inp.dataset.ans; });
+    btCheck();
+    const rRetry = S.bt[artId(pick[1])];
+    res.retry = { firstEff: rFirst.eff, retryEff: rRetry.eff, rn: rRetry.rn, nSame: rRetry.n === rFirst.n, mast: btMastered(rRetry) };
+
+    // 3) 당일 반복 무힌트 만점(점진 상승) → 20시간 전 타임스탬프 후 다시 만점(100%·숙달)
+    const id2 = artId(pick[2]);
+    BT.ch = 0; BT.only = null; BT.queue = [pick[2]]; BT.i = 0; BT.res = []; drawBt();
+    btCheck(); // 0점
+    BT.i = 0; BT.res = []; drawBt();
+    document.querySelectorAll("#bt-art .bt-in").forEach((inp) => { inp.value = inp.dataset.ans; });
+    btCheck();
+    const rSame = Object.assign({}, S.bt[id2]);
+    S.bt[id2].t = Date.now() - 25 * 3600e3;
+    S.bt[id2].eff = 0.86; S.bt[id2].last = 0.86;
+    BT.i = 0; BT.res = []; drawBt();
+    document.querySelectorAll("#bt-art .bt-in").forEach((inp) => { inp.value = inp.dataset.ans; });
+    btCheck();
+    const rNext = S.bt[id2];
+    res.repeat = { sameEff: rSame.eff, nextEff: rNext.eff, nextMast: btMastered(rNext) };
+
+    // 4) 레거시 다회 반복 기록(last=1.0, ok/tot=0.4, eff 없음) + 차수 카드 2단 막대 확인
+    S.bt = {};
+    const legArts = D.articles.filter((a) => a.type === "a" && a.law === "정관" && !btExcluded(a) && blankCount(a, 3) > 0);
+    legArts.forEach((a) => { S.bt[artId(a)] = { n: 4, ok: 12, tot: 30, last: 1.0, t: Date.now() }; });
+    res.legacyScore = btScore(S.bt[artId(legArts[0])]);
+    BT.sess = false; BT.done = false; BT.only = null; showTab("bt"); drawBtHome();
+    const u1 = document.querySelector('.bt-u[data-btu="1"]');
+    const seenEl = u1 && u1.querySelector(".bt-bar-seen");
+    const effEl = u1 && u1.querySelector(".bt-bar-eff");
+    res.bar = u1 ? { seenW: parseFloat(seenEl.style.width), effW: parseFloat(effEl.style.width), txt: u1.querySelector(".bt-u-pct").textContent } : null;
+  } finally {
+    if (prevBt === undefined) delete S.bt; else S.bt = prevBt;
+    BT.sess = false; BT.done = false; BT.only = null; BT.ch = 0;
+  }
+  return res;
+});
+ok("초성 전부 맞혀도 실전 50%·숙달 false", btEffTest.hintAll.eff === 0.5 && btEffTest.hintAll.mast === false && btEffTest.hintAll.h === 1 && /초성/.test(btEffTest.hintAll.msg), JSON.stringify(btEffTest.hintAll));
+ok("틀린 칸 재도전은 실전 점수 유지·rn 증가", btEffTest.retry.retryEff === btEffTest.retry.firstEff && btEffTest.retry.retryEff < 1 && btEffTest.retry.rn === 1 && btEffTest.retry.nSame && !btEffTest.retry.mast, JSON.stringify(btEffTest.retry));
+ok("당일 반복은 점진 상승, 다음 날 만점은 100%·숙달", btEffTest.repeat.sameEff < 1 && btEffTest.repeat.nextEff === 1 && btEffTest.repeat.nextMast === true, JSON.stringify(btEffTest.repeat));
+ok("레거시 다회 반복 기록은 100%로 부풀리지 않음", btEffTest.legacyScore < 0.75, String(btEffTest.legacyScore));
+ok("차수 카드 2단 막대: 시도 비율 > 실전 % 분리", btEffTest.bar && btEffTest.bar.effW < btEffTest.bar.seenW && btEffTest.bar.effW < 100, JSON.stringify(btEffTest.bar));
+
 for (const [w, h, nm] of [[820, 1180, "port"], [390, 844, "phone"]]) {
   await page.setViewport({ width: w, height: h }); await ev(() => showTab("bt")); await sleep(300);
   await page.screenshot({ path: `ux8-${nm}-bt.png` });
