@@ -4414,7 +4414,19 @@ function btTopics(law){
   });
   return out;
 }
-const blankCount = (a, lv) => lv === 3 ? 99 : (a.html.match(/class="b b1"/g) || []).length + (lv === 2 ? (a.html.match(/class="b b2"/g) || []).length : 0);
+const _lv3Cache = new Map();
+function lv3Count(a){
+  const k = artId(a);
+  if (!_lv3Cache.has(k)){
+    const r = document.createElement('div'); r.innerHTML = a.html;
+    $$('.b', r).forEach(b => b.replaceWith(document.createTextNode(b.textContent)));
+    r.normalize();
+    clozeIn(r, 3, true);
+    _lv3Cache.set(k, $$('.b', r).length);
+  }
+  return _lv3Cache.get(k);
+}
+const blankCount = (a, lv) => lv === 3 ? lv3Count(a) : (a.html.match(/class="b b1"/g) || []).length + (lv === 2 ? (a.html.match(/class="b b2"/g) || []).length : 0);
 function btCands(){ return D.articles.filter(a => a.type === 'a' && a.law === BT.law && inTopic(a, BT.topic) && blankCount(a, BT.lv) > 0); }
 const btShuffle = arr => { const q = arr.slice(); for (let i = q.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [q[i], q[j]] = [q[j], q[i]]; } return q; };
 function btPick(){
@@ -4489,8 +4501,8 @@ const CK_URL_RE = /^(?:https?:\/\/|www\.)|^[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+\.(?
 let CZ_SALT = '';   /* 뻥뚫 🔴: 조문마다 세션 단위로 바뀌는 값 — 비어 있으면 늘 같은 자리 */
 function czHash(str){ str += CZ_SALT; let h = 2166136261; for (let i = 0; i < str.length; i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0) % 100; }
 function czSpan(txt){ const b = document.createElement('span'); b.className = 'b b3'; b.textContent = txt; return b; }
-function clozeIn(root, lv){
-  lv = +lv || 3; const rate = CZ_RATE[lv] || 65;
+function clozeIn(root, lv, all){
+  lv = +lv || 3; const rate = all ? 100 : (CZ_RATE[lv] || 65);
   /* 표 칸: 줄 단위로 가린다 */
   $$('td', root).forEach(td => {
     if (td.closest('[data-nocloze]')) return;
@@ -4515,7 +4527,7 @@ function clozeIn(root, lv){
         const core = m[2].replace(/^[\s,.)·•:;—\-]+|[\s,.)·•:;—\-]+$/g, '');
         if (core.length < 2 || CK_JOSA.test(core) || CK_KEEP.has(core) || TD_SKIP_PHRASE.test(core)) return;
       }
-      if (!(num && lv === 3) && czHash(m[2] + '|' + k) >= (lv === 3 ? 75 : 40)) return;
+      if (!all && !(num && lv === 3) && czHash(m[2] + '|' + k) >= (lv === 3 ? 75 : 40)) return;
       const f = document.createDocumentFragment();
       if (lead || m[1]) f.appendChild(document.createTextNode(lead + m[1]));
       f.appendChild(czSpan(m[2])); if (m[3]) f.appendChild(document.createTextNode(m[3]));
@@ -4535,7 +4547,7 @@ function clozeIn(root, lv){
         if (m[0][0] === '<' || m[0][0] === '[' || /^\d{4}\.\s*\d{1,2}\./.test(m[0]) || CK_URL_RE.test(m[0])) continue;
         if (m[0][0] === '「'){   /* 법령 이름은 「 」 안 전체가 한 낱말 (직원 운영규정) */
           const nm = m[0].slice(1, -1);
-          if (czHash(nm + '|' + (k++)) >= rate) continue;
+          if (!all && czHash(nm + '|' + (k++)) >= rate) continue;
           out.appendChild(document.createTextNode(t.slice(last, m.index) + '「')); out.appendChild(czSpan(nm)); out.appendChild(document.createTextNode('」'));
           last = re.lastIndex; hit = true; continue;
         }
@@ -4552,7 +4564,7 @@ function clozeIn(root, lv){
           : wd.length >= 3 ? (lv === 2 ? 55 : 80)
           : (lv === 2 ? 35 : 65);
         const effRate = num ? 100 : (dup ? Math.round(wRate * 0.4) : wRate);
-        if (!num && czHash(wd + '|' + (k++)) >= effRate) continue;
+        if (!all && !num && czHash(wd + '|' + (k++)) >= effRate) continue;
         seen.set(wd, dup + 1);
         out.appendChild(document.createTextNode(t.slice(last, m.index)));
         out.appendChild(czSpan(wd));
@@ -4571,7 +4583,7 @@ function btBuild(a){
     if (!keep) b.replaceWith(document.createTextNode(b.textContent));
   });
   root.normalize();
-  if (BT.lv === 3) clozeIn(root);
+  if (BT.lv === 3){ clozeIn(root); if (!$$('.b', root).length) clozeIn(root, 3, true); }
   let bl = $$('.b', root);
   if (BT.max > 0 && bl.length > BT.max){
     const keep = new Set(btShuffle(bl.map((_, i) => i)).slice(0, BT.max));
@@ -4595,9 +4607,9 @@ const BT_PRESETS = [{k:'subj', l:'🎯 주관식 실전', lv:2, ord:'weak', shuf
 function drawBtHome(){
   const topics = btTopics(BT.law);
   if (!topics.some(t => t.v === BT.topic)) BT.topic = '0';
-  const cands = btCands(), seen = D.articles.filter(a => a.type === 'a' && a.law === BT.law && btRec(artId(a))).length;
+  const cands = btCands(), seen = D.articles.filter(a => a.type === 'a' && a.law === BT.law && blankCount(a, 3) > 0 && (btRec(artId(a)) || {}).tot > 0).length;
   const chip = (a, v, l, on) => `<button ${a}="${esc(v)}" aria-pressed="${!!on}">${esc(l)}</button>`;
-  const weak = D.articles.filter(a => a.type === 'a' && btRec(artId(a)) && btRec(artId(a)).last < 0.7);
+  const weak = D.articles.filter(a => { const r = a.type === 'a' && btRec(artId(a)); return r && r.tot > 0 && r.last < 0.7 && blankCount(a, 3) > 0; });
   $('#p-bt').innerHTML = `
   <h2>🕳 뻥뚫 <span class="mute small">조문의 빈칸을 직접 채워 외웁니다</span></h2>
   <div class="bt-grid"><div class="bt-l">
@@ -4638,8 +4650,11 @@ function drawBt(){
 }
 function btRecord(ok, tot){
   const a = BT.queue[BT.i], id = artId(a), r = btRec(id) || {n:0, ok:0, tot:0};
-  S.bt = S.bt || {}; S.bt[id] = {n:r.n + 1, ok:r.ok + ok, tot:r.tot + tot, last:tot ? ok / tot : 0, t:Date.now()};
-  BT.res.push({id, ok, tot}); BT.checked = true; save();
+  if (tot > 0){
+    S.bt = S.bt || {}; S.bt[id] = {n:r.n + 1, ok:r.ok + ok, tot:r.tot + tot, last:ok / tot, t:Date.now()};
+    BT.res.push({id, ok, tot}); save();
+  }
+  BT.checked = true;
   $('#bt-act').innerHTML = `<button class="b-red" id="bt-next">${BT.i + 1 < BT.queue.length ? '다음 조문 ▶' : '결과 보기'}</button>`;
 }
 function btCheck(){
@@ -6100,7 +6115,7 @@ btBuild = function(a){
     if (!keep) b.replaceWith(document.createTextNode(b.textContent));
   });
   root.normalize();
-  if (BT.lv === 3){ const id = artId(a); CZ_SALT = BT.shuf ? (BT.salts[id] = BT.salts[id] || Math.random().toString(36).slice(2, 7)) : ''; try { clozeIn(root); } finally { CZ_SALT = ''; } }
+  if (BT.lv === 3){ const id = artId(a); CZ_SALT = BT.shuf ? (BT.salts[id] = BT.salts[id] || Math.random().toString(36).slice(2, 7)) : ''; try { clozeIn(root); if (!$$('.b', root).length) clozeIn(root, 3, true); } finally { CZ_SALT = ''; } }
   let bl = $$('.b', root), keep = null;
   const only = BT.only && BT.only[artId(a)];
   if (only) keep = only;
@@ -6188,9 +6203,9 @@ function btUnitProg(u){
   u.laws.forEach(l => {
     const ix = LAW_INDEX.find(x => x.law === l);
     if (lawReady(l)){
-      const as = D.articles.filter(a => a.type === 'a' && a.law === l && (l !== '운영규정' || inTopic(a, u.topic)));
-      tot += as.length; done += as.filter(a => btRec(artId(a))).length;
-    } else if (ix){ tot += ix.count; done += Object.keys(S.bt || {}).filter(k => k.startsWith(l + ':')).length; }
+      const as = D.articles.filter(a => a.type === 'a' && a.law === l && (l !== '운영규정' || inTopic(a, u.topic)) && blankCount(a, 3) > 0);
+      tot += as.length; done += as.filter(a => { const r = btRec(artId(a)); return !!(r && r.tot > 0); }).length;
+    } else if (ix){ tot += ix.count; done += Object.entries(S.bt || {}).filter(([k, r]) => k.startsWith(l + ':') && r && r.tot > 0).length; }
   });
   return {tot, done};
 }
@@ -10690,12 +10705,13 @@ const NOWQ = (() => {
   function btItems(sc, needLaw, only){
     const now = Date.now(), out = [];
     for (const [k, r] of Object.entries(S.bt || {})){
-      if (!r || typeof r.last !== 'number' || r.last >= .7) continue;
+      if (!r || !r.tot || typeof r.last !== 'number' || r.last >= .7) continue;
       const law = k.split(':')[0], inS = sc.laws.includes(law);
       if (only && !inS) continue;
       if (!inS && now - (r.t || 0) < 20 * H) continue;
       if (typeof lawReady === 'function' && !lawReady(law)){ needLaw.add(law); continue; }
       const a = D.articles.find(x => x.type === 'a' && artId(x) === k); if (!a) continue;
+      if (typeof blankCount === 'function' && blankCount(a, 3) <= 0) continue;
       out.push({a, r, inS});
     }
     return out.sort((x, y) => (y.inS - x.inS) || (x.r.last - y.r.last) || ((x.r.t || 0) - (y.r.t || 0)));

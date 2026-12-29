@@ -43,12 +43,13 @@ const NOWQ = (() => {
   function btItems(sc, needLaw, only){
     const now = Date.now(), out = [];
     for (const [k, r] of Object.entries(S.bt || {})){
-      if (!r || typeof r.last !== 'number' || r.last >= .7) continue;
+      if (!r || !r.tot || typeof r.last !== 'number' || r.last >= .7) continue;
       const law = k.split(':')[0], inS = sc.laws.includes(law);
       if (only && !inS) continue;
       if (!inS && now - (r.t || 0) < 20 * H) continue;
       if (typeof lawReady === 'function' && !lawReady(law)){ needLaw.add(law); continue; }
       const a = D.articles.find(x => x.type === 'a' && artId(x) === k); if (!a) continue;
+      if (typeof blankCount === 'function' && blankCount(a, 3) <= 0) continue;
       out.push({a, r, inS});
     }
     return out.sort((x, y) => (y.inS - x.inS) || (x.r.last - y.r.last) || ((x.r.t || 0) - (y.r.t || 0)));

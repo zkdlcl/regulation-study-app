@@ -103,6 +103,73 @@ ok("인사관리시행규칙 제23조③ [본조개정 2019.1.1] 이력 토큰 �
 ok("정관 제47조 홈페이지 주소(www.redcross.or.kr) 회독 가리기·뻥뚫 빈칸 제외", ![...r.ch47Cz.flat(), ...r.ch47Bt.flat()].some((w) => /^(?:www|redcross|or|kr)$/i.test(w)), JSON.stringify({ cz: r.ch47Cz, bt: r.ch47Bt }));
 ok("정관 [별표] 분사무소 설치 현황 회독·참조 패널 빈칸 제외", r.chByeolRead === 0 && r.chByeolPeek === 0, JSON.stringify({ read: r.chByeolRead, peek: r.chByeolPeek }));
 ok("보수운영규정 위험수당지급표 td 가리기 ②·③: 단독 조사('의'·'을') 오탐 없음 + 회장·승인 유지", r.riskCheck.every((x) => x.found && x.hasBase && x.bad.length === 0), JSON.stringify(r.riskCheck));
+
+const z = await page.evaluate(async () => {
+  for (const l of LAW_LIST) if (!lawReady(l)) await loadLaw(l);
+  const compDel = ["11", "14", "16", "19", "25", "28", "29", "30", "52"];
+  const perDel = ["10", "18", "21", "27", "28의2", "35", "52", "53"];
+  const delHits = [];
+  for (const lv of [1, 2, 3]) {
+    Object.assign(BT, { law: "보수운영규정", topic: "0", lv, max: 10, shuf: 0 });
+    const cs1 = btCands().map((a) => a.no);
+    for (const no of compDel) if (cs1.includes(no)) delHits.push(`보수운영규정:${no}@lv${lv}`);
+    Object.assign(BT, { law: "인사관리시행규칙", topic: "0", lv, max: 10, shuf: 0 });
+    const cs2 = btCands().map((a) => a.no);
+    for (const no of perDel) if (cs2.includes(no)) delHits.push(`인사관리시행규칙:${no}@lv${lv}`);
+    Object.assign(BT, { law: "유관법령", topic: "0", lv, max: 10, shuf: 0 });
+    const cs3 = btCands().filter((a) => { const d = document.createElement("div"); d.innerHTML = a.html; return !d.textContent.trim(); });
+    for (const a of cs3) delHits.push(`유관법령:${a.no}@lv${lv}`);
+  }
+  const shortTargets = [
+    ["보수운영규정", "18"], ["보수운영규정", "32의2"],
+    ["인사관리시행규칙", "36"], ["감사운영규정", "3"],
+  ];
+  const shortBad = [];
+  for (const [law, no] of shortTargets) {
+    Object.assign(BT, { law, topic: "0", lv: 3, max: 10, shuf: 0, md: "type" });
+    const a = D.articles.find((x) => x.type === "a" && x.law === law && x.no === no);
+    if (!a || !btCands().includes(a)) { shortBad.push(`${law}:${no}:not-cand`); continue; }
+    BT.salts = {}; BT.keeps = {}; BT.only = null;
+    if (btBuild(a).querySelectorAll("[data-ans]").length < 1) shortBad.push(`${law}:${no}:shuf0=0`);
+    for (let t = 0; t < 10; t++) {
+      Object.assign(BT, { law, topic: "0", lv: 3, max: 10, shuf: 1, md: "type" });
+      BT.salts = {}; BT.keeps = {}; BT.only = null;
+      if (btBuild(a).querySelectorAll("[data-ans]").length < 1) { shortBad.push(`${law}:${no}:shuf1#${t}=0`); break; }
+    }
+  }
+  const lv3Zero = [], lvMonoBad = [];
+  for (const l of LAW_LIST) {
+    const cnt = {};
+    for (const lv of [1, 2, 3]) {
+      Object.assign(BT, { law: l, topic: "0", lv, max: 10, shuf: 0, md: "type" });
+      const cs = btCands();
+      cnt[lv] = cs.length;
+      if (lv === 3) {
+        for (const a of cs) {
+          BT.salts = {}; BT.keeps = {}; BT.only = null;
+          if (btBuild(a).querySelectorAll("[data-ans]").length < 1) lv3Zero.push(`${l}:${a.no}`);
+        }
+      }
+    }
+    if (!(cnt[1] <= cnt[2] && cnt[2] <= cnt[3])) lvMonoBad.push({ law: l, cnt });
+  }
+  const oldBt = S.bt ? JSON.parse(JSON.stringify(S.bt)) : undefined;
+  S.bt = Object.assign({}, S.bt || {}, { "보수운영규정:30": { n: 1, ok: 0, tot: 0, last: 0, t: Date.now() } });
+  Object.assign(BT, { law: "보수운영규정", topic: "0", lv: 3, max: 10, sess: false });
+  showTab("bt"); drawBtHome();
+  const weakBanner = document.getElementById("p-bt").textContent.includes("정답률 70% 미만 조문");
+  let nowqHas30 = false;
+  if (typeof NOWQ !== "undefined" && NOWQ && typeof NOWQ.plan === "function") {
+    const btStep = NOWQ.plan().steps.find((s) => s.k === "bt");
+    nowqHas30 = !!(btStep && btStep.list.some((a) => a.law === "보수운영규정" && a.no === "30"));
+  }
+  if (oldBt === undefined) delete S.bt; else S.bt = oldBt;
+  return { delHits, shortBad, lv3Zero, lvMonoBad, weakBanner, nowqHas30 };
+});
+ok("삭제 조문·유관법령 빈 본문은 lv 1~3 출제 후보에서 제외", z.delHits.length === 0, z.delHits.slice(0, 5).join(","));
+ok("짧은 현행 조문 4종은 lv=3 후보 포함 및 shuf 0/1 모두 빈칸 ≥ 1", z.shortBad.length === 0, z.shortBad.join(","));
+ok("전체 법령 lv=3 후보 전원 빈칸 ≥ 1 및 lv1 ≤ lv2 ≤ lv3 성립", z.lv3Zero.length === 0 && z.lvMonoBad.length === 0, JSON.stringify({ lv3Zero: z.lv3Zero.slice(0, 5), lvMonoBad: z.lvMonoBad }));
+ok("tot=0 삭제 조문 기록은 NOWQ 및 뻥뚫 약한 조문 안내에서 제외", !z.weakBanner && !z.nowqHas30, JSON.stringify({ weakBanner: z.weakBanner, nowqHas30: z.nowqHas30 }));
 ok("페이지 오류 없음", errors.length === 0, errors.join(" / "));
 console.log(res.join("\n"));
 await browser.close();
