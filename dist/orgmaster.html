@@ -241,6 +241,11 @@ del.rv-del{color:var(--red);text-decoration:line-through;background:var(--red-bg
 #p-bt .card{min-width:0;max-width:100%;overflow-x:clip}
 .bt-tap{border-radius:4px;padding:0 3px;color:transparent;background:var(--blank);border-bottom:2px solid var(--blank-line);cursor:pointer;user-select:none}
 .bt-tap.rev{color:var(--ok);background:var(--ok-bg)}
+#p-bt .art-h{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.bt-sk-now{margin-left:auto;min-height:34px;padding:4px 10px;border:1px solid var(--line);border-radius:999px;background:var(--soft);color:var(--mute);font:inherit;font-size:.82rem;font-weight:600;cursor:pointer;white-space:nowrap}
+.bt-sk-now:hover{border-color:var(--ok);color:var(--ok);background:var(--ok-bg)}
+.bt-skip-card summary{cursor:pointer;list-style:none}
+.bt-skip-card summary::-webkit-details-marker{display:none}
 /* 오늘 추천 */
 .rec{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px dashed var(--line)}
 .rec:last-child{border-bottom:0}
@@ -258,6 +263,11 @@ del.rv-del{color:var(--red);text-decoration:line-through;background:var(--red-bg
 .rc-x{flex:none;width:32px;height:32px;padding:0;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:50%;background:none;color:var(--mute);font:inherit;font-size:.8rem;line-height:1;cursor:pointer}
 .rc-x:hover{background:var(--soft);color:var(--ink)}
 .rc-x:focus-visible{outline:2px solid var(--red);outline-offset:1px}
+/* 회독 조문 머리줄: 뻥뚫 제외(암기 완료) 원탭 아이콘 */
+.bt-sk{flex:none;width:32px;height:32px;padding:0;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:50%;background:transparent;color:var(--mute);cursor:pointer;transition:background .15s,border-color .15s,color .15s}
+.bt-sk:hover{background:var(--soft);color:var(--ink)}
+.bt-sk.on{background:var(--ok-bg);border-color:var(--ok);color:var(--ok)}
+.bt-sk:focus-visible{outline:2px solid var(--red);outline-offset:1px}
 .art.skip,.chap.skip{opacity:.6}
 .art.skip>:not(.art-h){display:none}
 .art.skip .art-h{margin-bottom:0}
@@ -4426,8 +4436,28 @@ function lv3Count(a){
   }
   return _lv3Cache.get(k);
 }
+const _voidCache = new Map();
+function btArtVoid(a){
+  if (!a || a.type !== 'a') return true;
+  const k = artId(a);
+  if (!_voidCache.has(k)){
+    const r = document.createElement('div'); r.innerHTML = a.html || '';
+    $$('.amend', r).forEach(x => x.remove());
+    const t = r.textContent.replace(/\[[^\]]*\]/g, '').replace(/\s+/g, '');
+    _voidCache.set(k, !t || /^<?삭제>?(?:<[^>]*>)?$/.test(t));
+  }
+  return _voidCache.get(k);
+}
+const btSkipped = id => !!(S.btSkip && S.btSkip[id]);
+function btExcluded(a){
+  if (!a || a.type !== 'a') return true;
+  const id = artId(a);
+  if (btSkipped(id)) return true;
+  if (typeof rdOff === 'function' ? rdOff(a) : (typeof rdSkip === 'function' && rdSkip(id))) return true;
+  return btArtVoid(a);
+}
 const blankCount = (a, lv) => lv === 3 ? lv3Count(a) : (a.html.match(/class="b b1"/g) || []).length + (lv === 2 ? (a.html.match(/class="b b2"/g) || []).length : 0);
-function btCands(){ return D.articles.filter(a => a.type === 'a' && a.law === BT.law && inTopic(a, BT.topic) && blankCount(a, BT.lv) > 0); }
+function btCands(){ return D.articles.filter(a => a.type === 'a' && a.law === BT.law && inTopic(a, BT.topic) && !btExcluded(a) && blankCount(a, BT.lv) > 0); }
 const btShuffle = arr => { const q = arr.slice(); for (let i = q.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [q[i], q[j]] = [q[j], q[i]]; } return q; };
 function btPick(){
   let c = btCands();
@@ -4607,9 +4637,10 @@ const BT_PRESETS = [{k:'subj', l:'🎯 주관식 실전', lv:2, ord:'weak', shuf
 function drawBtHome(){
   const topics = btTopics(BT.law);
   if (!topics.some(t => t.v === BT.topic)) BT.topic = '0';
-  const cands = btCands(), seen = D.articles.filter(a => a.type === 'a' && a.law === BT.law && blankCount(a, 3) > 0 && (btRec(artId(a)) || {}).tot > 0).length;
+  const cands = btCands(), seen = D.articles.filter(a => a.type === 'a' && a.law === BT.law && !btExcluded(a) && blankCount(a, 3) > 0 && (btRec(artId(a)) || {}).tot > 0).length;
   const chip = (a, v, l, on) => `<button ${a}="${esc(v)}" aria-pressed="${!!on}">${esc(l)}</button>`;
-  const weak = D.articles.filter(a => { const r = a.type === 'a' && btRec(artId(a)); return r && r.tot > 0 && r.last < 0.7 && blankCount(a, 3) > 0; });
+  const weak = D.articles.filter(a => { const r = a.type === 'a' && btRec(artId(a)); return r && r.tot > 0 && r.last < 0.7 && !btExcluded(a) && blankCount(a, 3) > 0; });
+  const skippedArts = D.articles.filter(a => a.type === 'a' && a.law === BT.law && btSkipped(artId(a)) && !btArtVoid(a));
   $('#p-bt').innerHTML = `
   <h2>🕳 뻥뚫 <span class="mute small">조문의 빈칸을 직접 채워 외웁니다</span></h2>
   <div class="bt-grid"><div class="bt-l">
@@ -4628,18 +4659,30 @@ function drawBtHome(){
   </div><div class="bt-r">
   <p class="small mute" style="margin:8px 0"><b>${LVD[BT.lv][0]}</b> · ${LVD[BT.lv][1]} 출제 가능 ${cands.length}개 조문 · 이 법령에서 푼 조문 ${seen}개</p>
   <button class="b-red" id="bt-start" ${cands.length ? '' : 'disabled'}>시작 (${Math.min(cands.length, BT.cnt || cands.length)}개 조문)</button>
-  ${weak.length ? `<div class="card"><b>⚠️ 정답률 70% 미만 조문 ${weak.length}개</b><p class="small mute" style="margin:4px 0 0">순서를 '약한 것 먼저'로 두면 이 조문부터 나옵니다.</p></div>` : ''}</div></div>`;
+  ${weak.length ? `<div class="card"><b>⚠️ 정답률 70% 미만 조문 ${weak.length}개</b><p class="small mute" style="margin:4px 0 0">순서를 '약한 것 먼저'로 두면 이 조문부터 나옵니다.</p></div>` : ''}
+  ${skippedArts.length ? `<details class="card bt-skip-card"><summary><b>✓ 뻥뚫 제외 조문 ${skippedArts.length}개</b> <span class="small mute">눌러서 다시 포함</span></summary><div class="cs" style="margin-top:8px">${skippedArts.map(a => `<button type="button" data-btunskip="${esc(artId(a))}">${esc(nl(a.no))}${a.title ? ' ' + esc(a.title.slice(0, 12)) : ''} ↩</button>`).join('')}</div><div class="row" style="margin-top:8px"><button type="button" class="b-line" id="bt-unskip-all">이 법령 모두 다시 포함</button></div></details>` : ''}</div></div>`;
 }
 function drawBt(){
   if (!BT.sess) return drawBtHome();
-  if (BT.done || BT.i >= BT.queue.length) return drawBtEnd();
-  const a = BT.queue[BT.i]; BT.checked = false;
-  const root = btBuild(a), n = $$('[data-ans]', root).length;
+  if (BT.done) return drawBtEnd();
+  let a = null, root = null, n = 0;
+  while (BT.i < BT.queue.length){
+    const cand = BT.queue[BT.i];
+    if (btExcluded(cand)){ BT.i++; continue; }
+    const r = btBuild(cand), cnt = $$('[data-ans]', r).length;
+    if (cnt <= 0){ BT.i++; continue; }
+    a = cand; root = r; n = cnt; break;
+  }
+  if (!a){
+    if (BT.res.length){ BT.done = true; return drawBtEnd(); }
+    BT.sess = false; toast('출제할 조문이 없습니다.'); return drawBtHome();
+  }
+  BT.checked = false;
   $('#p-bt').innerHTML = `
   <div class="row"><span class="mute small grow">${BT.i + 1} / ${BT.queue.length} · ${LVD[BT.lv][0]} · 빈칸 ${n}개</span><button class="b-line" id="bt-end">끝내기</button></div>
   <div class="bar" style="margin:6px 0"><i style="width:${pct(BT.i, BT.queue.length)}%"></i></div>
   <div class="card">
-    <div class="art-h"><span class="badge">${esc(a.law)}</span><span class="no">${esc(nl(a.no))}</span><span class="tt">${esc(a.title || '')}</span></div>
+    <div class="art-h"><span class="badge">${esc(a.law)}</span><span class="no">${esc(nl(a.no))}</span><span class="tt">${esc(a.title || '')}</span><button type="button" class="bt-sk-now" id="bt-skip-art" title="너무 쉬워서 앞으로 뻥뚫에서 제외" aria-label="이 조문 뻥뚫에서 제외">✓ 쉬움·제외</button></div>
     <div class="bt-art" id="bt-art"></div>
     <div id="bt-res"></div>
     <div class="row" id="bt-act">${BT.md === 'type'
@@ -4693,8 +4736,21 @@ $('#p-bt').addEventListener('click', e => {
   if (pick('data-cnt', v => { BT.cnt = +v; })) return;
   if (pick('data-ord', v => { BT.ord = v; })) return;
   if (pick('data-shuf', v => { BT.shuf = +v; })) return;
+  const unsk = t.closest('[data-btunskip]'); if (unsk){ const k = unsk.dataset.btunskip; if (S.btSkip) delete S.btSkip[k]; save(); drawBtHome(); return; }
+  if (id === 'bt-unskip-all'){ if (S.btSkip) Object.keys(S.btSkip).forEach(k => { if (k.startsWith(BT.law + ':')) delete S.btSkip[k]; }); save(); drawBtHome(); return; }
   const ga = t.closest('[data-goart]'); if (ga){ showTab('read'); setTimeout(() => goRef('a|' + ga.dataset.goart), 60); return; }
   const tap = t.closest('.bt-tap'); if (tap){ tap.classList.toggle('rev'); return; }
+  if (id === 'bt-skip-art'){
+    const a = BT.queue[BT.i]; if (!a) return;
+    S.btSkip = S.btSkip || {}; S.btSkip[artId(a)] = 1; save();
+    BT.queue.splice(BT.i, 1);
+    toast(`${a.law} ${nl(a.no)} 뻥뚫에서 제외했습니다.`);
+    if (BT.i < BT.queue.length) drawBt();
+    else if (BT.res.length){ BT.done = true; drawBtEnd(); }
+    else { BT.sess = false; drawBtHome(); }
+    window.scrollTo(0, 0);
+    return;
+  }
   if (id === 'bt-start'){ const q = btPick(); if (!q.length){ toast('출제할 조문이 없습니다.'); return; } BT.queue = q; BT.i = 0; BT.res = []; BT.sess = true; BT.done = false; drawBt(); window.scrollTo(0, 0); }
   else if (id === 'bt-hint') $$('#bt-art .bt-in:not(:disabled)').forEach(i => { if (!i.value) i.placeholder = czCho(i.dataset.ans); });
   else if (id === 'bt-check') btCheck();
@@ -5365,7 +5421,12 @@ linkRefs = function(){
     if (off){ el.classList.remove('read'); $$('.rc', h).forEach(b => b.remove()); h.insertAdjacentHTML('beforeend', rcX(key, true)); }
     else {
       /* ✕ 는 삭제·빈 조문에만. 그 밖은 회독 버튼을 길게 눌러 제외한다(rcHold) */
-      const b = $('.rc', h); if (b && artVoid(el, h)) b.insertAdjacentHTML('beforebegin', rcX(key, false));
+      const b = $('.rc', h);
+      if (b && artVoid(el, h)) b.insertAdjacentHTML('beforebegin', rcX(key, false));
+      else if (b && !$('.bt-sk', h)){
+        const sk = !!(S.btSkip && S.btSkip[key]);
+        b.insertAdjacentHTML('beforebegin', `<button type="button" class="bt-sk${sk ? ' on' : ''}" data-btskip="${esc(key)}" aria-pressed="${sk}" aria-label="${sk ? '뻥뚫 제외 해제' : '뻥뚫에서 제외 (암기 완료)'}" title="${sk ? '뻥뚫 제외됨 · 누르면 다시 포함' : '너무 쉬워서 뻥뚫에서 제외'}"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.2 8.4l3 3 6.6-6.8"/></svg></button>`);
+      }
       $$('.rc', h).forEach(x => { x.dataset.hold = key; x.title = '길게 누르면 회독에서 제외'; });
     }
   });
@@ -5407,6 +5468,19 @@ document.addEventListener('click', e => {
   const k = b.dataset.rskip; S.rskip = S.rskip || {};
   if (S.rskip[k]) delete S.rskip[k]; else S.rskip[k] = 1;
   saveRd(); drawRead(true);
+});
+/* 뻥뚫 제외(암기 완료) 원탭 토글: S.btSkip 만 바꾸며 S.reads·S.rskip 은 건드리지 않는다 */
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-btskip]'); if (!b) return;
+  const k = b.dataset.btskip; S.btSkip = S.btSkip || {};
+  const on = !S.btSkip[k];
+  if (on) S.btSkip[k] = 1; else delete S.btSkip[k];
+  save();
+  b.classList.toggle('on', on);
+  b.setAttribute('aria-pressed', String(on));
+  b.setAttribute('aria-label', on ? '뻥뚫 제외 해제' : '뻥뚫에서 제외 (암기 완료)');
+  b.title = on ? '뻥뚫 제외됨 · 누르면 다시 포함' : '너무 쉬워서 뻥뚫에서 제외';
+  toast(on ? '뻥뚫에서 제외했습니다. (회독·뻥뚫 홈에서 해제 가능)' : '뻥뚫에 다시 포함했습니다.');
 });
 /* 삭제 조문·빈 조문 판정: 제목에 '삭제' 이거나, 본문에서 <개정 …>·[…] 표기를 빼면 비었거나 '삭제'로 시작 */
 function artVoid(el, h){
@@ -6203,7 +6277,7 @@ function btUnitProg(u){
   u.laws.forEach(l => {
     const ix = LAW_INDEX.find(x => x.law === l);
     if (lawReady(l)){
-      const as = D.articles.filter(a => a.type === 'a' && a.law === l && (l !== '운영규정' || inTopic(a, u.topic)) && blankCount(a, 3) > 0);
+      const as = D.articles.filter(a => a.type === 'a' && a.law === l && (l !== '운영규정' || inTopic(a, u.topic)) && !btExcluded(a) && blankCount(a, 3) > 0);
       tot += as.length; done += as.filter(a => { const r = btRec(artId(a)); return !!(r && r.tot > 0); }).length;
     } else if (ix){ tot += ix.count; done += Object.entries(S.bt || {}).filter(([k, r]) => k.startsWith(l + ':') && r && r.tot > 0).length; }
   });
@@ -9169,12 +9243,19 @@ const SNAP = (() => {
         toast(`복습 카드 ${s.q.i + 1}/${s.q.queue.length} 이어서`);
       } else if (s.bt){
         await Promise.all(s.bt.laws.map(l => lawReady(l) ? null : loadLaw(l)));
-        const q = s.bt.ids.map(id => D.articles.find(a => a.type === 'a' && artId(a) === id)).filter(Boolean);
-        if (q.length !== s.bt.ids.length) return;
-        Object.assign(BT, {queue: q, i: s.bt.i, res: s.bt.res || [], salts: s.bt.salts || {}, keeps: s.bt.keeps || {}, only: s.bt.only ? Object.fromEntries(Object.entries(s.bt.only).map(([k, v]) => [k, new Set(v)])) : null, lv: s.bt.lv, md: s.bt.md, shuf: s.bt.shuf, max: s.bt.max, sess: true, done: false});
-        if (s.bt.checked) BT.i++;          /* 채점까지 끝난 조문은 기록이 이미 저장됐다 → 다음 조문부터 */
+        const target = (s.bt.i || 0) + (s.bt.checked ? 1 : 0);
+        const q = []; let newI = 0;
+        s.bt.ids.forEach((id, idx) => {
+          const a = D.articles.find(x => x.type === 'a' && artId(x) === id);
+          if (!a) return;
+          if ((typeof btExcluded === 'function' && btExcluded(a)) || (typeof blankCount === 'function' && blankCount(a, s.bt.lv) <= 0)) return;
+          if (idx < target) newI++;
+          q.push(a);
+        });
+        if (!q.length || newI >= q.length){ localStorage.removeItem(KEY_S); return; }
+        Object.assign(BT, {queue: q, i: newI, res: s.bt.res || [], salts: s.bt.salts || {}, keeps: s.bt.keeps || {}, only: s.bt.only ? Object.fromEntries(Object.entries(s.bt.only).map(([k, v]) => [k, new Set(v)])) : null, lv: s.bt.lv, md: s.bt.md, shuf: s.bt.shuf, max: s.bt.max, sess: true, done: false});
         showTab('bt'); drawBt();
-        if (!s.bt.checked) document.querySelectorAll('#bt-art .bt-in').forEach((x, k) => { if (s.bt.inputs[k]) x.value = s.bt.inputs[k]; });
+        if (!s.bt.checked && q.length === s.bt.ids.length) document.querySelectorAll('#bt-art .bt-in').forEach((x, k) => { if (s.bt.inputs[k]) x.value = s.bt.inputs[k]; });
         DIAG.add('restore', {kind: 'bt', i: BT.i, n: q.length});
         toast(`뻥뚫 ${Math.min(BT.i + 1, q.length)}/${q.length} 이어서`);
       }
@@ -9573,7 +9654,7 @@ const SNAP = (() => {
   const _cands = btCands;
   btCands = function(){
     if (BT.lv === 3 || !(BT.max > 0)) return _cands.apply(this, arguments);
-    return D.articles.filter(a => a.type === 'a' && a.law === BT.law && inTopic(a, BT.topic) && (marked(a, BT.lv) > 0 || canFill(a, BT.lv)));
+    return D.articles.filter(a => a.type === 'a' && a.law === BT.law && inTopic(a, BT.topic) && !(typeof btExcluded === 'function' && btExcluded(a)) && (marked(a, BT.lv) > 0 || canFill(a, BT.lv)));
   };
   const _pick = btPick;
   btPick = function(){
@@ -10711,7 +10792,7 @@ const NOWQ = (() => {
       if (!inS && now - (r.t || 0) < 20 * H) continue;
       if (typeof lawReady === 'function' && !lawReady(law)){ needLaw.add(law); continue; }
       const a = D.articles.find(x => x.type === 'a' && artId(x) === k); if (!a) continue;
-      if (typeof blankCount === 'function' && blankCount(a, 3) <= 0) continue;
+      if ((typeof btExcluded === 'function' && btExcluded(a)) || (typeof blankCount === 'function' && blankCount(a, 3) <= 0)) continue;
       out.push({a, r, inS});
     }
     return out.sort((x, y) => (y.inS - x.inS) || (x.r.last - y.r.last) || ((x.r.t || 0) - (y.r.t || 0)));

@@ -170,6 +170,81 @@ ok("삭제 조문·유관법령 빈 본문은 lv 1~3 출제 후보에서 제외"
 ok("짧은 현행 조문 4종은 lv=3 후보 포함 및 shuf 0/1 모두 빈칸 ≥ 1", z.shortBad.length === 0, z.shortBad.join(","));
 ok("전체 법령 lv=3 후보 전원 빈칸 ≥ 1 및 lv1 ≤ lv2 ≤ lv3 성립", z.lv3Zero.length === 0 && z.lvMonoBad.length === 0, JSON.stringify({ lv3Zero: z.lv3Zero.slice(0, 5), lvMonoBad: z.lvMonoBad }));
 ok("tot=0 삭제 조문 기록은 NOWQ 및 뻥뚫 약한 조문 안내에서 제외", !z.weakBanner && !z.nowqHas30, JSON.stringify({ weakBanner: z.weakBanner, nowqHas30: z.nowqHas30 }));
+
+const s2 = await page.evaluate(async () => {
+  if (!lawReady("보수운영규정")) await loadLaw("보수운영규정");
+  const a25 = D.articles.find((x) => x.type === "a" && x.law === "보수운영규정" && x.no === "25");
+  const a1 = D.articles.find((x) => x.type === "a" && x.law === "보수운영규정" && x.no === "1");
+  const a2 = D.articles.find((x) => x.type === "a" && x.law === "보수운영규정" && x.no === "2");
+  // 1) drawBt() 안전망: 강제로 삭제 조문을 넣어도 자동 건너뛰고 다음 유효 조문 표시
+  Object.assign(BT, { law: "보수운영규정", topic: "0", lv: 3, max: 10, shuf: 0, md: "type", queue: [a25, a1], i: 0, res: [], sess: true, done: false });
+  BT.salts = {}; BT.keeps = {}; BT.only = null;
+  showTab("bt"); drawBt();
+  const guardNo = document.querySelector("#p-bt .art-h .no")?.textContent?.trim();
+  const guardBlanks = document.querySelectorAll("#bt-art [data-ans]").length;
+
+  // 2) SNAP.restore() 세션 복구 필터: 삭제 조문이 맨 앞인 저장 세션을 복원하면 걸러지고 유효 조문만 복원
+  BT.sess = false; BT.done = false; BT.queue = [];
+  const snapPayload = {
+    t: Date.now(),
+    bt: {
+      ids: ["보수운영규정:25", "보수운영규정:1"],
+      laws: ["보수운영규정"],
+      i: 0, res: [], salts: {}, keeps: {}, only: null, checked: false,
+      lv: 3, md: "type", shuf: 0, max: 10, inputs: [],
+    },
+  };
+  localStorage.setItem("sess-snap", JSON.stringify(snapPayload));
+  await SNAP.restore();
+  const restIds = (BT.queue || []).map((a) => artId(a));
+  const restIdx = BT.i;
+  localStorage.removeItem("sess-snap");
+  BT.sess = false;
+
+  // 3) 회독 .bt-sk 토글 → S.btSkip 설정 & btCands() 즉시 제외 → 다시 클릭해 해제
+  R.law = "보수운영규정"; R.topic = "0"; R.mode = "0"; showTab("read"); drawRead();
+  const skBtn = document.querySelector('#r-body .art[id="a-보수운영규정:1"] .bt-sk');
+  const delSkBtn = document.querySelector('#r-body .art[id="a-보수운영규정:25"] .bt-sk');
+  const hasSkOnNormal = !!skBtn, hasSkOnDel = !!delSkBtn;
+  let btSkipOn = false, candAfterOn = true, btSkipOff = false, candAfterOff = false;
+  if (skBtn) {
+    skBtn.click();
+    btSkipOn = !!(S.btSkip && S.btSkip["보수운영규정:1"]);
+    Object.assign(BT, { law: "보수운영규정", topic: "0", lv: 3, max: 10 });
+    candAfterOn = btCands().some((a) => artId(a) === "보수운영규정:1");
+    skBtn.click();
+    btSkipOff = !(S.btSkip && S.btSkip["보수운영규정:1"]);
+    candAfterOff = btCands().some((a) => artId(a) === "보수운영규정:1");
+  }
+
+  // 4) 회독 제외(S.rskip) 연동
+  S.rskip = Object.assign({}, S.rskip || {}, { "보수운영규정:2": 1 });
+  Object.assign(BT, { law: "보수운영규정", topic: "0", lv: 3, max: 10 });
+  const rskipExcluded = !btCands().some((a) => artId(a) === "보수운영규정:2");
+  delete S.rskip["보수운영규정:2"];
+
+  // 5) 뻥뚫 진행 중 #bt-skip-art 클릭 → S.btSkip 저장·다음 조문 진행 → 홈 .bt-skip-card 및 해제
+  Object.assign(BT, { law: "보수운영규정", topic: "0", lv: 3, max: 10, shuf: 0, md: "type", queue: [a1, a2], i: 0, res: [], sess: true, done: false });
+  showTab("bt"); drawBt();
+  const skipNowBtn = document.getElementById("bt-skip-art");
+  if (skipNowBtn) skipNowBtn.click();
+  const afterSkipNow = {
+    marked: !!(S.btSkip && S.btSkip["보수운영규정:1"]),
+    curNo: document.querySelector("#p-bt .art-h .no")?.textContent?.trim(),
+    qLen: BT.queue.length,
+  };
+  BT.sess = false; drawBtHome();
+  const hasSkipCard = !!document.querySelector("#p-bt .bt-skip-card");
+  const unskipBtn = document.querySelector('#p-bt [data-btunskip="보수운영규정:1"]');
+  if (unskipBtn) unskipBtn.click();
+  const clearedAfterUnskip = !(S.btSkip && S.btSkip["보수운영규정:1"]);
+  return { guardNo, guardBlanks, restIds, restIdx, hasSkOnNormal, hasSkOnDel, btSkipOn, candAfterOn, btSkipOff, candAfterOff, rskipExcluded, afterSkipNow, hasSkipCard, clearedAfterUnskip };
+});
+ok("drawBt() 안전망: 강제 삽입된 삭제 조문(25조) 건너뛰고 다음 유효 조문 표시", s2.guardNo === "제1조" && s2.guardBlanks >= 1, JSON.stringify({ guardNo: s2.guardNo, guardBlanks: s2.guardBlanks }));
+ok("SNAP.restore() 세션 복구 시 삭제 조문 필터링 후 유효 조문만 복원", JSON.stringify(s2.restIds) === '["보수운영규정:1"]' && s2.restIdx === 0, JSON.stringify({ restIds: s2.restIds, restIdx: s2.restIdx }));
+ok("회독 .bt-sk 버튼: 일반 조문에만 표시되고 삭제 조문엔 미표시 + 클릭 토글로 btCands 연동", s2.hasSkOnNormal && !s2.hasSkOnDel && s2.btSkipOn && !s2.candAfterOn && s2.btSkipOff && s2.candAfterOff, JSON.stringify(s2));
+ok("회독 제외(S.rskip) 조문도 btCands()에서 자동 제외", s2.rskipExcluded);
+ok("뻥뚫 #bt-skip-art 클릭으로 제외·다음 조문 진행, 홈 .bt-skip-card에서 해제 가능", s2.afterSkipNow.marked && s2.afterSkipNow.curNo === "제2조" && s2.afterSkipNow.qLen === 1 && s2.hasSkipCard && s2.clearedAfterUnskip, JSON.stringify(s2.afterSkipNow));
 ok("페이지 오류 없음", errors.length === 0, errors.join(" / "));
 console.log(res.join("\n"));
 await browser.close();

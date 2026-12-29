@@ -49,7 +49,7 @@ const NOWQ = (() => {
       if (!inS && now - (r.t || 0) < 20 * H) continue;
       if (typeof lawReady === 'function' && !lawReady(law)){ needLaw.add(law); continue; }
       const a = D.articles.find(x => x.type === 'a' && artId(x) === k); if (!a) continue;
-      if (typeof blankCount === 'function' && blankCount(a, 3) <= 0) continue;
+      if ((typeof btExcluded === 'function' && btExcluded(a)) || (typeof blankCount === 'function' && blankCount(a, 3) <= 0)) continue;
       out.push({a, r, inS});
     }
     return out.sort((x, y) => (y.inS - x.inS) || (x.r.last - y.r.last) || ((x.r.t || 0) - (y.r.t || 0)));

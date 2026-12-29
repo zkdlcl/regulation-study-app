@@ -495,7 +495,12 @@ linkRefs = function(){
     if (off){ el.classList.remove('read'); $$('.rc', h).forEach(b => b.remove()); h.insertAdjacentHTML('beforeend', rcX(key, true)); }
     else {
       /* ✕ 는 삭제·빈 조문에만. 그 밖은 회독 버튼을 길게 눌러 제외한다(rcHold) */
-      const b = $('.rc', h); if (b && artVoid(el, h)) b.insertAdjacentHTML('beforebegin', rcX(key, false));
+      const b = $('.rc', h);
+      if (b && artVoid(el, h)) b.insertAdjacentHTML('beforebegin', rcX(key, false));
+      else if (b && !$('.bt-sk', h)){
+        const sk = !!(S.btSkip && S.btSkip[key]);
+        b.insertAdjacentHTML('beforebegin', `<button type="button" class="bt-sk${sk ? ' on' : ''}" data-btskip="${esc(key)}" aria-pressed="${sk}" aria-label="${sk ? '뻥뚫 제외 해제' : '뻥뚫에서 제외 (암기 완료)'}" title="${sk ? '뻥뚫 제외됨 · 누르면 다시 포함' : '너무 쉬워서 뻥뚫에서 제외'}"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.2 8.4l3 3 6.6-6.8"/></svg></button>`);
+      }
       $$('.rc', h).forEach(x => { x.dataset.hold = key; x.title = '길게 누르면 회독에서 제외'; });
     }
   });
@@ -537,6 +542,19 @@ document.addEventListener('click', e => {
   const k = b.dataset.rskip; S.rskip = S.rskip || {};
   if (S.rskip[k]) delete S.rskip[k]; else S.rskip[k] = 1;
   saveRd(); drawRead(true);
+});
+/* 뻥뚫 제외(암기 완료) 원탭 토글: S.btSkip 만 바꾸며 S.reads·S.rskip 은 건드리지 않는다 */
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-btskip]'); if (!b) return;
+  const k = b.dataset.btskip; S.btSkip = S.btSkip || {};
+  const on = !S.btSkip[k];
+  if (on) S.btSkip[k] = 1; else delete S.btSkip[k];
+  save();
+  b.classList.toggle('on', on);
+  b.setAttribute('aria-pressed', String(on));
+  b.setAttribute('aria-label', on ? '뻥뚫 제외 해제' : '뻥뚫에서 제외 (암기 완료)');
+  b.title = on ? '뻥뚫 제외됨 · 누르면 다시 포함' : '너무 쉬워서 뻥뚫에서 제외';
+  toast(on ? '뻥뚫에서 제외했습니다. (회독·뻥뚫 홈에서 해제 가능)' : '뻥뚫에 다시 포함했습니다.');
 });
 /* 삭제 조문·빈 조문 판정: 제목에 '삭제' 이거나, 본문에서 <개정 …>·[…] 표기를 빼면 비었거나 '삭제'로 시작 */
 function artVoid(el, h){

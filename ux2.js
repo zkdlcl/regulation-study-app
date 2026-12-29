@@ -66,8 +66,28 @@ function lv3Count(a){
   }
   return _lv3Cache.get(k);
 }
+const _voidCache = new Map();
+function btArtVoid(a){
+  if (!a || a.type !== 'a') return true;
+  const k = artId(a);
+  if (!_voidCache.has(k)){
+    const r = document.createElement('div'); r.innerHTML = a.html || '';
+    $$('.amend', r).forEach(x => x.remove());
+    const t = r.textContent.replace(/\[[^\]]*\]/g, '').replace(/\s+/g, '');
+    _voidCache.set(k, !t || /^<?삭제>?(?:<[^>]*>)?$/.test(t));
+  }
+  return _voidCache.get(k);
+}
+const btSkipped = id => !!(S.btSkip && S.btSkip[id]);
+function btExcluded(a){
+  if (!a || a.type !== 'a') return true;
+  const id = artId(a);
+  if (btSkipped(id)) return true;
+  if (typeof rdOff === 'function' ? rdOff(a) : (typeof rdSkip === 'function' && rdSkip(id))) return true;
+  return btArtVoid(a);
+}
 const blankCount = (a, lv) => lv === 3 ? lv3Count(a) : (a.html.match(/class="b b1"/g) || []).length + (lv === 2 ? (a.html.match(/class="b b2"/g) || []).length : 0);
-function btCands(){ return D.articles.filter(a => a.type === 'a' && a.law === BT.law && inTopic(a, BT.topic) && blankCount(a, BT.lv) > 0); }
+function btCands(){ return D.articles.filter(a => a.type === 'a' && a.law === BT.law && inTopic(a, BT.topic) && !btExcluded(a) && blankCount(a, BT.lv) > 0); }
 const btShuffle = arr => { const q = arr.slice(); for (let i = q.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [q[i], q[j]] = [q[j], q[i]]; } return q; };
 function btPick(){
   let c = btCands();
@@ -247,9 +267,10 @@ const BT_PRESETS = [{k:'subj', l:'🎯 주관식 실전', lv:2, ord:'weak', shuf
 function drawBtHome(){
   const topics = btTopics(BT.law);
   if (!topics.some(t => t.v === BT.topic)) BT.topic = '0';
-  const cands = btCands(), seen = D.articles.filter(a => a.type === 'a' && a.law === BT.law && blankCount(a, 3) > 0 && (btRec(artId(a)) || {}).tot > 0).length;
+  const cands = btCands(), seen = D.articles.filter(a => a.type === 'a' && a.law === BT.law && !btExcluded(a) && blankCount(a, 3) > 0 && (btRec(artId(a)) || {}).tot > 0).length;
   const chip = (a, v, l, on) => `<button ${a}="${esc(v)}" aria-pressed="${!!on}">${esc(l)}</button>`;
-  const weak = D.articles.filter(a => { const r = a.type === 'a' && btRec(artId(a)); return r && r.tot > 0 && r.last < 0.7 && blankCount(a, 3) > 0; });
+  const weak = D.articles.filter(a => { const r = a.type === 'a' && btRec(artId(a)); return r && r.tot > 0 && r.last < 0.7 && !btExcluded(a) && blankCount(a, 3) > 0; });
+  const skippedArts = D.articles.filter(a => a.type === 'a' && a.law === BT.law && btSkipped(artId(a)) && !btArtVoid(a));
   $('#p-bt').innerHTML = `
   <h2>🕳 뻥뚫 <span class="mute small">조문의 빈칸을 직접 채워 외웁니다</span></h2>
   <div class="bt-grid"><div class="bt-l">
@@ -268,18 +289,30 @@ function drawBtHome(){
   </div><div class="bt-r">
   <p class="small mute" style="margin:8px 0"><b>${LVD[BT.lv][0]}</b> · ${LVD[BT.lv][1]} 출제 가능 ${cands.length}개 조문 · 이 법령에서 푼 조문 ${seen}개</p>
   <button class="b-red" id="bt-start" ${cands.length ? '' : 'disabled'}>시작 (${Math.min(cands.length, BT.cnt || cands.length)}개 조문)</button>
-  ${weak.length ? `<div class="card"><b>⚠️ 정답률 70% 미만 조문 ${weak.length}개</b><p class="small mute" style="margin:4px 0 0">순서를 '약한 것 먼저'로 두면 이 조문부터 나옵니다.</p></div>` : ''}</div></div>`;
+  ${weak.length ? `<div class="card"><b>⚠️ 정답률 70% 미만 조문 ${weak.length}개</b><p class="small mute" style="margin:4px 0 0">순서를 '약한 것 먼저'로 두면 이 조문부터 나옵니다.</p></div>` : ''}
+  ${skippedArts.length ? `<details class="card bt-skip-card"><summary><b>✓ 뻥뚫 제외 조문 ${skippedArts.length}개</b> <span class="small mute">눌러서 다시 포함</span></summary><div class="cs" style="margin-top:8px">${skippedArts.map(a => `<button type="button" data-btunskip="${esc(artId(a))}">${esc(nl(a.no))}${a.title ? ' ' + esc(a.title.slice(0, 12)) : ''} ↩</button>`).join('')}</div><div class="row" style="margin-top:8px"><button type="button" class="b-line" id="bt-unskip-all">이 법령 모두 다시 포함</button></div></details>` : ''}</div></div>`;
 }
 function drawBt(){
   if (!BT.sess) return drawBtHome();
-  if (BT.done || BT.i >= BT.queue.length) return drawBtEnd();
-  const a = BT.queue[BT.i]; BT.checked = false;
-  const root = btBuild(a), n = $$('[data-ans]', root).length;
+  if (BT.done) return drawBtEnd();
+  let a = null, root = null, n = 0;
+  while (BT.i < BT.queue.length){
+    const cand = BT.queue[BT.i];
+    if (btExcluded(cand)){ BT.i++; continue; }
+    const r = btBuild(cand), cnt = $$('[data-ans]', r).length;
+    if (cnt <= 0){ BT.i++; continue; }
+    a = cand; root = r; n = cnt; break;
+  }
+  if (!a){
+    if (BT.res.length){ BT.done = true; return drawBtEnd(); }
+    BT.sess = false; toast('출제할 조문이 없습니다.'); return drawBtHome();
+  }
+  BT.checked = false;
   $('#p-bt').innerHTML = `
   <div class="row"><span class="mute small grow">${BT.i + 1} / ${BT.queue.length} · ${LVD[BT.lv][0]} · 빈칸 ${n}개</span><button class="b-line" id="bt-end">끝내기</button></div>
   <div class="bar" style="margin:6px 0"><i style="width:${pct(BT.i, BT.queue.length)}%"></i></div>
   <div class="card">
-    <div class="art-h"><span class="badge">${esc(a.law)}</span><span class="no">${esc(nl(a.no))}</span><span class="tt">${esc(a.title || '')}</span></div>
+    <div class="art-h"><span class="badge">${esc(a.law)}</span><span class="no">${esc(nl(a.no))}</span><span class="tt">${esc(a.title || '')}</span><button type="button" class="bt-sk-now" id="bt-skip-art" title="너무 쉬워서 앞으로 뻥뚫에서 제외" aria-label="이 조문 뻥뚫에서 제외">✓ 쉬움·제외</button></div>
     <div class="bt-art" id="bt-art"></div>
     <div id="bt-res"></div>
     <div class="row" id="bt-act">${BT.md === 'type'
@@ -333,8 +366,21 @@ $('#p-bt').addEventListener('click', e => {
   if (pick('data-cnt', v => { BT.cnt = +v; })) return;
   if (pick('data-ord', v => { BT.ord = v; })) return;
   if (pick('data-shuf', v => { BT.shuf = +v; })) return;
+  const unsk = t.closest('[data-btunskip]'); if (unsk){ const k = unsk.dataset.btunskip; if (S.btSkip) delete S.btSkip[k]; save(); drawBtHome(); return; }
+  if (id === 'bt-unskip-all'){ if (S.btSkip) Object.keys(S.btSkip).forEach(k => { if (k.startsWith(BT.law + ':')) delete S.btSkip[k]; }); save(); drawBtHome(); return; }
   const ga = t.closest('[data-goart]'); if (ga){ showTab('read'); setTimeout(() => goRef('a|' + ga.dataset.goart), 60); return; }
   const tap = t.closest('.bt-tap'); if (tap){ tap.classList.toggle('rev'); return; }
+  if (id === 'bt-skip-art'){
+    const a = BT.queue[BT.i]; if (!a) return;
+    S.btSkip = S.btSkip || {}; S.btSkip[artId(a)] = 1; save();
+    BT.queue.splice(BT.i, 1);
+    toast(`${a.law} ${nl(a.no)} 뻥뚫에서 제외했습니다.`);
+    if (BT.i < BT.queue.length) drawBt();
+    else if (BT.res.length){ BT.done = true; drawBtEnd(); }
+    else { BT.sess = false; drawBtHome(); }
+    window.scrollTo(0, 0);
+    return;
+  }
   if (id === 'bt-start'){ const q = btPick(); if (!q.length){ toast('출제할 조문이 없습니다.'); return; } BT.queue = q; BT.i = 0; BT.res = []; BT.sess = true; BT.done = false; drawBt(); window.scrollTo(0, 0); }
   else if (id === 'bt-hint') $$('#bt-art .bt-in:not(:disabled)').forEach(i => { if (!i.value) i.placeholder = czCho(i.dataset.ans); });
   else if (id === 'bt-check') btCheck();

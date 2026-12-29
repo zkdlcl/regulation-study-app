@@ -86,7 +86,7 @@
   const _cands = btCands;
   btCands = function(){
     if (BT.lv === 3 || !(BT.max > 0)) return _cands.apply(this, arguments);
-    return D.articles.filter(a => a.type === 'a' && a.law === BT.law && inTopic(a, BT.topic) && (marked(a, BT.lv) > 0 || canFill(a, BT.lv)));
+    return D.articles.filter(a => a.type === 'a' && a.law === BT.law && inTopic(a, BT.topic) && !(typeof btExcluded === 'function' && btExcluded(a)) && (marked(a, BT.lv) > 0 || canFill(a, BT.lv)));
   };
   const _pick = btPick;
   btPick = function(){

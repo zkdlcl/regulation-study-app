@@ -88,12 +88,19 @@ const SNAP = (() => {
         toast(`복습 카드 ${s.q.i + 1}/${s.q.queue.length} 이어서`);
       } else if (s.bt){
         await Promise.all(s.bt.laws.map(l => lawReady(l) ? null : loadLaw(l)));
-        const q = s.bt.ids.map(id => D.articles.find(a => a.type === 'a' && artId(a) === id)).filter(Boolean);
-        if (q.length !== s.bt.ids.length) return;
-        Object.assign(BT, {queue: q, i: s.bt.i, res: s.bt.res || [], salts: s.bt.salts || {}, keeps: s.bt.keeps || {}, only: s.bt.only ? Object.fromEntries(Object.entries(s.bt.only).map(([k, v]) => [k, new Set(v)])) : null, lv: s.bt.lv, md: s.bt.md, shuf: s.bt.shuf, max: s.bt.max, sess: true, done: false});
-        if (s.bt.checked) BT.i++;          /* 채점까지 끝난 조문은 기록이 이미 저장됐다 → 다음 조문부터 */
+        const target = (s.bt.i || 0) + (s.bt.checked ? 1 : 0);
+        const q = []; let newI = 0;
+        s.bt.ids.forEach((id, idx) => {
+          const a = D.articles.find(x => x.type === 'a' && artId(x) === id);
+          if (!a) return;
+          if ((typeof btExcluded === 'function' && btExcluded(a)) || (typeof blankCount === 'function' && blankCount(a, s.bt.lv) <= 0)) return;
+          if (idx < target) newI++;
+          q.push(a);
+        });
+        if (!q.length || newI >= q.length){ localStorage.removeItem(KEY_S); return; }
+        Object.assign(BT, {queue: q, i: newI, res: s.bt.res || [], salts: s.bt.salts || {}, keeps: s.bt.keeps || {}, only: s.bt.only ? Object.fromEntries(Object.entries(s.bt.only).map(([k, v]) => [k, new Set(v)])) : null, lv: s.bt.lv, md: s.bt.md, shuf: s.bt.shuf, max: s.bt.max, sess: true, done: false});
         showTab('bt'); drawBt();
-        if (!s.bt.checked) document.querySelectorAll('#bt-art .bt-in').forEach((x, k) => { if (s.bt.inputs[k]) x.value = s.bt.inputs[k]; });
+        if (!s.bt.checked && q.length === s.bt.ids.length) document.querySelectorAll('#bt-art .bt-in').forEach((x, k) => { if (s.bt.inputs[k]) x.value = s.bt.inputs[k]; });
         DIAG.add('restore', {kind: 'bt', i: BT.i, n: q.length});
         toast(`뻥뚫 ${Math.min(BT.i + 1, q.length)}/${q.length} 이어서`);
       }

@@ -128,7 +128,7 @@ function btUnitProg(u){
   u.laws.forEach(l => {
     const ix = LAW_INDEX.find(x => x.law === l);
     if (lawReady(l)){
-      const as = D.articles.filter(a => a.type === 'a' && a.law === l && (l !== '운영규정' || inTopic(a, u.topic)) && blankCount(a, 3) > 0);
+      const as = D.articles.filter(a => a.type === 'a' && a.law === l && (l !== '운영규정' || inTopic(a, u.topic)) && !btExcluded(a) && blankCount(a, 3) > 0);
       tot += as.length; done += as.filter(a => { const r = btRec(artId(a)); return !!(r && r.tot > 0); }).length;
     } else if (ix){ tot += ix.count; done += Object.entries(S.bt || {}).filter(([k, r]) => k.startsWith(l + ':') && r && r.tot > 0).length; }
   });

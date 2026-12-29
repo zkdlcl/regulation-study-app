@@ -6,6 +6,11 @@
 .rc-x{flex:none;width:32px;height:32px;padding:0;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:50%;background:none;color:var(--mute);font:inherit;font-size:.8rem;line-height:1;cursor:pointer}
 .rc-x:hover{background:var(--soft);color:var(--ink)}
 .rc-x:focus-visible{outline:2px solid var(--red);outline-offset:1px}
+/* 회독 조문 머리줄: 뻥뚫 제외(암기 완료) 원탭 아이콘 */
+.bt-sk{flex:none;width:32px;height:32px;padding:0;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:50%;background:transparent;color:var(--mute);cursor:pointer;transition:background .15s,border-color .15s,color .15s}
+.bt-sk:hover{background:var(--soft);color:var(--ink)}
+.bt-sk.on{background:var(--ok-bg);border-color:var(--ok);color:var(--ok)}
+.bt-sk:focus-visible{outline:2px solid var(--red);outline-offset:1px}
 .art.skip,.chap.skip{opacity:.6}
 .art.skip>:not(.art-h){display:none}
 .art.skip .art-h{margin-bottom:0}
