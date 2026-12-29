@@ -318,13 +318,19 @@ def link_to_app(meta, mp3_path, duration_sec, marks):
     else:
         man = {"law": law_name, "tracks": []}
 
+    marks_with_end = []
+    for i, m in enumerate(marks):
+        mc = dict(m)
+        mc["end"] = marks[i + 1]["t"] if i + 1 < len(marks) else round(duration_sec, 2)
+        marks_with_end.append(mc)
+
     entry = {
         "kind": "podcast",
         "title": meta["title"],
         "file": rel_file,
         "sec": int(round(duration_sec)),
         "bytes": dst_mp3.stat().st_size,
-        "marks": marks,
+        "marks": marks_with_end,
     }
     idx = next((i for i, t in enumerate(man["tracks"]) if t["file"] == rel_file), -1)
     if idx >= 0:

@@ -1,26 +1,38 @@
-
-/* 규정 듣기 */
+/* 규정 듣기 · 라디오 플레이어 */
 #fabs #tts-fab{width:48px;min-width:48px;height:48px;padding:0;border-radius:16px;border:1px solid var(--line2);background:var(--card);color:var(--ink);display:grid;place-items:center}
 #fabs #tts-fab[hidden],#tts-bar[hidden],#tts-list[hidden]{display:none}
-#tts-bar{position:fixed;left:0;right:0;bottom:0;z-index:70;background:var(--card);color:var(--ink);border-top:1px solid var(--line2);padding:8px max(16px,env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));box-shadow:0 -2px 12px rgba(0,0,0,.15)}
-.tts-top{display:flex;align-items:center;gap:10px;max-width:760px;margin:0 auto}
-#tts-now{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px}
-#tts-time{font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+#tts-bar{position:fixed;left:0;right:0;bottom:0;z-index:70;background:var(--card);color:var(--ink);border-top:1px solid var(--line2);padding:8px max(12px,env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));box-shadow:0 -2px 14px rgba(0,0,0,.16)}
+.tts-top{display:flex;align-items:center;gap:8px;max-width:760px;margin:0 auto}
+#tts-now{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14.5px}
+#tts-time{font-size:12.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
 #tts-seek{display:block;width:100%;max-width:760px;margin:4px auto;accent-color:var(--red)}
-.tts-ctl{display:flex;align-items:center;justify-content:center;gap:6px;max-width:760px;margin:0 auto}
-.tts-ic{width:44px;height:44px;flex:none;display:grid;place-items:center;border:0;border-radius:50%;background:transparent;color:var(--ink);cursor:pointer}
+.tts-ctl{display:flex;align-items:center;justify-content:center;gap:4px;max-width:760px;margin:0 auto}
+.tts-ic{width:42px;height:42px;flex:none;display:grid;place-items:center;border:0;border-radius:50%;background:transparent;color:var(--ink);cursor:pointer;position:relative}
+.tts-ic:hover{background:var(--soft)}
 .tts-ic[aria-pressed="true"]{background:var(--soft);color:var(--red-d)}
-.tts-main{width:52px;height:52px;background:var(--red);color:#fff}
-.tts-rate{min-width:58px;height:40px;padding:0 10px;border:1px solid var(--line2);border-radius:99px;background:transparent;color:var(--ink);font:inherit;font-weight:700;font-variant-numeric:tabular-nums;cursor:pointer}
-#tts-list{max-width:760px;margin:8px auto 2px;display:grid;gap:8px;max-height:34vh;overflow:auto}
+.tts-skip{display:inline-flex;align-items:center;justify-content:center;gap:1px;width:46px;font-size:10px;font-weight:700;font-variant-numeric:tabular-nums}
+.tts-skip small{font-size:10px;margin-left:-1px}
+.tts-main{width:48px;height:48px;background:var(--red);color:#fff}
+.tts-main:hover{background:var(--red-d)}
+.tts-sub{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:5px;max-width:760px;margin:5px auto 0}
+.tts-pill{display:inline-flex;align-items:center;gap:4px;min-height:32px;padding:0 10px;border:1px solid var(--line2);border-radius:99px;background:transparent;color:var(--ink);font:inherit;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;cursor:pointer;white-space:nowrap}
+.tts-pill svg{width:14px;height:14px;flex:none}
+.tts-pill[aria-pressed="true"]{background:var(--red-bg,var(--soft));border-color:var(--red);color:var(--red-d)}
+#tts-list{max-width:760px;margin:8px auto 2px;display:grid;gap:8px;max-height:36vh;overflow:auto}
+.tts-radio-row{display:flex;flex-wrap:wrap;gap:6px;padding-bottom:4px;border-bottom:1px dashed var(--line)}
+.tts-rchip{display:inline-flex;align-items:center;gap:5px;min-height:36px;padding:0 12px;border:1px solid var(--line2);border-radius:99px;background:var(--soft);color:var(--ink);font:inherit;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
+.tts-rchip small{font-size:11px;color:var(--mute);font-variant-numeric:tabular-nums}
+.tts-rchip.on{background:var(--red);border-color:var(--red);color:#fff}
+.tts-rchip.on small{color:#fff}
+.tts-rchip:disabled{opacity:.45;cursor:not-allowed}
 .tts-g{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
-.tts-g>span{font-size:13px;width:38px}
-.tts-chip{min-height:40px;padding:0 12px;border:1px solid var(--line2);border-radius:99px;background:transparent;color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
+.tts-g>span{font-size:12.5px;width:46px;flex:none}
+.tts-chip{min-height:38px;padding:0 12px;border:1px solid var(--line2);border-radius:99px;background:transparent;color:var(--ink);font:inherit;font-size:13.5px;cursor:pointer}
 .tts-chip[aria-pressed="true"]{background:var(--red);border-color:var(--red);color:#fff}
-body.tts-open main{padding-bottom:calc(190px + env(safe-area-inset-bottom,0px))}
-body.tts-open .fab-mode{bottom:calc(150px + env(safe-area-inset-bottom,0px))}
-body.tts-open .fab-mode.fab-amend{bottom:calc(210px + env(safe-area-inset-bottom,0px))}
-body.tts-open .fabs{bottom:calc(150px + env(safe-area-inset-bottom,0px))}
+body.tts-open main{padding-bottom:calc(225px + env(safe-area-inset-bottom,0px))}
+body.tts-open .fab-mode{bottom:calc(182px + env(safe-area-inset-bottom,0px))}
+body.tts-open .fab-mode.fab-amend{bottom:calc(242px + env(safe-area-inset-bottom,0px))}
+body.tts-open .fabs{bottom:calc(182px + env(safe-area-inset-bottom,0px))}
 body.tts-list .fabs,body.tts-list .fab-mode{visibility:hidden}
 /* 듣기 기록: 편 칩의 들은 횟수·듣다 만 자리, 회독 머리의 '듣기 N' */
 .tts-chip small{margin-left:6px;font-size:11px;font-weight:700;font-variant-numeric:tabular-nums}
@@ -29,3 +41,12 @@ body.tts-list .fabs,body.tts-list .fab-mode{visibility:hidden}
 .tts-chip[aria-pressed="true"] small{color:#fff}
 .tts-g>span small{display:block;font-size:10px;font-variant-numeric:tabular-nums}
 .kbb.tts-b{background:transparent;color:var(--ok);border:1px solid color-mix(in srgb,var(--ok) 45%,var(--line))}
+/* 실시간 읽는 조문 하이라이트 */
+.art.tts-cur{border-left:4px solid var(--red)!important;background:color-mix(in srgb,var(--red) 6%,var(--card));transition:background .2s ease,border-color .2s ease}
+@media (max-width:420px){
+  .tts-pill{padding:0 8px;font-size:11.5px;min-height:30px}
+  .tts-pill svg{width:13px;height:13px}
+  .tts-ic{width:38px;height:38px}
+  .tts-skip{width:42px}
+  .tts-main{width:46px;height:46px}
+}
