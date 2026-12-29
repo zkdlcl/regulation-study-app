@@ -90,6 +90,16 @@ for (const [name, w, h, scheme] of VIEWS) {
         직무권한: split3("직무권한"),
         직업지도: split3("직업지도"),
         각하의: split3("각하의"),
+        곤란성과: split3("곤란성과"),
+        독립성과: split3("독립성과"),
+        의결과: split3("의결과"),
+        군대가: split3("군대가"),
+        의무부대가: split3("의무부대가"),
+        양심의: split3("양심의"),
+        감사결과: split3("감사결과"),
+        물건구입대가: split3("물건구입대가"),
+        성과: split3("성과"),
+        업무성과: split3("업무성과"),
       };
       return { blanks, bad, spCases };
     });
@@ -118,6 +128,18 @@ for (const [name, w, h, scheme] of VIEWS) {
       eq(cv.spCases.직업지도, ["직업지도", ""]) &&
       eq(cv.spCases.각하의, ["각하", "의"]);
     ok("split3 명사 보호(재해·포함·기한·권한·지도·각하)", nounOk, JSON.stringify(cv.spCases));
+    const josaSplitOk =
+      eq(cv.spCases.곤란성과, ["곤란성", "과"]) &&
+      eq(cv.spCases.독립성과, ["독립성", "과"]) &&
+      eq(cv.spCases.의결과, ["의결", "과"]) &&
+      eq(cv.spCases.군대가, ["군대", "가"]) &&
+      eq(cv.spCases.의무부대가, ["의무부대", "가"]) &&
+      eq(cv.spCases.양심의, ["양심", "의"]) &&
+      eq(cv.spCases.감사결과, ["감사결과", ""]) &&
+      eq(cv.spCases.물건구입대가, ["물건구입대가", ""]) &&
+      eq(cv.spCases.성과, ["성과", ""]) &&
+      eq(cv.spCases.업무성과, ["업무성과", ""]);
+    ok("split3 조사 분리 오탐 방지(곤란성과·의결과·군대가·양심의) 및 복합명사 보호", josaSplitOk, JSON.stringify(cv.spCases));
   }
   await page.screenshot({ path: `tests/bt-preset-${w}x${h}-${scheme}.png` });
   await page.close();
