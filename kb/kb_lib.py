@@ -56,6 +56,12 @@ def articles():
     for a in D['articles']:
         if a['type'] == 'a':
             out[f"{a['law']}:{a['no']}"] = {'law': a['law'], 'no': a['no'], 'title': a.get('title', ''), 'text': plain(a['html'])}
+    bk_path = os.path.join(KB, 'buchik.json')
+    if os.path.exists(bk_path):
+        bk_laws = json.load(open(bk_path, encoding='utf8')).get('laws', {})
+        for law in ('조직법', '정관', '운영규정'):
+            for b in bk_laws.get(law) or []:
+                out[f"{law}:{b['no']}"] = {'law': law, 'no': b['no'], 'title': b['title'], 'text': b['text']}
     for law, ex in (D.get('extra') or {}).items():
         _split_extra(law, ex, out)
     for f in glob.glob(os.path.join(ROOT, 'site', 'data', 'laws', '*.json')):

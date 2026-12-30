@@ -280,6 +280,18 @@ def convert(src_name, law, fid, regs):
             body = fix_blanks(body, FIXLOG)   # 낱말 중간 빈칸(제[2차]) → [제2차]
             assert not glued_left(body), (law, no, glued_left(body))
             arts.append({'type': 'a', 'no': no, 'title': t, 'topics': [], 'ch': chidx, 'html': body})
+    bk_path = os.path.join(SP, 'kb', 'buchik.json')
+    if os.path.exists(bk_path):
+        bk_items = json.load(open(bk_path, encoding='utf8')).get('laws', {}).get(law) or []
+        if bk_items:
+            chidx += 1
+            htxt = '부칙 (주요 특례·경과조치)'
+            arts.append({'type': 'h', 'lv': 1, 'text': htxt})
+            heads.append({'i': chidx, 'title': htxt})
+            for b in bk_items:
+                body = fix_blanks(text_html(b['text']), FIXLOG)
+                assert not glued_left(body), (law, b['no'], glued_left(body))
+                arts.append({'type': 'a', 'no': b['no'], 'title': b['title'], 'topics': [], 'ch': chidx, 'html': body})
     data = {'law': law, 'label': src_name, 'id': fid, 'articles': arts, 'extra': ''.join(extra)}
     index = {'law': law, 'label': r['name'], 'id': fid, 'file': f'data/laws/{fid}.json',
              'count': sum(1 for a in arts if a['type'] == 'a'),

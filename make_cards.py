@@ -132,7 +132,7 @@ def make(fid, law, topic, K, skipped):
     d = json.load(open(os.path.join(SP, 'site', 'data', 'laws', fid + '.json'), encoding='utf8'))
     cards = []
     for art in d['articles']:
-        if art['type'] != 'a':
+        if art['type'] != 'a' or str(art.get('no', '')).startswith('부칙'):
             continue
         lines = LINE.findall(art['html'])
         cands = []  # (-우선순위, 줄 번호, 빈칸 번호, 정답)

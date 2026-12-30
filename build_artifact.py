@@ -23,6 +23,25 @@ def rep(old, new, count=1):
 # 2) 데이터에 규정 목차(lawIndex)를 넣는다 (규정 본문은 별도 파일에서 필요할 때 불러온다)
 m = re.search(r'(<script id="data" type="application/json">)(.*?)(</script>)', body, re.S)
 D = json.loads(m.group(2))
+# 내장 3종(조직법·정관·운영규정) 주요 부칙(kb/buchik.json) 삽입 — 각 규정 마지막 항목 바로 뒤
+_bk_path = P(os.path.join('kb', 'buchik.json'))
+if os.path.exists(_bk_path):
+    from convert_regs import text_html as _b_text_html
+    from blankfix import fix_blanks as _b_fix_blanks, glued_left as _b_glued_left
+    _bk_laws = json.load(open(_bk_path, encoding='utf8')).get('laws', {})
+    _bk_log = []
+    for _law in ('조직법', '정관', '운영규정'):
+        _items = _bk_laws.get(_law) or []
+        if not _items:
+            continue
+        _ins = [{'law': _law, 'type': 'h', 'lv': 1, 'text': '부칙 (주요 특례·경과조치)'}]
+        for _b in _items:
+            _html = _b_fix_blanks(_b_text_html(_b['text']), _bk_log)
+            assert not _b_glued_left(_html), (_law, _b['no'], _b_glued_left(_html))
+            _ins.append({'law': _law, 'type': 'a', 'no': _b['no'], 'title': _b['title'], 'topics': [], 'html': _html})
+        _idx = max(i for i, a in enumerate(D['articles']) if a.get('law') == _law) + 1
+        D['articles'][_idx:_idx] = _ins
+    print('내장 부칙 반영:', sum(len(_bk_laws.get(l) or []) for l in ('조직법', '정관', '운영규정')), '건')
 import study_tables
 study_tables.enrich(D)
 # 대조·숫자 탭: 규정별 주체 표(원문 대조)·암기 그림·규정별 칩 (study_subject.py)

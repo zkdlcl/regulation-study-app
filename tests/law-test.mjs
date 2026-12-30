@@ -41,10 +41,10 @@ const pr = await page.evaluate(() => ({
   range: [...document.querySelectorAll("#r-chips [data-topic]")].map((b) => b.textContent), note: document.getElementById("r-note").hidden,
   extra: !!document.querySelector('#r-body .chap'), blanks: document.querySelectorAll("#r-body .b1, #r-body .b2").length, tables: document.querySelectorAll("#r-body table").length,
 }));
-ok("69개 조문 · 6개 장 표시", pr.arts === 69 && pr.h.length === 6, JSON.stringify({ arts: pr.arts, h: pr.h }));
+ok("73개 조문(부칙 4 포함) · 7개 장 표시", pr.arts === 73 && pr.h.length === 7, JSON.stringify({ arts: pr.arts, h: pr.h }));
 ok("조문 머리글 '제1조'", /제1조/.test(pr.first), pr.first);
 ok("목차 사이드바에 조문 표시", pr.toc >= 60, String(pr.toc));
-ok("범위 칩 = 장 단위", pr.range.length === 7 && pr.range[0] === "전체 조문", pr.range.join(" | "));
+ok("범위 칩 = 장 단위", pr.range.length === 8 && pr.range[0] === "전체 조문", pr.range.join(" | "));
 ok("조직법용 안내문은 숨김", pr.note);
 ok("별표·표 표시", pr.extra && pr.tables > 0, `표 ${pr.tables}`);
 ok("자동 빈칸(b1/b2) 존재", pr.blanks > 50, String(pr.blanks));
@@ -60,7 +60,7 @@ await click('#r-chips [data-mode="0"]');
 
 // 장 범위 칩
 await page.evaluate(() => document.querySelectorAll("#r-chips [data-topic]")[2].click()); await sleep(400);
-ok("장 범위 칩 → 해당 장만", await page.evaluate(() => { const n = document.querySelectorAll("#r-body .art").length; return n > 0 && n < 69 && document.querySelectorAll("#r-body .ch-h").length === 1; }));
+ok("장 범위 칩 → 해당 장만", await page.evaluate(() => { const n = document.querySelectorAll("#r-body .art").length; return n > 0 && n < 73 && document.querySelectorAll("#r-body .ch-h").length === 1; }));
 await page.evaluate(() => document.querySelectorAll("#r-chips [data-topic]")[0].click()); await sleep(300);
 
 // 참조 링크: 시행규칙 본문의 「직원 운영규정」 제N조
@@ -150,6 +150,28 @@ await page.screenshot({ path: "law-ihl.png" });
   await waitFor(page, () => R.law === "정관" && !!document.getElementById("a-정관:3의2"));
   const jcOk = await page.evaluate(() => !!document.querySelector('#a-정관\\:3의2 .xr[data-x="b|정관:1"]'));
   ok("정관 제3조의2 단독 '별표' → 정관:1 링크 유지", jcOk);
+
+  /* ── 주요 부칙(특례·경과조치·소급적용) 수록 렌더링 검증 ── */
+  await page.evaluate(() => { R.law = "보수운영규정"; R.topic = "0"; drawRead(true); });
+  await waitFor(page, () => lawReady("보수운영규정") && !!document.getElementById("a-보수운영규정:부칙(2026.1.1)"));
+  const bkPay = await page.evaluate(() => {
+    const el = document.getElementById("a-보수운영규정:부칙(2026.1.1)");
+    const t = el ? el.textContent : "";
+    return { exists: !!el, has9: t.includes("9호봉"), has10: t.includes("10호봉") };
+  });
+  ok("보수운영규정 부칙(2026.1.1) 초임급 9호봉·10호봉 특례 표시", bkPay.exists && bkPay.has9 && bkPay.has10, JSON.stringify(bkPay));
+
+  await page.evaluate(() => { R.law = "운영규정"; R.topic = "0"; drawRead(true); });
+  await waitFor(page, () => R.law === "운영규정" && !!document.getElementById("a-운영규정:부칙(2026.1.1)"));
+  ok("운영규정 부칙(2026.1.1) 표시", await page.evaluate(() => !!document.getElementById("a-운영규정:부칙(2026.1.1)")));
+
+  await page.evaluate(() => { R.law = "여비규정"; R.topic = "0"; drawRead(true); });
+  await waitFor(page, () => lawReady("여비규정") && !!document.getElementById("a-여비규정:부칙(2018.7.1)"));
+  const bkTrv = await page.evaluate(() => {
+    const el = document.getElementById("a-여비규정:부칙(2018.7.1)");
+    return { exists: !!el, hasMove: !!(el && el.textContent.includes("근무지만 이전")) };
+  });
+  ok("여비규정 부칙(2018.7.1) 근무지 특례 표시", bkTrv.exists && bkTrv.hasMove, JSON.stringify(bkTrv));
 }
 
 /* ── 뻥뚫: 새 규정으로 ── */
