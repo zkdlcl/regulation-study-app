@@ -41,7 +41,7 @@ const pr = await page.evaluate(() => ({
   range: [...document.querySelectorAll("#r-chips [data-topic]")].map((b) => b.textContent), note: document.getElementById("r-note").hidden,
   extra: !!document.querySelector('#r-body .chap'), blanks: document.querySelectorAll("#r-body .b1, #r-body .b2").length, tables: document.querySelectorAll("#r-body table").length,
 }));
-ok("73개 조문(부칙 4 포함) · 7개 장 표시", pr.arts === 73 && pr.h.length === 7, JSON.stringify({ arts: pr.arts, h: pr.h }));
+ok("71개 조문(부칙 2 포함) · 7개 장 표시", pr.arts === 71 && pr.h.length === 7, JSON.stringify({ arts: pr.arts, h: pr.h }));
 ok("조문 머리글 '제1조'", /제1조/.test(pr.first), pr.first);
 ok("목차 사이드바에 조문 표시", pr.toc >= 60, String(pr.toc));
 ok("범위 칩 = 장 단위", pr.range.length === 8 && pr.range[0] === "전체 조문", pr.range.join(" | "));
@@ -60,7 +60,7 @@ await click('#r-chips [data-mode="0"]');
 
 // 장 범위 칩
 await page.evaluate(() => document.querySelectorAll("#r-chips [data-topic]")[2].click()); await sleep(400);
-ok("장 범위 칩 → 해당 장만", await page.evaluate(() => { const n = document.querySelectorAll("#r-body .art").length; return n > 0 && n < 73 && document.querySelectorAll("#r-body .ch-h").length === 1; }));
+ok("장 범위 칩 → 해당 장만", await page.evaluate(() => { const n = document.querySelectorAll("#r-body .art").length; return n > 0 && n < 71 && document.querySelectorAll("#r-body .ch-h").length === 1; }));
 await page.evaluate(() => document.querySelectorAll("#r-chips [data-topic]")[0].click()); await sleep(300);
 
 // 참조 링크: 시행규칙 본문의 「직원 운영규정」 제N조
