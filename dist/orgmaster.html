@@ -8131,7 +8131,7 @@ const OPStudy = (() => {
     6:[['50','신분보장과 면직'],['53','휴직 사유·기간·시간 단축'],['55','휴직 효력과 직위해제'],['56','정년과 명예퇴직']],
     7:[['57','징계 사유·종류·효력'],['59','위원회의 관할'],['60','절차·구성·진술'],['63','의결·통고·처분'],['65의2','기록말소'],['66','이의신청과 시말서']]
   };
-  const hints = {1:'누구에게 적용하고, 어떤 용어를 쓰는지',2:'어떻게 채용하고, 임용하고, 승진하는지',3:'보수와 시설이용의 기준은 어디에 있는지',4:'교육·연수와 평정·포상은 어디에 있는지',5:'매일 지킬 의무와 출장·근무·휴가는 어디에 있는지',6:'신분보장·휴직·직위해제·정년은 어떻게 나뉘는지',7:'징계 사유·위원회·의결·처분·이의신청은 어디에 있는지'};
+  const hints = {1:'누구에게 적용하고, 어떤 용어를 쓰는지',2:'어떻게 채용하고, 임용하고, 승진하는지',3:'보수와 시설이용의 기준은 어디에 있는지',4:'교육·연수와 평정·포상은 어디에 있는지',5:'매일 지킬 의무와 출장·근무·휴가는 어디에 있는지',6:'신분보장·휴직·직위해제·정년은 어떻게 나뉘는지',7:'징계 사유·위원회·의결·처분·이의신청은 어디에 있는지',8:'시행일·특례·경과조치 등 주요 부칙'};
   const models = new Map();
   const subjects = LAW_LIST.slice();
   let law = '운영규정', view = 0, forced = null, focusBefore = null, request = 0, phase = 'ready', explicitDay = null;
@@ -8191,7 +8191,7 @@ const OPStudy = (() => {
       }
     }
     chapters.forEach(c => {
-      if (name === '운영규정') c.groups = groups[c.n].map(([start,title],i) => {
+      if (name === '운영규정' && groups[c.n]) c.groups = groups[c.n].map(([start,title],i) => {
         const from = c.arts.findIndex(a => a.no === start);
         const end = i+1 < groups[c.n].length ? c.arts.findIndex(a => a.no === groups[c.n][i+1][0]) : c.arts.length;
         if(from < 0 || end <= from) throw new Error('운영규정 구조도 범위 확인 필요: '+start);
@@ -8201,7 +8201,7 @@ const OPStudy = (() => {
         c.groups = [];
         c.sections.filter(s => s.arts.length).forEach(s => {
           // 원문 절 구분은 유지하고, 한 노드에 긴 목록을 몰아 넣지 않는다.
-          const title=name==='국제인도법'&&s.title==='수록 조문'?'수록 문단':s.title;
+          const title=s.title==='수록 조문'?(name==='국제인도법'?'수록 문단':/^부칙/.test(c.title)?'주요 부칙':s.title):s.title;
           for(let i=0;i<s.arts.length;i+=6) c.groups.push({title:title+(s.arts.length>6 ? ' · '+(Math.floor(i/6)+1) : ''),arts:s.arts.slice(i,i+6)});
         });
       }
@@ -8261,7 +8261,7 @@ const OPStudy = (() => {
     return set.size ? model(law).chapters.filter(c => !c.isByeol && c.arts.some(a => set.has(artId(a)))).map(c => c.n) : [];
   }
   function caption(c){
-    if(law === '운영규정') return hints[c.n];
+    if(law === '운영규정' && hints[c.n]) return hints[c.n];
     const sections = c.sections.filter(s=>s.title!=='수록 조문').map(s=>s.title);
     const items = sections.length ? sections : c.arts.map(a=>a.title);
     return items.slice(0,3).join(' · ')+(items.length>3 ? ' …' : '');
@@ -8361,7 +8361,7 @@ const OPStudy = (() => {
     if(b.hasAttribute('data-om-close')){close();return;}
     if(b.hasAttribute('data-om-law')){select(b.dataset.omLaw);return;}
     if(b.hasAttribute('data-om-retry')){select(law);return;}
-    if(b.hasAttribute('data-om-view')){view=+b.dataset.omView;draw();document.querySelector('#op-map [data-om-view="'+view+'"]').focus({preventScroll:true});return;}
+    if(b.hasAttribute('data-om-view')){view=+b.dataset.omView;draw();const vBtn=document.querySelector('#op-map [data-om-view="'+view+'"]');if(vBtn)vBtn.focus({preventScroll:true});return;}
     if(b.hasAttribute('data-om-drill')){
       close();if(typeof ByeolDrill!=='undefined')ByeolDrill.open('drill');return;
     }
@@ -8370,7 +8370,7 @@ const OPStudy = (() => {
       close();R.law=law;R.topic='0';showTab('read');goRef(ref);return;
     }
     if(b.hasAttribute('data-om-read')){
-      const cur=view>0?model(law).chapters.find(c=>c.n===view):null;
+      const m=model(law), cur=view>0&&m?m.chapters.find(c=>c.n===view):null;
       const topic=view<=0?topicOf(law):'0',first=cur?cur.arts[0]:null;
       close();R.law=law;R.topic=topic;showTab('read');if(first)goRef(first.isByeol?first.ref:'a|'+artId(first));
     }

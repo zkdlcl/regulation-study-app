@@ -104,7 +104,7 @@ try {
   // 4) 구조도 별표 묶음 → '⚡ 별표 드릴' 버튼으로 바로 이동
   await ev(() => showTab("today")); await sleep(150);
   await ev(() => OPStudy.launch("인사관리시행규칙"));
-  await page.$eval('.om-nav [data-om-view="7"]', (e) => e.click());
+  await page.$eval('.om-nav [data-om-view="8"]', (e) => e.click());
   await page.$eval("[data-om-drill]", (e) => e.click()); await sleep(200);
   ok("구조도 별표 묶음 → 별표 드릴 바로 이동", await ev(() =>
     document.getElementById("p-table").classList.contains("on")

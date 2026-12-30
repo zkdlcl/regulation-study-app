@@ -22,9 +22,11 @@ try {
     },law);
     assert.deepEqual(result.actual,result.expected,law+' 조문·문단 제목 및 순서 일치');
     assert.equal(await page.$$eval('.om-chapter',es=>es.length),result.chapters.length);
+    assert.ok(!/undefined/i.test(await page.$eval('.om-branches',e=>e.textContent)),law+' 전체 지도에 undefined 없음');
     for(const chapter of result.chapters){
       await page.$eval(`.om-nav [data-om-view="${chapter.n}"]`,e=>e.click());
       assert.equal(await page.$eval('.om-root strong',e=>e.textContent),chapter.title);
+      assert.ok(!/undefined/i.test(await page.$eval('.om-root',e=>e.textContent)),law+' '+chapter.title+' 상세 머릿글에 undefined 없음');
       const titles=await page.$$eval('.om-art-title',es=>es.map(e=>e.textContent));
       const expected=await page.evaluate(n=>OPStudy.chapters.find(c=>c.n===n).arts.map(a=>a.title),chapter.n);
       assert.deepEqual(titles,expected);
@@ -45,21 +47,21 @@ try {
     total+=result.count;
     console.log(`PASS ${law}: ${result.chapters.length}개 묶음, ${result.count}개 조문·문단${result.byeolCount?', 별표 '+result.byeolCount+'개':''}`);
   }
-  assert.equal(total,651);
+  assert.equal(total,683);
   assert.equal(await page.evaluate(()=>JSON.stringify(S)),before,'모든 지도 열람 시 학습 기록 보존');
   // 인사관리시행규칙 별표 묶음 -> '별표 원문 보기' 및 개별 별표 클릭 시 해당 별표 영역 이동 확인
   await page.evaluate(()=>OPStudy.launch('인사관리시행규칙'));
-  await page.$eval('.om-nav [data-om-view="7"]',e=>e.click());
+  await page.$eval('.om-nav [data-om-view="8"]',e=>e.click());
   await page.$eval('[data-om-read]',e=>e.click());
   await page.waitForFunction(()=>document.getElementById('byeol-인사관리시행규칙-1')?.classList.contains('flash'));
   assert.equal(await page.evaluate(()=>R.law),'인사관리시행규칙');
   assert.equal(await page.$eval('#op-map',e=>e.open),false);
   await page.evaluate(()=>OPStudy.launch('인사관리시행규칙'));
-  await page.$eval('.om-nav [data-om-view="7"]',e=>e.click());
+  await page.$eval('.om-nav [data-om-view="8"]',e=>e.click());
   await page.$eval('[data-om-ref="b|인사관리시행규칙:5의3"]',e=>e.click());
   await page.waitForFunction(()=>document.getElementById('byeol-인사관리시행규칙-5의3')?.classList.contains('flash'));
   await page.evaluate(()=>OPStudy.launch('인사관리시행규칙'));
-  await page.$eval('.om-nav [data-om-view="7"]',e=>e.click());
+  await page.$eval('.om-nav [data-om-view="8"]',e=>e.click());
   await page.$eval('[data-om-ref="b|인사관리시행규칙:5의6"]',e=>e.click());
   await page.waitForFunction(()=>document.getElementById('byeol-인사관리시행규칙-5의6')?.classList.contains('flash'));
   console.log('PASS 인사관리시행규칙 별표 묶음 및 개별 별표 영역 이동');

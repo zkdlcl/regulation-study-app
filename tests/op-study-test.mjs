@@ -20,17 +20,19 @@ try {
  assert.ok(await p.$('#op-map[open]'));
  assert.equal(await p.$$eval('.om-rng',es => es.length),2,'오늘 범위(6·7장)가 먼저 열림');
  await p.$eval('.om-nav [data-om-view="0"]',e => e.click());
- assert.equal(await p.$$eval('.om-chapter',es => es.length),7);
+ assert.equal(await p.$$eval('.om-chapter',es => es.length),8);
+ assert.ok(!/undefined/i.test(await p.$eval('.om-branches',e => e.textContent)),'전체 지도에 undefined 없음');
  assert.equal(await p.$$eval('.om-focus',es => es.length),2);
  assert.equal(await p.$$eval('#op-map input,#op-map textarea',es => es.length),0);
  await p.screenshot({path:'tests/op-map-overview.png',fullPage:false});
  const model = await p.evaluate(() => ({all:D.articles.filter(a => a.law==='운영규정' && a.type==='a').map(artId),covered:OPStudy.chapters.flatMap(c => c.groups.flatMap(g => g.arts.map(artId)))}));
  assert.deepEqual(model.covered,model.all);
- console.log('PASS 오늘 목표 안에 안내 1개, 2단 배치 유지, 전체 지도, 104개 조문 누락·중복 없음');
+ console.log('PASS 오늘 목표 안에 안내 1개, 2단 배치 유지, 전체 지도, 전 조문(부칙 포함) 누락·중복 없음');
  await click('.om-footer [data-om-view]');
  assert.match(await p.$eval('.om-root strong',e => e.textContent),/제6장/);
- for(let ch=1;ch<=7;ch++){
+ for(let ch=1;ch<=8;ch++){
   await click(`.om-nav [data-om-view="${ch}"]`);
+  assert.ok(!/undefined/i.test(await p.$eval('.om-root',e => e.textContent)),`${ch}묶음 상세 머릿글에 undefined 없음`);
   const rows = await p.$$eval('.om-entity li',es => es.map(e => e.textContent));
   const expected = await p.evaluate(ch => OPStudy.chapters.find(c => c.n===ch).arts.map(a => nl(a.no)+a.title),ch);
   assert.deepEqual(rows,expected);
