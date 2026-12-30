@@ -1,0 +1,446 @@
+{
+  "week": 11,
+  "date": "2026-12-30",
+  "label": "운영규정·보수운영규정",
+  "law": "운영규정·보수운영규정",
+  "summary": {
+    "풀이": 43,
+    "정답": 19,
+    "오답": 24,
+    "표기없음": 5
+  },
+  "responses": [
+    {
+      "id": "st11-구현지-1",
+      "my": "O",
+      "official": "X",
+      "ok": false,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st11-구현지-2",
+      "my": "O",
+      "official": "X",
+      "ok": false,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st11-구현지-3",
+      "my": "①",
+      "official": "①",
+      "ok": true,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st11-구현지-4",
+      "my": "④",
+      "official": "①",
+      "ok": false,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st11-구현지-5",
+      "my": "산업자격증, ?, 무기계약직",
+      "official": "국가기능사, 국가기술자격법시행규칙, 장례지도사",
+      "ok": false,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st11-구현지-6",
+      "my": "공개채용, 직급, 계급",
+      "official": "일반공개, 계급, 직무",
+      "ok": false,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st11-신희훈-1",
+      "my": "O",
+      "official": "O",
+      "ok": true,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st11-신희훈-2",
+      "my": "O",
+      "official": "X",
+      "ok": false,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st11-신희훈-3",
+      "my": "③",
+      "official": "③",
+      "ok": true,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st11-신희훈-4",
+      "my": "③",
+      "official": "③",
+      "ok": true,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st11-신희훈-5",
+      "my": "의무준수, 국방의무, 한국방송통신대학원",
+      "official": "병역관계, 법정투표, 한국방송통신대학",
+      "ok": false,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st11-신희훈-6",
+      "my": "8할, 5할, 5할",
+      "official": "8할, 5할, 3할",
+      "ok": false,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st11-김배성-1",
+      "my": "X",
+      "official": "O",
+      "ok": false,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st11-김배성-2",
+      "my": "X",
+      "official": "X",
+      "ok": true,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st11-김배성-3",
+      "my": "④",
+      "official": "④",
+      "ok": true,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st11-김배성-4",
+      "my": "④",
+      "official": "④",
+      "ok": true,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st11-김배성-5",
+      "my": null,
+      "official": "책임직직책보조비, 책임직 직무, 하위 책임직, 소속기관, 재외동포지원본부, 보수, 통상임금",
+      "ok": null,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st11-김배성-6",
+      "my": ", , 지휘통솔 능력, 중징계, 징계의결, 감원, 강임",
+      "official": "직무수행 능력, 근무성적, 지휘감독 능력, 중징계, 징계의결, 폐직, 과원",
+      "ok": false,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st11-전권능-1",
+      "my": null,
+      "official": "X",
+      "ok": null,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st11-전권능-2",
+      "my": null,
+      "official": "X",
+      "ok": null,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st11-전권능-3",
+      "my": null,
+      "official": "①,③,④",
+      "ok": null,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st11-전권능-4",
+      "my": null,
+      "official": "③",
+      "ok": null,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st11-전권능-5",
+      "my": "채용비위, 5, 10, 5, 징계부가금",
+      "official": "채용비위, 5, 10, 5, 징계부가금",
+      "ok": true,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st11-전권능-6",
+      "my": "노동위원회, 소급, 강등, 특명, 평균임금, 3, 요양위로금",
+      "official": "노동위원회, 소급, 강등, 특명, 평균임금, 3, 요양위로금",
+      "ok": true,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st11-박준규-1",
+      "my": "O",
+      "official": "X",
+      "ok": false,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st11-박준규-2",
+      "my": "X",
+      "official": "X",
+      "ok": true,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st11-박준규-3",
+      "my": "②",
+      "official": "④",
+      "ok": false,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st11-박준규-4",
+      "my": "④",
+      "official": "⑤",
+      "ok": false,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st11-박준규-5",
+      "my": "성실, 복종, 봉사자, 봉사",
+      "official": "성실, 복종, 봉사자, 집무",
+      "ok": false,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st11-박준규-6",
+      "my": "산업재해보상보험법, 휴업급여, 요양위로금",
+      "official": "산업재해보상보험법, 휴업급여, 요양위로금",
+      "ok": true,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st11-최강락-1",
+      "my": "X",
+      "official": "O",
+      "ok": false,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st11-최강락-2",
+      "my": "X",
+      "official": "X",
+      "ok": true,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st11-최강락-3",
+      "my": "②",
+      "official": "④",
+      "ok": false,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st11-최강락-4",
+      "my": "⑤",
+      "official": "②",
+      "ok": false,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st11-최강락-5",
+      "my": "근무성적, 개전의정, 다면평정",
+      "official": "전형성적, 고시성적, 근무성적",
+      "ok": false,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st11-최강락-6",
+      "my": "?, 본인의사, 사무총정, 특정직원",
+      "official": "형의 선고, 징계처분, 1급직원, 특정직원",
+      "ok": false,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st11-신승현-1",
+      "my": "O",
+      "official": "X",
+      "ok": false,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st11-신승현-2",
+      "my": "X",
+      "official": "X",
+      "ok": true,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st11-신승현-3",
+      "my": "④",
+      "official": "④",
+      "ok": true,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st11-신승현-4",
+      "my": "③",
+      "official": "③",
+      "ok": true,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st11-신승현-5",
+      "my": "겸업, 파견근무",
+      "official": "겸무, 파견근무",
+      "ok": false,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st11-신승현-6",
+      "my": "직급, 직무, 직렬",
+      "official": "직종, 직렬, 직무",
+      "ok": false,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st11-하영진-1",
+      "my": "X",
+      "official": "O",
+      "ok": false,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st11-하영진-2",
+      "my": "X",
+      "official": "X",
+      "ok": true,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st11-하영진-3",
+      "my": "③",
+      "official": "③",
+      "ok": true,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st11-하영진-4",
+      "my": "④",
+      "official": "④",
+      "ok": true,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st11-하영진-5",
+      "my": "책임직직책보조비, 하위책임직, 보수, 통상임금",
+      "official": "책임직직책보조비, 하위 책임직, 보수, 통상임금",
+      "ok": true,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    },
+    {
+      "id": "st11-하영진-6",
+      "my": "현저히 떨어질, ",
+      "official": "부족, 극히 불량",
+      "ok": false,
+      "confidence": null,
+      "inferred": false,
+      "source": "내답_원본.md"
+    }
+  ]
+}

@@ -31,7 +31,7 @@ try {
   ok('내 답은 학습 기록에 seed 하지 않음', data.records === 0);
   ok('제10조 원문 그림은 전권능 4번 해설에만', data.img === 'st6-전권능-4');
   ok('묶음 순서 st5 → st6 → st7', /st5,st6,st7/.test(data.order));
-  ok('약점 DB 5주차 56/17·6주차 43/20·7주차 45/19·10주차 44/21', data.weak.weeks === '5:56/17,6:43/20,7:45/19,10:44/21' && data.weak.items === 216);
+  ok('약점 DB 5주차 56/17·6주차 43/20·7주차 45/19·10주차 44/21·11주차 43/24', data.weak.weeks === '5:56/17,6:43/20,7:45/19,10:44/21,11:43/24' && data.weak.items === 264);
 
   // 약점 탭
   await page.evaluate(() => { S.ex = {}; showTab('weak'); });   /* v120부터 앱 풀이 오답도 들어오므로, 종이 답만 보도록 비운다 */
@@ -43,7 +43,7 @@ try {
     chips: [...document.querySelectorAll('#p-weak [data-wkpt]')].map(b => b.textContent.trim()).join('|'),
     tab: document.querySelector('[role=tab][aria-selected=true], .tab[aria-selected=true]')?.textContent.trim(),
   }));
-  ok('약점 탭: 전체 틀린 문항 77', w1.big === '77' && w1.cards === 77);
+  ok('약점 탭: 전체 틀린 문항 101', w1.big === '101' && w1.cards === 101);
   ok('약점 지도 막대와 틀리는 방식 칩', w1.rows >= 8 && /기관 바꿔치기 \d+/.test(w1.chips));
   await page.click('[data-wksubj="국제적십자규약"]');   /* v120: 주차 칩 → 과목 칩 */
   const w2 = await page.evaluate(() => ({ big: document.querySelector('#p-weak .wk-big b')?.textContent, cards: document.querySelectorAll('#p-weak .wk-card').length }));

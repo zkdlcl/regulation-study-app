@@ -34,6 +34,7 @@
   }
   function lawOf(e){
     if (e.grp === 'st1' || e.grp === 'st10') return /정관/.test(strip(e.ex) + e.q) ? '정관' : '조직법';
+    if (e.grp === 'st11') return /보수운영규정|직원\s*보수/.test(strip(e.ex) + e.q) ? '보수운영규정' : '운영규정';
     if (ST_LAW[e.grp]) return ST_LAW[e.grp];
     if (e.area && (typeof LAW_LIST === 'undefined' || LAW_LIST.includes(e.area) || /규정|법|정관|규약/.test(e.area))) return e.area;
     return '';

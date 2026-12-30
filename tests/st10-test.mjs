@@ -68,8 +68,8 @@ try {
   ok('신승현-4 출제오류 메모 포함', data.shinMemo);
   ok('최강락-4 답지 오기 메모 포함', data.choiMemo);
   ok('내 답은 학습 기록에 seed 하지 않음', data.records === 0);
-  ok('묶음 순서 st7 → st10 → case', /st7,st10,case/.test(data.order), data.order);
-  ok('약점 DB 10주차 44/21 포함(전체 216건)', data.weak.weeks === '5:56/17,6:43/20,7:45/19,10:44/21' && data.weak.items === 216, data.weak.weeks);
+  ok('묶음 순서 st7 → st10 → st11 → case', /st7,st10,st11,case/.test(data.order), data.order);
+  ok('약점 DB 10주차 44/21·11주차 43/24 포함(전체 264건)', data.weak.weeks === '5:56/17,6:43/20,7:45/19,10:44/21,11:43/24' && data.weak.items === 264, data.weak.weeks);
 
   // 기출 탭 묶음 카드 확인
   await page.evaluate(() => showTab('exam'));
@@ -119,7 +119,7 @@ try {
     cards: document.querySelectorAll('#p-weak .wk-card').length,
     subjs: [...document.querySelectorAll('#p-weak [data-wksubj]')].map(b => b.dataset.wksubj),
   }));
-  ok('약점 탭: 전체 틀린 문항 77', wAll.big === '77' && wAll.cards === 77, String(wAll.big));
+  ok('약점 탭: 전체 틀린 문항 101', wAll.big === '101' && wAll.cards === 101, String(wAll.big));
   ok('과목 칩에 조직법·정관 포함', ['조직법', '정관'].every(s => wAll.subjs.includes(s)), wAll.subjs.join(','));
 
   for (const [subj, want] of [['조직법', 4], ['정관', 17]]) {
