@@ -2987,7 +2987,7 @@ renderers.read = function(){
     document.body.appendChild(fb);
     $('#fab-back').onclick = () => { if (!BACK) return; R.law = BACK.law; R.topic = BACK.topic; saveRd(); drawRead(); window.scrollTo(0, BACK.y); BACK = null; $('#fab-back').hidden = true; };
     $('#r-body').addEventListener('click', e => { const x = e.target.closest('.xr'); if (!x) return; e.preventDefault(); const sel = getSelection(); if (sel) sel.removeAllRanges(); goRef(x.dataset.x); });
-    $('#fab-top').onclick = () => window.scrollTo({top:0, behavior:'smooth'});
+    $('#fab-top').onclick = () => window.scrollTo(0, 0);
     $('#fab-resume').onclick = $('#r-resume').onclick = () => { const t = resumeTarget(); if (!t){ toast('이 범위는 모두 1회독했습니다. 👏'); return; } resumeRead(true); };
     $('#r-law').onclick = e => { const b = e.target.closest('[data-law]'); if (!b) return; R.law = b.dataset.law; R.topic = '0'; saveRd(); drawRead(); resumeRead(false); };
     $('#r-today').onclick = () => { todayRange(); saveRd(); drawRead(); window.scrollTo(0, 0); resumeRead(false); };

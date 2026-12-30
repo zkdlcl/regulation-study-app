@@ -231,6 +231,9 @@ rep("$('#r-prog').textContent = `1회독 이상 ${read}/${arts.length}조 (${pct
     "const ca = candArts(), rr = readRound(ca), rd2 = ca.filter(a => (S.reads[artId(a)] || 0) >= rr).length;\n  $('#r-prog').textContent = `${rr}회독 진행 ${rd2}/${ca.length}조 (${pct(rd2, ca.length)}%) · 1회독 이상 ${read}/${arts.length}조 · ")
 rep("lbl = rt ? `▶ 이어 읽기 · ${nl(rt.no)}` : '✅ 1회독 완료';", "lbl = rt ? `▶ ${rr}회독 · ${nl(rt.no)}` : '▶ 이어 읽기';")
 rep("$('#fab-resume').textContent = rt ? `▶ ${nl(rt.no)}` : '✅ 완료';", "$('#fab-resume').textContent = rt ? `▶ ${rr}회독 · ${nl(rt.no)}` : '▶';")
+# 우측 하단 맨 위로(↑) 버튼: 천천히 올라가는 smooth 대신 즉시 최상단으로 이동
+rep("$('#fab-top').onclick = () => window.scrollTo({top:0, behavior:'smooth'});",
+    "$('#fab-top').onclick = () => window.scrollTo(0, 0);")
 
 # 4) 새 탭 영역, 탭 목록, CSS, JS 를 덧붙인다 (기존 코드는 가급적 수정하지 않음)
 rep('<section class="pane" id="p-exam"></section>', '<section class="pane" id="p-exam"></section>\n<section class="pane" id="p-weak"></section>\n<section class="pane" id="p-rev"></section>')
