@@ -12,7 +12,7 @@ await page.goto(URL, { waitUntil: "load" });
 await page.evaluate(() => localStorage.clear()); await page.reload({ waitUntil: "load" });
 await new Promise((r) => setTimeout(r, 800));
 const r = await page.evaluate(async () => {
-  for (const l of ["운영규정", "국제인도법", "재무규정", "인사관리시행규칙"]) if (!lawReady(l)) await loadLaw(l);
+  for (const l of ["운영규정", "국제인도법", "재무규정", "인사관리시행규칙", "여비규정"]) if (!lawReady(l)) await loadLaw(l);
   const as = D.articles.filter((a) => a.type === "a" && a.law === "운영규정").slice(10, 16);
   const run = (lv, max, shuf) => { Object.assign(BT, { law: "운영규정", topic: "0", lv, max, shuf }); BT.salts = {}; BT.keeps = {}; BT.only = null; return as.map((a) => [...btBuild(a).querySelectorAll("[data-ans]")].map((x) => x.dataset.ans)); };
   const marked = (lv) => as.map((a) => BTFILL.marked(a, lv));
@@ -56,6 +56,9 @@ const r = await page.evaluate(async () => {
   const ch47 = art("정관", "47");
   const ch47Cz = [2, 3].map((lv) => { const d = document.createElement("div"); d.innerHTML = ch47.html; clozeIn(d, lv); return [...d.querySelectorAll(".b")].map((b) => b.textContent); });
   const ch47Bt = [1, 2, 3].map((lv) => btBlanks(ch47, lv));
+  const trv1 = art("여비규정", "1");
+  const trv1Cz = [2, 3].map((lv) => { const d = document.createElement("div"); d.innerHTML = trv1.html; clozeIn(d, lv); return [...d.querySelectorAll(".b")].map((b) => b.textContent); });
+  const trv1Bt = [1, 2, 3].map((lv) => btBlanks(trv1, lv));
   R.law = "정관"; R.topic = "0"; R.mode = "3"; showTab("read"); drawRead();
   const byeolHead = document.getElementById("byeol-정관-1");
   const byeolTw = byeolHead && byeolHead.nextElementSibling;
@@ -80,7 +83,7 @@ const r = await page.evaluate(async () => {
     const bad = blanks.filter((w) => /^(?:의|을|를|은|는|이|가|에|로|도|만|과|와|당)$/.test(w) || /^(?:을|를|의|은|는|이|가|에|로)\s/.test(w));
     return { lv, found: true, blanks, bad, hasBase: blanks.includes("회장") && blanks.includes("승인") };
   });
-  return { m20: m20.map((x) => x.length), keyIn, diff: m20.some((x, k) => x.join() !== m20b[k].join()), fixed: f1.every((x, k) => x.join() === f2[k].join()), e20: e20.map((x) => x.length), all: all.map((x) => x.length), mk1: marked(1), m5: m5.map((x) => x.length), same, ih1, ih0, weak, easyNoise: easyNoise.filter((w) => !as.some((a) => a.html.includes(`class="b b1">${w}<`))), refNo: m20.flat().some((w) => /^제\d+조/.test(w) && !as.some((a) => a.html.includes(`>${w}<`))), m20Noise, cz2, cz3, org5Bt, org5MaxDup: Math.max(0, ...Object.values(org5Counts)), ch42Cz, ch42Bt, op18Ln, op18Bt, fin10Cz, fin10Bt, per23Cz, per23Bt, ch47Cz, ch47Bt, chByeolRead, chByeolPeek, riskCheck };
+  return { m20: m20.map((x) => x.length), keyIn, diff: m20.some((x, k) => x.join() !== m20b[k].join()), fixed: f1.every((x, k) => x.join() === f2[k].join()), e20: e20.map((x) => x.length), all: all.map((x) => x.length), mk1: marked(1), m5: m5.map((x) => x.length), same, ih1, ih0, weak, easyNoise: easyNoise.filter((w) => !as.some((a) => a.html.includes(`class="b b1">${w}<`))), refNo: m20.flat().some((w) => /^제\d+조/.test(w) && !as.some((a) => a.html.includes(`>${w}<`))), m20Noise, cz2, cz3, org5Bt, org5MaxDup: Math.max(0, ...Object.values(org5Counts)), ch42Cz, ch42Bt, op18Ln, op18Bt, fin10Cz, fin10Bt, per23Cz, per23Bt, ch47Cz, ch47Bt, trv1Cz, trv1Bt, chByeolRead, chByeolPeek, riskCheck };
 });
 ok("보통 20개: 핵심어+보충으로 조문마다 최대 20칸(낱말이 모자란 조문만 적게)", r.m20.filter((n) => n === 20).length >= 4 && r.m20.every((n) => n <= 20), JSON.stringify(r.m20));
 ok("핵심어는 빠짐없이 가림", r.keyIn);
@@ -101,6 +104,7 @@ ok("운영규정 제18조 [본조개정 1994.1.7] (단서 삭제) 줄 빈칸 제
 ok("재무규정 제10조 [본조개정 2018.1.1] 줄 빈칸 제외", r.fin10Cz.length === 0 && r.fin10Bt.every((x) => x.length === 0), JSON.stringify({ cz: r.fin10Cz, bt: r.fin10Bt }));
 ok("인사관리시행규칙 제23조③ [본조개정 2019.1.1] 이력 토큰 빈칸 제외", ![...r.per23Cz, ...r.per23Bt.flat()].some((w) => w === "본조개정" || w === "2019" || w === "1"), JSON.stringify({ cz: r.per23Cz, bt: r.per23Bt }));
 ok("정관 제47조 홈페이지 주소(www.redcross.or.kr) 회독 가리기·뻥뚫 빈칸 제외", ![...r.ch47Cz.flat(), ...r.ch47Bt.flat()].some((w) => /^(?:www|redcross|or|kr)$/i.test(w)), JSON.stringify({ cz: r.ch47Cz, bt: r.ch47Bt }));
+ok("여비규정 제1조 따옴표 뒤 조사('이라') 회독 가리기·뻥뚫 빈칸 제외", ![...r.trv1Cz.flat(), ...r.trv1Bt.flat()].includes("이라"), JSON.stringify({ cz: r.trv1Cz, bt: r.trv1Bt }));
 ok("정관 [별표] 분사무소 설치 현황 회독·참조 패널 빈칸 제외", r.chByeolRead === 0 && r.chByeolPeek === 0, JSON.stringify({ read: r.chByeolRead, peek: r.chByeolPeek }));
 ok("보수운영규정 위험수당지급표 td 가리기 ②·③: 단독 조사('의'·'을') 오탐 없음 + 회장·승인 유지", r.riskCheck.every((x) => x.found && x.hasBase && x.bad.length === 0), JSON.stringify(r.riskCheck));
 
