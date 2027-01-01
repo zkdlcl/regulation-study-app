@@ -75,7 +75,7 @@ def section(arts):
         '<div class="fb-tree" role="list" aria-label="예산 5단계 구조">'
         '<div class="fb-node is-high" role="listitem">'
         '<div class="fb-n-top"><b>장(章)</b><span class="fb-lv">최상위</span></div>'
-        '<div class="fb-n-act"><b>이용(移用)</b><br><small>기관 간·각 장</small></div>'
+        '<div class="fb-n-act"><b>이용(큰 칸 이동)</b><br><small>기관 간·각 장</small></div>'
         '<div class="fb-n-who">원칙 금지 → 예외 [[중앙위원회 의결]]</div>'
         f'<div class="fb-n-ref">{_chip("21")}</div>'
         '</div>'
@@ -87,13 +87,13 @@ def section(arts):
         '</div>'
         '<div class="fb-node is-mid" role="listitem">'
         '<div class="fb-n-top"><b>항(項)</b><span class="fb-lv">≒ 정책사업</span></div>'
-        '<div class="fb-n-act"><b>전용(轉用) 상위</b><br><small>+ 과년도지출 한도</small></div>'
+        '<div class="fb-n-act"><b>전용(돌려쓰기) 상위</b><br><small>+ 과년도지출 한도</small></div>'
         '<div class="fb-n-who">[[본사 승인]]<br><small>매 항 [[불용]]액 한도</small></div>'
         f'<div class="fb-n-ref">{_chip("22", "제22조①")} {_chip("34")}</div>'
         '</div>'
         '<div class="fb-node is-low" role="listitem">'
         '<div class="fb-n-top"><b>목(目)</b><span class="fb-lv">≒ 단위사업</span></div>'
-        '<div class="fb-n-act"><b>전용(轉用) 하위</b></div>'
+        '<div class="fb-n-act"><b>전용(돌려쓰기) 하위</b></div>'
         '<div class="fb-n-who">[[기관장·소속기관장]] 자체<br><small>소속기관장은 사후 보고</small></div>'
         f'<div class="fb-n-ref">{_chip("22", "제22조②")}</div>'
         '</div>'
@@ -109,24 +109,24 @@ def section(arts):
     )
 
     terms = (
-        '<div class="fb-terms" role="list" aria-label="헷갈리는 한자어 4종 대비">'
+        '<div class="fb-terms" role="list" aria-label="헷갈리는 용어 4종 쉬운 뜻 대비">'
         '<div class="fb-tcard" role="listitem">'
-        '<div class="fb-t-h"><b>이용</b> <span class="fb-han">移用 · 옮길 이</span>'
+        '<div class="fb-t-h"><b>이용</b> <span class="fb-han">큰 칸 이동</span>'
         f' {_chip("21")}</div>'
         '<p>일상어 “사용/활용”이 아닙니다. <b>기관 간·각 장 간 큰 칸 밖으로 옮겨 쓰기</b>. 원칙 금지 → 예외 [[중앙위원회 의결]].</p>'
         '</div>'
         '<div class="fb-tcard" role="listitem">'
-        '<div class="fb-t-h"><b>자금의 이용</b> <span class="fb-han">利用 · 이로울 리</span>'
+        '<div class="fb-t-h"><b>자금의 이용</b> <span class="fb-han">자금 융통·활용</span>'
         f' {_chip("17의5")}</div>'
-        '<p>제21조 이용(移用)과 다른 한자! <b>[[회장]]</b>이 기관 재정상태를 평가해 적립금·보유자금을 기관 상호 간 일정기간 <b>융통·활용</b>.</p>'
+        '<p>제21조 이용(큰 칸 이동)과 다른 말! <b>[[회장]]</b>이 기관 재정상태를 평가해 적립금·보유자금을 기관 상호 간 일정기간 <b>융통·활용</b>.</p>'
         '</div>'
         '<div class="fb-tcard" role="listitem">'
-        '<div class="fb-t-h"><b>전용</b> <span class="fb-han">轉用 · 구를 전</span>'
+        '<div class="fb-t-h"><b>전용</b> <span class="fb-han">돌려쓰기</span>'
         f' {_chip("22")} {_chip("58")}</div>'
         '<p>같은 장 안에서 돌려 쓰기. 항·정책사업([[본사 승인]]) / 목·단위사업([[기관장·소속기관장]]) / 특별기금([[회장]], [[50%]] 한도).</p>'
         '</div>'
         '<div class="fb-tcard" role="listitem">'
-        '<div class="fb-t-h"><b>불용</b> <span class="fb-han">不用 · 아니 불</span>'
+        '<div class="fb-t-h"><b>불용</b> <span class="fb-han">남은 예산</span>'
         f' {_chip("34")}</div>'
         '<p>못 쓰고 남아 마감·소멸된 예산액. 과년도지출은 소속년도 <b>[[매 항]] 불용액</b>을 초과하지 못함.</p>'
         '</div>'
@@ -139,7 +139,7 @@ def section(arts):
          '확정 [[11월 30일]]까지 <small class="mute">(편성 10월 31일)</small><br>지사 예산안은 [[지사상임위원회]] 심의 거쳐 본사 제출',
          f'{_chip("12", "제12조⑥")} {_chip("20", "제20조①")}'),
         ('2단계', '[[중앙위원회]]<br><small>의결·결의·승인</small>',
-         '• <b>예산 이용(移用)</b> (목적외·기관 간·각 장)<br>• <b>세출예산 명시이월</b><br>• <b>계속비</b> 총액·연부액<br>• <b>특별기금 설치</b><br>• 차입금 충당 / 채권 면제·효력변경',
+         '• <b>예산 이용(큰 칸 이동)</b> (목적외·기관 간·각 장)<br>• <b>세출예산 명시이월</b><br>• <b>계속비</b> 총액·연부액<br>• <b>특별기금 설치</b><br>• 차입금 충당 / 채권 면제·효력변경',
          '계속비 [[5년 이내]]<br><small class="mute">함정: 명시이월·계속비·기금설치를 회장·운영위로 바꿈</small>',
          f'{_chip("21")} {_chip("19", "제19조①")} {_chip("15")} {_chip("58", "제58조①")} {_chip("3")} {_chip("5")}'),
         ('3단계', '[[본사 운영위원회]]<br><small>사전승인·사후보고</small>',
@@ -147,19 +147,19 @@ def section(arts):
          '지사 지정기부금품은 [[지사운영위원회]] 보고 <small class="mute">(지사상임위 X)</small><br>지정기부금·국고보조 승인은 추경 의결 간주',
          f'{_chip("17의3")} {_chip("18")} {_chip("18의2")} {_chip("20", "제20조②")} {_chip("58", "제58조②")}'),
         ('4단계', '[[본사 승인]]',
-         '• <b>예산 전용(轉用)</b> — 각 항·정책사업<br>• <b>적립금 우선사용</b> — 구호사업비축적립금 + [[3억원 미만]] 시설개량적립금',
+         '• <b>예산 전용(돌려쓰기)</b> — 각 항·정책사업<br>• <b>적립금 우선사용</b> — 구호사업비축적립금 + [[3억원 미만]] 시설개량적립금',
          '우선사용 후 매년도 결산 시 [[운영위원회]] 보고',
          f'{_chip("22", "제22조①")} {_chip("17의3")}'),
         ('5단계<br><small>집행부 탑</small>', '[[회장]]',
-         '• <b>예산과목</b> 따로 정함 / <b>편성시기 조정</b> (11.30 내)<br>• <b>특별기금 전용</b> (지정기부금 제외)<br>• <b>기관 간 자금 이용(利用)</b><br>• 수입·지출 총괄 감독 / 재무감사 / 감독·검사 겸직 예외',
+         '• <b>예산과목</b> 따로 정함 / <b>편성시기 조정</b> (11.30 내)<br>• <b>특별기금 전용</b> (지정기부금 제외)<br>• <b>기관 간 자금 이용(융통)</b><br>• 수입·지출 총괄 감독 / 재무감사 / 감독·검사 겸직 예외',
          '특별기금 전용 한도 [[50% 이하]] → 차기 [[운영위원회]] 보고',
          f'{_chip("14")} {_chip("12", "제12조⑤")} {_chip("58", "제58조②")} {_chip("17의5")} {_chip("28")} {_chip("30")} {_chip("40")} {_chip("52")}'),
         ('6단계', '[[해당 기관장]]',
-         '• <b>예비비 사용</b> (명세서 작성 승인)<br>• <b>고유목적·사업발전준비금</b> (부득이 시 승인)<br>• <b>예산 전용(轉用)</b> — 각 목·단위사업<br>• <b>지정기부금품·국고보조금</b> 조정 집행<br>• <b>수입대체경비</b> 초과지출 승인<br>• 채권 예외 (판결 5백만원 이하·대손충당금 내)',
+         '• <b>예비비 사용</b> (명세서 작성 승인)<br>• <b>고유목적·사업발전준비금</b> (부득이 시 승인)<br>• <b>예산 전용(돌려쓰기)</b> — 각 목·단위사업<br>• <b>지정기부금품·국고보조금</b> 조정 집행<br>• <b>수입대체경비</b> 초과지출 승인<br>• 채권 예외 (판결 5백만원 이하·대손충당금 내)',
          '예비비 계상 [[1~3%]]<br><small class="mute">함정: 국고보조 조정은 기관장 (회장 X)</small>',
          f'{_chip("16")} {_chip("23")} {_chip("17의4")} {_chip("17의6")} {_chip("22", "제22조②")} {_chip("18")} {_chip("18의2")} {_chip("51")} {_chip("5")}'),
         ('7단계', '[[소속기관장]]',
-         '• <b>예산 전용(轉用)</b> — 각 목·단위사업',
+         '• <b>예산 전용(돌려쓰기)</b> — 각 목·단위사업',
          '집행 후 사유·실정 명시해 [[해당 기관장]]에게 보고',
          f'{_chip("22", "제22조②")}'),
         ('별도 승인<br>없음', '<span class="mute">한도 통제</span>',
@@ -190,7 +190,7 @@ def section(arts):
         '<p class="mute small">재무규정에서 최고 결정선은 회장이 아니라 의결기구(전국대의원총회 → 중앙위원회 → 운영위원회)입니다. 조문 칩을 누르면 원문이 열립니다.</p>\n'
         '<h4 class="fb-h">① 예산 5단계 구조 &amp; 이동 규칙</h4>\n'
         + tree + '\n'
-        '<h4 class="fb-h">② 헷갈리는 한자어 4종 대비</h4>\n'
+        '<h4 class="fb-h">② 헷갈리는 용어 4종 쉬운 뜻 대비</h4>\n'
         + terms + '\n'
         '<h4 class="fb-h">③ 권한 등급별 총정리</h4>\n'
         '<div class="tw blankable"><table class="fb-tbl">\n'

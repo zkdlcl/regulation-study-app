@@ -37,7 +37,7 @@ try {
     const memos = sec.querySelectorAll(".fb-memo li").length;
     return { hidden: sec.hidden, nodes, terms, rows, memos, text: sec.textContent };
   });
-  ok("25번 표 구조(5단계·용어4·권한8행·공식4줄)", !!t25 && !t25.hidden && t25.nodes.length === 5 && t25.terms === 4 && t25.rows >= 8 && t25.memos === 4 && t25.text.includes("移用") && t25.text.includes("利用"), JSON.stringify(t25 && { hidden: t25.hidden, nodes: t25.nodes, terms: t25.terms, rows: t25.rows, memos: t25.memos }));
+  ok("25번 표 구조(5단계·용어4·권한8행·공식4줄)", !!t25 && !t25.hidden && t25.nodes.length === 5 && t25.terms === 4 && t25.rows >= 8 && t25.memos === 4 && t25.text.includes("큰 칸 이동") && t25.text.includes("자금 융통"), JSON.stringify(t25 && { hidden: t25.hidden, nodes: t25.nodes, terms: t25.terms, rows: t25.rows, memos: t25.memos }));
 
   await page.click("#p-table #hideall");
   const bkHidden = await page.evaluate(() => {
@@ -71,12 +71,12 @@ try {
       h175: tip175?.dataset.hanja || "",
       txt175: tip175?.textContent || "",
       h33: tip33?.dataset.hanja || "",
-      noHanjaInText21: !/[移利轉不]/.test(a21?.querySelector(".ln")?.textContent || ""),
+      noHanjaInText21: !/(큰칸이동|자금융통|돌려쓰기)/.test(a21?.querySelector(".ln")?.textContent || ""),
     };
   });
-  ok("회독 칩·한자어 툴팁(제21조 移用 vs 제17조의5 利用, 원문 textContent 불변)",
-    readInfo.hasBtn21 && readInfo.hasBtn175 && readInfo.h21 === "移用" && readInfo.txt21 === "이용" &&
-    readInfo.h175 === "利用" && readInfo.txt175 === "이용" && readInfo.h33 === "槪算" && readInfo.noHanjaInText21,
+  ok("회독 칩·용어 툴팁(제21조 큰칸이동 vs 제17조의5 자금융통, 원문 textContent 불변)",
+    readInfo.hasBtn21 && readInfo.hasBtn175 && readInfo.h21 === "큰칸이동" && readInfo.txt21 === "이용" &&
+    readInfo.h175 === "자금융통" && readInfo.txt175 === "이용" && readInfo.h33 === "어림선불" && readInfo.noHanjaInText21,
     JSON.stringify(readInfo));
 
   // 3. 제21조 '이용' 마우스오버 → 팝오버 오픈 + '예산·권한표 보기' → #pk 에 25번 표 오픈
@@ -88,7 +88,7 @@ try {
     const p = document.querySelector(".fin-tip-pop");
     return { open: !!p && !p.hidden, text: p?.textContent || "", hasBtn: !!p?.querySelector('[data-fin-tbl="25"]') };
   });
-  ok("마우스오버 팝오버 오픈(移用 설명 + 표 보기 버튼)", pop1.open && pop1.text.includes("移用") && pop1.hasBtn, JSON.stringify(pop1));
+  ok("마우스오버 팝오버 오픈(큰 칸 이동 설명 + 표 보기 버튼)", pop1.open && pop1.text.includes("큰 칸 이동") && pop1.hasBtn, JSON.stringify(pop1));
 
   await page.click('.fin-tip-pop [data-fin-tbl="25"]');
   await sleep(300);
