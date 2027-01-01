@@ -40,7 +40,7 @@ if (typeof drawX === 'function'){
 }
 document.addEventListener('click', ev => {
   const b = ev.target.closest('[data-kbart]'); if (!b) return;
-  if (typeof openPeek === 'function') openPeek(kbPeekKey(b.dataset.kbart));
+  if (typeof openPeek === 'function') openPeek(kbPeekKey(b.dataset.kbart), !!b.closest('#pk'));
 });
 /* 회독·참조 패널: 기출에 나온 조문 배지(누르면 말바꾸기 함정·출제 초점 펼침) */
 function kbKeyFromPeek(ref){

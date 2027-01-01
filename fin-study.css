@@ -1,0 +1,71 @@
+/* ── 재무규정 예산 5구조·권한표(25번) + 회독 참조 칩 + 한자어 용어 툴팁 (fin-study.css) ── */
+.fb{display:grid;gap:10px}
+.fb-h{margin:12px 0 4px;font-size:.98rem;font-weight:800;color:var(--ink)}
+.fb-tree{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.fb-node{display:flex;flex-direction:column;gap:5px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--card);min-width:0}
+.fb-node.is-high{border-color:color-mix(in srgb,var(--red) 45%,var(--line));background:var(--red-bg)}
+.fb-node.is-mid{border-color:color-mix(in srgb,var(--warn, #d97706) 45%,var(--line))}
+.fb-node.is-low{border-color:color-mix(in srgb,var(--ok, #16a34a) 40%,var(--line))}
+.fb-n-top{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px}
+.fb-n-top b{font-size:1rem}
+.fb-lv{font-size:.74rem;font-weight:700;color:var(--mute)}
+.fb-n-act{font-size:.86rem;line-height:1.45}
+.fb-n-who{font-size:.83rem;line-height:1.45;margin-top:auto}
+.fb-n-ref{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.fb-foot{margin:2px 0 0}
+
+.fb-terms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.fb-tcard{padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--soft);min-width:0}
+.fb-t-h{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:4px;font-size:.92rem}
+.fb-han{display:inline-block;padding:1px 7px;border-radius:999px;background:var(--card);border:1px solid var(--line2);font-size:.75rem;font-weight:700;color:var(--red-d)}
+.fb-tcard p{margin:0;font-size:.86rem;line-height:1.55}
+
+.fb-tbl .fb-rank{white-space:nowrap;font-weight:700;text-align:center}
+.fb-tbl .fb-who{min-width:110px;font-weight:650}
+.fb-tbl .fb-refs{white-space:normal;min-width:96px}
+.fb .kbchip,.pk-tbl .kbchip{font-size:.76rem;min-height:26px;padding:1px 8px;margin:1px 2px 1px 0}
+
+.fb-memo{padding:12px 14px;border:1px solid color-mix(in srgb,var(--red) 35%,var(--line));border-radius:12px;background:var(--red-bg)}
+.fb-memo-h{font-size:.85rem;font-weight:800;color:var(--red-d);margin-bottom:6px}
+.fb-memo ol{margin:0;padding-left:1.3em;display:grid;gap:4px;font-size:.9rem;line-height:1.55}
+
+/* 회독·팝오버 표 열기 칩 */
+.fin-tbl-btn{display:inline-flex;align-items:center;gap:4px;min-height:28px;padding:2px 9px;border:1px solid var(--line2);border-radius:999px;background:var(--soft);color:var(--ink);font:inherit;font-size:.76rem;font-weight:700;cursor:pointer;white-space:nowrap;vertical-align:middle}
+.fin-tbl-btn:hover{border-color:var(--red);color:var(--red-d);background:var(--red-bg)}
+.art-h .fin-tbl-btn{margin-left:4px}
+
+/* 한자어 용어 툴팁: 원문 보기에서만 밑줄·위첨자 한자 표시, 가리기 모드에서는 완전 숨김 */
+body[data-rd="0"] #r-body .fin-tip,
+#pk[data-pkrd="0"] .fin-tip{border-bottom:1.5px dotted var(--red);cursor:help;border-radius:2px}
+body[data-rd="0"] #r-body .fin-tip:hover,
+body[data-rd="0"] #r-body .fin-tip:focus-visible,
+#pk[data-pkrd="0"] .fin-tip:hover,
+#pk[data-pkrd="0"] .fin-tip:focus-visible{background:var(--red-bg);outline:none}
+body[data-rd="0"] #r-body .fin-tip::after,
+#pk[data-pkrd="0"] .fin-tip::after{content:attr(data-hanja);font-size:.66em;font-weight:700;color:var(--red-d);margin-left:1px;vertical-align:super;line-height:0;opacity:.9}
+body:not([data-rd="0"]) #r-body .fin-tip,
+#pk:not([data-pkrd="0"]) .fin-tip{border-bottom:0;cursor:inherit;background:none}
+body:not([data-rd="0"]) #r-body .fin-tip::after,
+#pk:not([data-pkrd="0"]) .fin-tip::after{content:none}
+
+/* 플로팅 팝오버 */
+.fin-tip-pop{position:fixed;z-index:1200;width:max-content;max-width:min(340px,calc(100vw - 24px));padding:10px 12px;border:1px solid var(--line2);border-radius:12px;background:var(--card);color:var(--ink);box-shadow:0 10px 28px rgba(0,0,0,.18);line-height:1.5;font-size:.86rem}
+.fin-tip-pop[hidden]{display:none}
+.fin-tip-t{font-weight:800;font-size:.9rem;color:var(--red-d);margin-bottom:4px}
+.fin-tip-d{margin:0;color:var(--ink)}
+.fin-tip-act{margin-top:8px}
+
+/* 참조 패널 안 25번 표 */
+#pk-body .pk-tbl .fb-tree{grid-template-columns:repeat(2,minmax(0,1fr))}
+#pk-body .pk-tbl .fb-terms{grid-template-columns:1fr}
+#pk-body .pk-tbl .tw{overflow-x:auto}
+#pk-body .pk-tbl .fb-tbl th,#pk-body .pk-tbl .fb-tbl td{padding:6px 8px;font-size:.84rem}
+
+@media (max-width:900px){
+  .fb-tree{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:600px){
+  .fb-tree,.fb-terms{grid-template-columns:1fr}
+  .fb-node{padding:9px 10px}
+  .fb-tbl th,.fb-tbl td{padding:6px 7px;font-size:.83rem}
+}

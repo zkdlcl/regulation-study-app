@@ -7,6 +7,7 @@ import html
 import os
 import re
 
+import study_fin_budget
 import study_laws
 import study_personnel
 import study_wage
@@ -83,7 +84,7 @@ SUBJ_TITLE = {'보수운영규정': '누가 하나 (보수운영규정)', '재�
 # 표 번호 → 칩 분류 (subj = 주체 표, all = 어느 칩에서나 보임)
 CATS = {1: 'org', 2: 'org subj', 3: 'org', 4: 'org', 5: 'org', 6: 'op', 7: 'op', 8: 'op subj', 9: 'op', 10: 'op', 11: 'op',
         12: 'op', 13: 'op', 14: 'all', 15: 'pay subj', 16: 'fin subj', 17: 'aud subj', 18: 'pay', 19: 'org',
-        20: 'law', 21: 'law', 22: 'per', 23: 'op', 24: 'op'}
+        20: 'law', 21: 'law', 22: 'per', 23: 'op', 24: 'op', 25: 'fin subj'}
 # (조문 표시, 규정, 조문 키, 맡긴 사항, 원문 조각, 헷갈리는 곳 규정, 조문 키, 설명, 그 원문 조각)
 # 원문 조각은 빌드 때 조문 본문에 없으면 멈춘다. 「이 운영규정」이라고 자기를 부르는 보수·재무·감사·여비 문장은 위임이 아니라 넣지 않는다.
 OPS = [
@@ -319,6 +320,7 @@ def extend(table, arts, root):
     by[22] = anchor(study_personnel.section(arts))
     by[23] = anchor(disc_table(arts))
     by[24] = anchor(rule_deleg_table(arts))
+    by[25] = anchor(study_fin_budget.section(arts))
     by[14] = by[14].replace('>14. 백지 복원<', '>✍ 백지 복원<', 1)
     order = [n for n in sorted(by) if n != 14] + [14]
     chips = ''.join(f'<button class="chip{" on" if k == "all" else ""}" data-tcat="{k}" aria-pressed="{str(k == "all").lower()}">{t}</button>' for k, t in CHIPS)

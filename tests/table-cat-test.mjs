@@ -19,7 +19,7 @@ try {
 
   await ev(() => showTab("table")); await sleep(300);
   ok("칩 9개", (await ev(() => document.querySelectorAll("#p-table .tchips [data-tcat]").length)) === 9);
-  ok("기본 전체 24개 표", (await shown()).length === 24);
+  ok("기본 전체 25개 표", (await shown()).length === 25);
   ok("운영규정 위임 표", await ev(() => {
     const h = document.getElementById("table-19");
     const t = h && h.closest(".tsec").innerText;
@@ -32,7 +32,7 @@ try {
 
   await ev(() => document.querySelector('[data-tcat="subj"]').click());
   const subj = await shown();
-  ok("주체 칩: 2·8·15·16·17 + 백지", JSON.stringify(subj) === JSON.stringify(["table-2", "table-8", "table-15", "table-16", "table-17", "table-14"]), subj.join(","));
+  ok("주체 칩: 2·8·15·16·17·25 + 백지", JSON.stringify(subj) === JSON.stringify(["table-2", "table-8", "table-15", "table-16", "table-17", "table-25", "table-14"]), subj.join(","));
   ok("칩 aria-pressed", await ev(() => document.querySelector('[data-tcat="subj"]').getAttribute("aria-pressed") === "true"));
   await page.screenshot({ path: "tests/table-cat-subj.png" });
 
@@ -134,7 +134,8 @@ try {
   for (const [w, h, n] of [[820, 1180, "port"], [390, 844, "phone"]]) {
     await page.setViewport({ width: w, height: h });
     await ev(() => document.querySelector('[data-tcat="fin"]').click()); await sleep(200);
-    ok(`${n} 가로 넘침 없음`, await ev(() => document.documentElement.scrollWidth <= innerWidth + 1));
+    const finShown = await shown();
+    ok(`${n} 재무 칩: 16·25 + 백지 및 가로 넘침 없음`, JSON.stringify(finShown) === JSON.stringify(["table-16", "table-25", "table-14"]) && await ev(() => document.documentElement.scrollWidth <= innerWidth + 1), finShown.join(","));
     await ev(() => document.getElementById("table-16").scrollIntoView());
     await page.screenshot({ path: `tests/table-cat-fin-${n}.png` });
     await ev(() => { document.querySelector('[data-tcat="org"]').click(); document.getElementById("table-19").scrollIntoView(); });
