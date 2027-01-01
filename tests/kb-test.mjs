@@ -86,38 +86,44 @@ if (artTrap) {
     const art = document.getElementById("a-" + k), b = art.querySelector(".kbb"), box = art.querySelector(".kb-art-box");
     const first = D.kb.arts[k].t[0];
     const txt = box ? box.textContent : "";
+    const yrEl = box ? box.querySelector(".kb-yr") : null;
     return {
       open: !!box && !box.hidden,
       exp: b.getAttribute("aria-expanded"),
       hasOrigOrAlt: (first[0] ? txt.includes(first[0]) : true) && (first[1] ? txt.includes(first[1]) : true),
       liCount: box ? box.querySelectorAll(".kbtraps li").length : 0,
       hasLn: box ? !!box.querySelector(".ln") : false,
+      labelOk: txt.includes("원문 → 바꾼 선지"),
+      yrOk: !yrEl || /^'\d{2}/.test(yrEl.textContent.trim()),
+      hlCount: art.querySelectorAll("mark.kb-hl").length,
+      inlCount: art.querySelectorAll(".kb-inline").length,
+      inlInBReal: !!art.querySelector(".b-real .kb-inline"),
     };
   }, artTrap);
-  ok("원문 모드 배지 클릭 → 함정 드로어 펼침", opened.open && opened.exp === "true" && opened.hasOrigOrAlt && opened.liCount > 0 && !opened.hasLn, JSON.stringify(opened));
+  ok("원문 모드 배지 클릭 → 함정 드로어·하이라이트·인라인 칩", opened.open && opened.exp === "true" && opened.hasOrigOrAlt && opened.liCount > 0 && !opened.hasLn && opened.labelOk && opened.yrOk && opened.hlCount > 0 && opened.inlCount > 0 && !opened.inlInBReal, JSON.stringify(opened));
 
   await page.evaluate(() => setMode("1")); await sleep(200);
   const hid1 = await page.evaluate((k) => {
     const art = document.getElementById("a-" + k), b = art.querySelector(".kbb"), box = art.querySelector(".kb-art-box");
-    return { exists: !!box, hidden: !box || box.hidden, exp: b.getAttribute("aria-expanded") };
+    return { exists: !!box, hidden: !box || box.hidden, exp: b.getAttribute("aria-expanded"), rem: art.querySelectorAll("mark.kb-hl, .kb-inline").length };
   }, artTrap);
-  ok("가리기 모드 전환 → 함정 드로어 자동 닫힘", hid1.hidden && hid1.exp === "false", JSON.stringify(hid1));
+  ok("가리기 모드 전환 → 함정 드로어·하이라이트 자동 제거", hid1.hidden && hid1.exp === "false" && hid1.rem === 0, JSON.stringify(hid1));
 
   await page.evaluate((k) => document.getElementById("a-" + k).querySelector(".kbb").click(), artTrap); await sleep(200);
   const hid2 = await page.evaluate((k) => {
     const art = document.getElementById("a-" + k), b = art.querySelector(".kbb"), box = art.querySelector(".kb-art-box");
-    return { hidden: !box || box.hidden, exp: b.getAttribute("aria-expanded") };
+    return { hidden: !box || box.hidden, exp: b.getAttribute("aria-expanded"), rem: art.querySelectorAll("mark.kb-hl, .kb-inline").length };
   }, artTrap);
-  ok("가리기 모드에서 배지 클릭 → 열리지 않음", hid2.hidden && hid2.exp === "false", JSON.stringify(hid2));
+  ok("가리기 모드에서 배지 클릭 → 열리지 않음", hid2.hidden && hid2.exp === "false" && hid2.rem === 0, JSON.stringify(hid2));
 
   await page.evaluate(() => setMode("0")); await sleep(150);
   await page.evaluate((k) => document.getElementById("a-" + k).querySelector(".kbb").click(), artTrap); await sleep(150);
   await page.evaluate((k) => document.getElementById("a-" + k).querySelector(".kb-art-close").click(), artTrap); await sleep(150);
   const closed = await page.evaluate((k) => {
     const art = document.getElementById("a-" + k), b = art.querySelector(".kbb"), box = art.querySelector(".kb-art-box");
-    return { hidden: !!box && box.hidden, exp: b.getAttribute("aria-expanded") };
+    return { hidden: !!box && box.hidden, exp: b.getAttribute("aria-expanded"), rem: art.querySelectorAll("mark.kb-hl, .kb-inline").length };
   }, artTrap);
-  ok("닫기 버튼으로 함정 드로어 접힘", closed.hidden && closed.exp === "false", JSON.stringify(closed));
+  ok("닫기 버튼으로 함정 드로어·하이라이트 원복", closed.hidden && closed.exp === "false" && closed.rem === 0, JSON.stringify(closed));
 
   await page.evaluate((k) => openPeek("a|" + k), artTrap); await sleep(500);
   const pkPre = await page.evaluate((k) => {
@@ -128,15 +134,27 @@ if (artTrap) {
   await page.evaluate(() => document.querySelector("#pk-ti .kbb").click()); await sleep(200);
   const pkOpen = await page.evaluate(() => {
     const box = document.querySelector("#pk-body .kb-art-box"), b = document.querySelector("#pk-ti .kbb");
-    return { open: !!box && !box.hidden, exp: b && b.getAttribute("aria-expanded"), n: box ? box.querySelectorAll(".kbtraps li").length : 0 };
+    return {
+      open: !!box && !box.hidden,
+      exp: b && b.getAttribute("aria-expanded"),
+      n: box ? box.querySelectorAll(".kbtraps li").length : 0,
+      hl: document.querySelectorAll("#pk-body mark.kb-hl").length,
+      inl: document.querySelectorAll("#pk-body .kb-inline").length,
+      inlInBReal: !!document.querySelector("#pk-body .b-real .kb-inline"),
+    };
   });
-  ok("참조 패널 배지 클릭 → 함정 드로어 펼침", pkOpen.open && pkOpen.exp === "true" && pkOpen.n > 0, JSON.stringify(pkOpen));
+  ok("참조 패널 배지 클릭 → 함정 드로어·하이라이트 펼침", pkOpen.open && pkOpen.exp === "true" && pkOpen.n > 0 && pkOpen.hl > 0 && pkOpen.inl > 0 && !pkOpen.inlInBReal, JSON.stringify(pkOpen));
+  await page.evaluate(() => { const m = document.querySelector('#pk [data-pkmode="1"]'); if (m) m.click(); else document.getElementById("pk").dataset.pkrd = "1"; }); await sleep(350);
+  const pkHid = await page.evaluate(() => ({ rem: document.querySelectorAll("#pk-body mark.kb-hl, #pk-body .kb-inline").length }));
+  ok("참조 패널 가리기 전환 → 하이라이트 제거", pkHid.rem === 0, JSON.stringify(pkHid));
+  await page.evaluate(() => { const m = document.querySelector('#pk [data-pkmode="0"]'); if (m) m.click(); else document.getElementById("pk").dataset.pkrd = "0"; }); await sleep(350);
+  await page.evaluate(() => document.querySelector("#pk-ti .kbb").click()); await sleep(200);
   await page.evaluate(() => document.querySelector("#pk-body .kb-art-close").click()); await sleep(150);
   const pkClosed = await page.evaluate(() => {
     const box = document.querySelector("#pk-body .kb-art-box"), b = document.querySelector("#pk-ti .kbb");
-    return { hidden: !!box && box.hidden, exp: b && b.getAttribute("aria-expanded") };
+    return { hidden: !!box && box.hidden, exp: b && b.getAttribute("aria-expanded"), rem: document.querySelectorAll("#pk-body mark.kb-hl, #pk-body .kb-inline").length };
   });
-  ok("참조 패널 닫기 버튼으로 접힘", pkClosed.hidden && pkClosed.exp === "false", JSON.stringify(pkClosed));
+  ok("참조 패널 닫기 버튼으로 접힘·하이라이트 원복", pkClosed.hidden && pkClosed.exp === "false" && pkClosed.rem === 0, JSON.stringify(pkClosed));
   await page.evaluate(() => closePeek());
 }
 
@@ -150,6 +168,41 @@ if (artEmpty) {
 } else {
   ok("함정 없는 운영규정 기출 조문 없음(생략)", true);
 }
+
+// 감사운영규정 제2조·제6조(중복 구간 오답 2건) 확인 + 다크 모드 스크린샷
+await page.evaluate(async () => {
+  document.documentElement.dataset.theme = "dark";
+  if (typeof loadLaw === "function") await loadLaw("감사운영규정");
+  R.law = "감사운영규정"; R.topic = "0"; showTab("read");
+});
+await sleep(900);
+const aud = await page.evaluate(() => {
+  const a2 = document.getElementById("a-감사운영규정:2");
+  const a6 = document.getElementById("a-감사운영규정:6");
+  if (!a2 || !a6) return { ok: false };
+  a2.querySelector(".kbb")?.click();
+  a6.querySelector(".kbb")?.click();
+  a2.scrollIntoView({ block: "start" });
+  return {
+    ok: true,
+    a2Hl: a2.querySelectorAll("mark.kb-hl").length,
+    a2Inl: [...a2.querySelectorAll(".kb-inline")].map(x => x.textContent.trim()),
+    a2Loc: [...a2.querySelectorAll(".kb-loc")].map(x => x.textContent.trim()),
+    a6Hl: a6.querySelectorAll("mark.kb-hl").length,
+    a6Inl: [...a6.querySelectorAll(".kb-inline")].map(x => x.textContent.trim()),
+    a6Nested: !!a6.querySelector("mark.kb-hl mark.kb-hl"),
+    a6InBReal: !!a6.querySelector(".b-real .kb-inline"),
+  };
+});
+await sleep(300);
+ok("감사운영규정 제2조·제6조 하이라이트·위치·중복 병합", aud.ok && aud.a2Hl >= 1 && aud.a2Loc.includes("3호") && aud.a6Hl >= 2 && !aud.a6Nested && !aud.a6InBReal, JSON.stringify(aud));
+await page.screenshot({ path: "kb-audit-dark.png" });
+await page.evaluate(() => {
+  const a6 = document.getElementById("a-감사운영규정:6");
+  if (a6) a6.scrollIntoView({ block: "start" });
+});
+await sleep(200);
+await page.screenshot({ path: "kb-audit6-dark.png" });
 
 ok("페이지 오류 없음", errors.length === 0, errors.join(" | "));
 

@@ -100,24 +100,41 @@ for _r in _kb['items'].values():
         _orig = _tr.get('orig', '')
         _alt = _tr.get('alt', '')
         _why = _p.get('why', '')
+        _quote = _p.get('quote', '')
         _bucket = _art_traps.setdefault(_ak, {})
         _tk = (_orig, _alt)
         if _tk not in _bucket:
-            _bucket[_tk] = [_orig, _alt, _why, [_yr] if _yr else []]
+            _bucket[_tk] = [_orig, _alt, _why, [_yr] if _yr else [], _quote]
         else:
             if not _bucket[_tk][2] and _why:
                 _bucket[_tk][2] = _why
             if _yr and _yr not in _bucket[_tk][3]:
                 _bucket[_tk][3].append(_yr)
+            if not _bucket[_tk][4] and _quote:
+                _bucket[_tk][4] = _quote
+def _kb_trap_ctx(o, q, art_txt):
+    if not o or not q or art_txt.count(o) <= 1:
+        return ''
+    _pos = q.find(o)
+    if _pos < 0:
+        return ''
+    _s = max(0, _pos - 16)
+    _e = min(len(q), _pos + len(o) + 16)
+    return re.sub(r'\s+', ' ', q[_s:_e]).strip()
 def _kb_art_entry(k, v):
     _ent = {'n': v['n'], 'y': v['years']}
     if v.get('focus'):
         _ent['f'] = [fk for fk, _ in sorted(v['focus'].items(), key=lambda x: (-x[1], x[0]))[:4]]
     if k in _art_traps:
-        _ent['t'] = sorted(
-            ([o, al, w, sorted(ys)] for o, al, w, ys in _art_traps[k].values()),
-            key=lambda x: (-(max(x[3]) if x[3] else 0), x[0], x[1])
-        )
+        _art_txt = (_A.get(k) or {}).get('text', '')
+        _tlist = []
+        for o, al, w, ys, q in _art_traps[k].values():
+            _ctx = _kb_trap_ctx(o, q, _art_txt)
+            _row = [o, al, w, sorted(ys)]
+            if _ctx:
+                _row.append(_ctx)
+            _tlist.append(_row)
+        _ent['t'] = sorted(_tlist, key=lambda x: (-(max(x[3]) if x[3] else 0), x[0], x[1]))
     return _ent
 D['kb'] = {
     'items': {i: {'f': r['form'], 'lv': r['level'], 'c': bool(r.get('case')), 'st': r['status'], 'a': r.get('arts', []),
