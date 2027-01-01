@@ -233,7 +233,11 @@ const OPStudy = (() => {
   },true);
   document.addEventListener('click',e=>{
     const rng=e.target.closest('[data-om-range]');if(rng){launch(R.law,R.topic);return;}
-    const global=e.target.closest('[data-om-global]');if(global){launch();return;}
+    const global=e.target.closest('[data-om-global]');if(global){
+      if(document.querySelector('#p-read.on') && typeof R!=='undefined' && subjects.includes(R.law)){launch(R.law,R.topic||'0');return;}
+      if(document.querySelector('#p-ask.on') && typeof S!=='undefined' && S.askp && !S.askp.next && subjects.includes(S.askp.law)){launch(S.askp.law,S.askp.topic||'0');return;}
+      launch();return;
+    }
     if(e.target.closest('[data-om-launch]')){launch();return;}
     const b=e.target.closest('#op-map button');if(!b)return;
     if(b.hasAttribute('data-om-close')){close();return;}

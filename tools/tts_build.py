@@ -18,6 +18,8 @@ LAWS = [
     {'law': '보수운영규정', 'id': 'compensation', 'dir': '보수운영규정'},
     {'law': '인사관리시행규칙', 'id': 'personnel', 'dir': '인사관리시행규칙'},
     {'law': '여비규정', 'id': 'travel', 'dir': '여비규정'},
+    {'law': '재무규정', 'id': 'finance', 'dir': '재무규정'},
+    {'law': '감사운영규정', 'id': 'audit', 'dir': '감사운영규정'},
 ]
 # 긴 장을 4~6분 의미 묶음으로 분할 (None 은 해당 장의 나머지 모든 조문)
 CHAPTER_SPLITS = {
@@ -38,6 +40,19 @@ CHAPTER_SPLITS = {
             ('제3장 직원임용 ② 전보·임명장·사원증', {'17', '19', '20', '22', '23'}),
             ('제3장 직원임용 ③ 징계양정·집행', {'24', '24의2', '24의3', '24의4', '25'}),
             ('제3장 직원임용 ④ 말소·입후보·정년·공로연수', None),
+        ],
+    },
+    'finance': {
+        '제2장 예산': [
+            ('제2장 예산 ① 편성·구분·계속비·예비비', {'11', '12', '13', '14', '15', '16'}),
+            ('제2장 예산 ② 적립금·준비금·기부금', {'17', '17의2', '17의3', '17의4', '17의5', '17의6', '18', '18의2'}),
+            ('제2장 예산 ③ 이월·추경·전용·예산불성립', None),
+        ],
+    },
+    'audit': {
+        '제1장 총칙': [
+            ('제1장 총칙 ① 정의·대상·목적과 직무', {'1', '2', '3', '4', '5'}),
+            ('제1장 총칙 ② 종류·주기·방법·독립성·지원', None),
         ],
     },
 }
@@ -71,7 +86,7 @@ def ordinals(s):
 def spoken(s):
     """눈으로 읽는 표기를 귀로 듣는 표기로. 내용 낱말은 바꾸지 않는다."""
     s = re.sub(r'[<＜〈]\s*(개정|신설|삭제|전문개정|본조신설)[^>＞〉]*[>＞〉]', '', s)
-    s = re.sub(r'\[\s*(개정|신설|전문개정|본조신설)[^\]]*\]', '', s)
+    s = re.sub(r'\[\s*(개정|신설|삭제|전문개정|전부개정|일부개정|본조신설|본조개정|제목개정)[^\]]*\]', '', s)
     # '[묶음 ①]' 같은 분류 표기 정리
     s = re.sub(r'\[([^\]]+)\]', lambda m: m[1] + ', ', s)
     for i, ch in enumerate(CIRC, 1):
@@ -198,16 +213,18 @@ def qa_tracks(law):
 
 
 async def fetch(voice, text, path):
-    for i in range(4):
+    for i in range(6):
         try:
             buf = bytearray()
             async for c in edge_tts.Communicate(text, voice).stream():
                 if c['type'] == 'audio': buf += c['data']
             if not buf: raise RuntimeError('빈 음성')
             open(path, 'wb').write(buf)
+            await asyncio.sleep(0.25)
             return
         except Exception as e:
-            print('재시도', i + 1, e); await asyncio.sleep(2 * (i + 1))
+            wait = min(20, 2 * (i + 1))
+            print('재시도', i + 1, wait, 's', e); await asyncio.sleep(wait)
     sys.exit('음성 생성 실패: ' + text[:40])
 
 
@@ -247,9 +264,13 @@ def load_existing_podcasts(man_path):
 async def build(dry, only=None):
     os.makedirs(CACHE, exist_ok=True)
     script = []
-    targets = [l for l in LAWS if only is None or l['id'] == only]
-    if only is not None and not targets:
-        sys.exit(f'알 수 없는 규정 id: {only}')
+    if only is None:
+        targets = LAWS
+    else:
+        only_set = {x.strip() for x in only.split(',') if x.strip()}
+        targets = [l for l in LAWS if l['id'] in only_set]
+        if not targets:
+            sys.exit(f'알 수 없는 규정 id: {only}')
     for law in targets:
         tracks = law_tracks(law) + qa_tracks(law)
         print(f"=== {law['law']} ({len(tracks)}트랙) ===")
@@ -258,7 +279,7 @@ async def build(dry, only=None):
             print(f"  {n:02d} [{t['kind']}] {t['title']} ({marks_cnt}표지)")
             script += [f"### {law['law']} | {t['title']}"] + [f"[{v[9:11]}] {x}" for v, x, _, _ in t['segs']]
         if dry: continue
-        sem = asyncio.Semaphore(4); jobs = []
+        sem = asyncio.Semaphore(2); jobs = []
         cp = lambda v, x: os.path.join(CACHE, hashlib.sha1(f'{v}|{x}'.encode()).hexdigest()[:16] + '.mp3')
 
         async def one(v, x, p):

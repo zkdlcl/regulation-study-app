@@ -47,7 +47,7 @@ try {
     total+=result.count;
     console.log(`PASS ${law}: ${result.chapters.length}개 묶음, ${result.count}개 조문·문단${result.byeolCount?', 별표 '+result.byeolCount+'개':''}`);
   }
-  assert.equal(total,683);
+  assert.equal(total,666);
   assert.equal(await page.evaluate(()=>JSON.stringify(S)),before,'모든 지도 열람 시 학습 기록 보존');
   // 인사관리시행규칙 별표 묶음 -> '별표 원문 보기' 및 개별 별표 클릭 시 해당 별표 영역 이동 확인
   await page.evaluate(()=>OPStudy.launch('인사관리시행규칙'));

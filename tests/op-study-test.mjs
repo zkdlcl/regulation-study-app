@@ -52,6 +52,16 @@ try {
  await p.evaluate(() => showTab('today'));
  assert.equal(await p.$$eval('[data-om-launch]',es => es.length),1);
  console.log('PASS Escape·닫기·다시 열기·원문 연결, 기존 회독 화면 유지');
+ await p.evaluate(() => { R.law='재무규정'; R.topic='0'; showTab('read'); });
+ await click('[data-om-global]');
+ await p.waitForFunction(() => document.querySelector('#op-map[open] .om-nav') && !document.querySelector('#op-map .om-loading'));
+ assert.equal(await p.$eval('#om-title',e => e.textContent),'재무규정 한눈에');
+ assert.equal(await p.$eval('.om-laws [data-om-law="재무규정"]',e => e.getAttribute('aria-pressed')),'true');
+ await click('[data-om-close]');
+ assert.equal(await p.evaluate(() => R.law),'재무규정');
+ assert.equal(await p.evaluate(() => JSON.stringify(S)),snapshot,'회독 중 헤더 구조도 열람은 학습기록 변경 없음');
+ await p.evaluate(() => showTab('today'));
+ console.log('PASS 회독 중 헤더 구조도 클릭 시 현재 회독 규정(재무규정) 표시');
  await p.setViewport({width:390,height:844});
  assert.ok(await p.evaluate(() => document.documentElement.scrollWidth<=innerWidth+1));
  await p.screenshot({path:'tests/op-map-today-mobile.png',fullPage:true});
