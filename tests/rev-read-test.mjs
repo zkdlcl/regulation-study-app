@@ -309,6 +309,37 @@ await sleep(350);
 const bosuSkip = await ev(() => candArts().map((a) => artId(a)).includes("보수운영규정:11"));
 ok("보수운영규정 candArts에서 숨김 삭제 조문(11조) 제외", !bosuSkip, String(bosuSkip));
 
+/* ── 재무규정 제7조 개정 삭제 줄(.ln.it.del-recent.del-rev27) 번호 돌출·겹침 회귀 방지 ── */
+await ev(async () => {
+  await loadLaw("재무규정");
+  R.law = "재무규정"; R.topic = "0"; drawRead();
+});
+await sleep(350);
+const finDel = await ev(() => {
+  const a7 = document.getElementById("a-재무규정:7");
+  if (!a7) return { found: false, rows: [] };
+  const rows = [...a7.querySelectorAll(".ln.it.del-recent.del-rev27")].map((ln) => {
+    const lno = ln.querySelector(".lno");
+    const badge = ln.querySelector(".del-rev-badge");
+    const rLn = ln.getBoundingClientRect();
+    const rNo = lno ? lno.getBoundingClientRect() : null;
+    const rBd = badge ? badge.getBoundingClientRect() : null;
+    return {
+      txt: (lno ? lno.textContent.trim() : ""),
+      indent: getComputedStyle(ln).textIndent,
+      insideLeft: !!rNo && rNo.left >= rLn.left + 6,
+      noOverlap: !!rNo && !!rBd && rNo.right <= rBd.left,
+      gap: rNo ? Math.round(rNo.left - rLn.left) : null,
+      noRight: rNo ? Math.round(rNo.right) : null,
+      badgeLeft: rBd ? Math.round(rBd.left) : null,
+    };
+  });
+  return { found: true, rows };
+});
+ok("재무규정 제7조 개정 삭제 줄(1·5호) text-indent 0 및 번호 안쪽·겹침 없음",
+  finDel.found && finDel.rows.length === 2 && finDel.rows.every((r) => r.indent === "0px" && r.insideLeft && r.noOverlap),
+  JSON.stringify(finDel));
+
 ok("페이지 오류 없음", errors.length === 0, errors.join(" | "));
 console.log(res.join("\n"));
 await browser.close();

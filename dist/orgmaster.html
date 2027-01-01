@@ -2280,11 +2280,23 @@ body #pk[data-pkrd="3"] .b[data-blank]::after,
 #pk-body .rev27-box .rv-cmp{grid-template-columns:1fr}
 
 /* 최근(2026~2027) 개정 삭제 줄 인라인 표시 */
-.ln.del-recent{display:flex;flex-wrap:wrap;align-items:center;gap:6px;color:var(--mute)}
+:is(.art,.pk-art) .ln.del-recent,
+.ln.del-recent{
+  display:flex;flex-wrap:wrap;align-items:center;gap:6px;color:var(--mute);
+  text-indent:0;
+}
+:is(.art,.pk-art) .ln.del-recent .lno{text-indent:0;flex:0 0 auto}
+:is(.art,.pk-art) .ln.it.del-recent{padding-left:.2em}
+:is(.art,.pk-art) .ln.it2.del-recent{padding-left:.6em}
+:is(.art,.pk-art) .ln.it3.del-recent{padding-left:.6em}
+:is(.art,.pk-art) .ln.del-recent.del-rev27,
 .ln.del-recent.del-rev27{
   background:color-mix(in srgb,var(--warn) 10%,transparent);
-  border-left:3px solid var(--red);padding:3px 8px;border-radius:6px;margin:3px 0
+  border-left:3px solid var(--red);padding:4px 10px;border-radius:6px;margin:4px 0;
 }
+:is(.art,.pk-art) .ln.it.del-recent.del-rev27{margin-left:.2em;padding:4px 10px}
+:is(.art,.pk-art) .ln.it2.del-recent.del-rev27{margin-left:1.1em;padding:4px 10px}
+:is(.art,.pk-art) .ln.it3.del-recent.del-rev27{margin-left:2.1em;padding:4px 10px}
 .ln.del-recent .amend{display:none !important}
 
 .del-rev-badge{
