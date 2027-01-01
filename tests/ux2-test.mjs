@@ -139,6 +139,30 @@ ok("지난 날 보기", await page.evaluate(() => /오늘의 목표 과제/.test
 await page.evaluate(() => { dayIdx = null; renderers.today(); });
 await sleep(200);
 
+/* ── split3 어절 분리 회귀 ── */
+const spRes = await page.evaluate(() => {
+  const cases = [
+    ["위법부당하거나", ["위법부당", "하거나"]],
+    ["부적당하다고", ["부적당", "하다고"]],
+    ["부당하다고", ["부당", "하다고"]],
+    ["공격당하지", ["공격", "당하지"]],
+    ["박탈당한", ["박탈", "당한"]],
+    ["해당하는", null],
+  ];
+  const split = cases.map(([w, exp]) => ({ w, got: split3(w), exp }));
+  const box = document.createElement("div");
+  box.innerHTML = '<div class="ln">감사결과 위법부당하거나 개선이 필요하다</div>';
+  clozeIn(box, 3, true);
+  const blanks = [...box.querySelectorAll(".b")].map((b) => b.textContent);
+  return { split, hasBlank: blanks.includes("위법부당"), blanks };
+});
+ok(
+  "split3 당하- 오분리 방지",
+  spRes.split.every((c) => JSON.stringify(c.got) === JSON.stringify(c.exp)),
+  JSON.stringify(spRes.split.filter((c) => JSON.stringify(c.got) !== JSON.stringify(c.exp)))
+);
+ok("clozeIn(all=true) 위법부당 통째로 가림", spRes.hasBlank, JSON.stringify(spRes.blanks));
+
 /* ── 회귀 ── */
 for (const t of ["today", "read", "bt", "quiz", "exam", "rev", "find", "cho", "table", "lab", "ask"]) { await page.evaluate((id) => showTab(id), t); await sleep(150); }
 const real = errors.filter((e) => !/Failed to load resource|favicon/.test(e));
