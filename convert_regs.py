@@ -35,6 +35,7 @@ RX = re.compile(
 )
 LEAD = re.compile(r'^(?:[①-⑳]|\d+(?:-[a-zA-Z0-9]+|의\d+)?\.(?=\s|[가-힣<「])|[가-힣]\.(?=\s)|\d+\)(?=\s)|\(\d+\)|[가-힣]\)(?=\s)|[-·ㆍ○●▶◦])\s*')
 AMEND = re.compile(r'^<((?:개정|신설|삭제|전문개정|본조신설|폐지|종전|이동)[^<>]*|\d{4}\.[^<>]*)>$')
+AMEND_BR = re.compile(r'^\[((?:본조개정|본조신설|본조삭제|전문개정|제목개정|개정|신설|삭제|폐지|종전|이동)\s+\d{4}\.[^\[\]]*)\]$')
 
 
 def esc(s):
@@ -92,7 +93,7 @@ def _tbl_iter(text):
 def inline(line):
     lm = LEAD.match(line)
     lead, rest = (lm.group(0), line[lm.end():]) if lm else ('', line)
-    parts = re.split(r'(</?strong>|<[^<>]{1,120}>)', rest)
+    parts = re.split(r'(</?strong>|<[^<>]{1,120}>|\[(?:본조개정|본조신설|본조삭제|전문개정|제목개정|개정|신설|삭제|폐지|종전|이동)\s+\d{4}\.[^\[\]]*\])', rest)
     if lead:
         core = lead.rstrip()
         tail = lead[len(core):]
@@ -108,6 +109,8 @@ def inline(line):
             out.append('</b>')
         elif AMEND.match(p):
             out.append(f'<span class="amend">&lt;{esc(AMEND.match(p).group(1))}&gt;</span>')
+        elif AMEND_BR.match(p):
+            out.append(f'<span class="amend">[{esc(AMEND_BR.match(p).group(1))}]</span>')
         elif p.startswith('<') and p.endswith('>') and len(p) <= 122 and re.match(r'^<[^<>]+>$', p):
             out.append(esc(p))
         else:
@@ -150,7 +153,10 @@ def text_html(text):
             prev_sub = prefix
         else:
             prev_sub = None
-        rows.append(f'<div class="{cls}">{inline(line)}</div>')
+        inner = inline(line)
+        if re.search(r'<span class="amend">\[', inner) and not re.sub(r'<span class="amend">.*?</span>', '', inner, flags=re.S).strip():
+            cls += ' ln-amend'
+        rows.append(f'<div class="{cls}">{inner}</div>')
     return ''.join(rows)
 
 

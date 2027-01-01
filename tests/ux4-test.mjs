@@ -35,6 +35,29 @@ ok("개정표시 버튼으로 켜기 + 저장", am1.vis > 0 && am1.label.include
 await click("#fab-amend");
 ok("다시 끄기", await page.evaluate(() => [...document.querySelectorAll("#r-body .amend")].filter((e) => e.offsetParent !== null).length === 0));
 
+// 대괄호 개정 이력([본조개정 …]) 기본 숨김 및 토글 확인
+await click('#r-law [data-law="재무규정"]'); await sleep(500);
+await page.evaluate(() => document.querySelector('#r-chips [data-topic="0"]').click()); await sleep(500);
+const brFin0 = await page.evaluate(() => {
+  const el = document.querySelector('#a-재무규정\\:10 .ln-amend');
+  return { found: !!el, disp: el ? getComputedStyle(el).display : '', amendIn: !!el?.querySelector('.amend'), text: el?.textContent || '', madd: !!el?.querySelector('.ln-madd') };
+});
+ok("재무규정 제10조 [본조개정 2018.1.1] 기본 숨김 + 메모 버튼 없음", brFin0.found && brFin0.disp === "none" && brFin0.amendIn && !brFin0.madd && brFin0.text.includes("본조개정"), JSON.stringify(brFin0));
+await click("#fab-amend"); await sleep(200);
+const brFin1 = await page.evaluate(() => { const el = document.querySelector('#a-재무규정\\:10 .ln-amend'); return el ? getComputedStyle(el).display : ''; });
+ok("개정표시 ON 시 재무규정 [본조개정] 표시", brFin1 !== "" && brFin1 !== "none", brFin1);
+await click("#fab-amend"); await sleep(200);
+await click('#r-law [data-law="인사관리시행규칙"]'); await sleep(500);
+await page.evaluate(() => document.querySelector('#r-chips [data-topic="0"]').click()); await sleep(500);
+const brPer0 = await page.evaluate(() => {
+  const a = document.getElementById('a-인사관리시행규칙:23');
+  const sp = [...(a ? a.querySelectorAll('.amend') : [])].find((e) => e.textContent.includes('본조개정 2019.1.1'));
+  return { found: !!sp, disp: sp ? getComputedStyle(sp).display : '' };
+});
+ok("인사관리시행규칙 제23조③ [본조개정 2019.1.1] 기본 숨김", brPer0.found && brPer0.disp === "none", JSON.stringify(brPer0));
+await click('#r-law [data-law="조직법"]'); await sleep(400);
+await page.evaluate(() => document.querySelector('#r-chips [data-topic="0"]').click()); await sleep(400);
+
 // 목차 사이드바 (가로)
 const toc = await page.evaluate(() => { const a = document.getElementById("r-toc"); const cs = getComputedStyle(a); return { disp: cs.display, items: a.querySelectorAll(".toc-a").length, chs: a.querySelectorAll(".toc-ch").length, navHidden: getComputedStyle(document.querySelector(".cs-nav")).display === "none", w: a.getBoundingClientRect().width }; });
 ok("가로 화면: 목차 사이드바 표시", toc.disp === "block" && toc.items >= 20 && toc.chs >= 3 && toc.navHidden, JSON.stringify(toc));

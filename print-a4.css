@@ -29,7 +29,7 @@
   .fabs,.fab,.fab-mode,#pk,.pk,.pk-bg,.toast,.dlg,.modal,
   .rc,.rc-x,.chap-rc,.art-acts,.kb-bar,.kbx,.tts-bar,.tts-mini,.om-global,
   #rv-sub,.fsc,.bar,.h-bar,.btn-print,[data-print-btn],.print-hide,
-  .amend{display:none !important}
+  .amend,.ln-amend{display:none !important}
 
   /* 활성 탭만 풀폭으로 출력 */
   main,.wrap,.pane.on{max-width:none !important;width:100% !important;margin:0 !important;padding:0 !important;border:0 !important;box-shadow:none !important}

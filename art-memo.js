@@ -361,7 +361,7 @@ const ARTMEMO = (() => {
           el.classList.add('has-memo');
           el.appendChild(makeLinePin(fullKey));
           el.after(makeNoteEl(fullKey, lm, {cls: 'memo-line'}));
-        } else {
+        } else if (!el.classList.contains('ln-amend')){
           el.appendChild(makeLineAddBtn(fullKey));
         }
       });

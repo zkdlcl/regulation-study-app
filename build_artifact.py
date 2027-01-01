@@ -74,6 +74,10 @@ D['exMap'] = json.load(open(P(os.path.join('site', 'exmap.json')), encoding='utf
 # 새 규정 복습 카드 (스터디 1회독 차수 단위)
 cn = json.load(open(P(os.path.join('site', 'cards_new.json')), encoding='utf8'))
 D['cards'] = D['cards'] + cn['cards']
+_CARD_AMEND_BR = re.compile(r'\s*\[(?:본조개정|본조신설|본조삭제|전문개정|제목개정|개정|신설|삭제|폐지|종전|이동)\s+\d{4}\.[^\[\]]*\]')
+for _c in D['cards']:
+    if _c.get('q'):
+        _c['q'] = _CARD_AMEND_BR.sub('', _c['q']).strip()
 D['topics'].update(cn['topics'])
 D['cardUnits'] = cn['units']
 # 기출 근거 DB: 검사를 통과해야 빌드한다. 앱에는 필요한 부분만 줄여 넣는다
@@ -125,8 +129,16 @@ print('기출 근거 DB:', len(_kb['items']), '문항,', len(_kb['arts']), '조�
 # 빈칸 경계: 조직법·정관·운영규정(선배 앱 데이터)의 낱말 중간 빈칸 징계[의결] → [징계의결] (blankfix.py)
 from blankfix import fix_blanks, glued_left
 _flog = []
+_AMEND_BR_PAT = r'\[(?:본조개정|본조신설|본조삭제|전문개정|제목개정|개정|신설|삭제|폐지|종전|이동)\s+\d{4}\.[^\[\]]*\]'
+_AMEND_BR_LN = re.compile(r'<div class="ln">(' + _AMEND_BR_PAT + r')</div>')
+_AMEND_BR_INLINE = re.compile(r'(<span class="amend">.*?</span>)|(' + _AMEND_BR_PAT + r')', re.S)
+_HEAD_BR_NEW = re.compile(r'\s*\[본장신설\s+\d{4}\.[^\]]*\]')
 for a in D['articles']:
-    if a['type'] == 'a':
+    if a['type'] == 'h' and a.get('text'):
+        a['text'] = _HEAD_BR_NEW.sub('', a['text'])
+    elif a['type'] == 'a':
+        a['html'] = _AMEND_BR_LN.sub(r'<div class="ln ln-amend"><span class="amend">\1</span></div>', a['html'])
+        a['html'] = _AMEND_BR_INLINE.sub(lambda m: m.group(1) if m.group(1) else f'<span class="amend">{m.group(2)}</span>', a['html'])
         a['html'] = fix_blanks(a['html'], _flog)
         if glued_left(a['html']): sys.exit(f"빌드 멈춤: 낱말 중간 빈칸 {a['law']} {a['no']} {glued_left(a['html'])}")
 print('빈칸 경계 바로잡음', len(_flog), '곳:', ', '.join(sorted(set(_flog))))
