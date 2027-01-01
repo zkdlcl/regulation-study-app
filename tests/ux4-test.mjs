@@ -120,6 +120,26 @@ if (bx) {
   await click("#pk-x");
 } else res.push("SKIP  운영규정 별표 참조 없음");
 
+// 감사운영규정 맨 하단 여백: 마지막 조문(제24조 보칙)이 우하단 .fabs 스택 위에 온전히 노출
+await click('#r-law [data-law="감사운영규정"]'); await sleep(500);
+await page.evaluate(() => document.querySelector('#r-chips [data-topic="0"]').click()); await sleep(500);
+await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight)); await sleep(250);
+const btm = await page.evaluate(() => {
+  const arts = [...document.querySelectorAll("#r-body .art")];
+  const last = arts[arts.length - 1];
+  const fabs = document.querySelector(".fabs");
+  const pb = parseFloat(getComputedStyle(document.querySelector("main")).paddingBottom);
+  return {
+    found: !!last && !!fabs,
+    lastId: last && last.id,
+    pb,
+    artBottom: last ? Math.round(last.getBoundingClientRect().bottom) : null,
+    fabsTop: fabs ? Math.round(fabs.getBoundingClientRect().top) : null,
+  };
+});
+ok("맨 하단 여백: main padding-bottom ≥ 200px", btm.pb >= 200, JSON.stringify(btm));
+ok("맨 하단 여백: 마지막 조문이 우하단 FAB 위", btm.found && btm.artBottom <= btm.fabsTop, JSON.stringify(btm));
+
 // 오늘 탭 2단
 await page.evaluate(() => showTab("today")); await sleep(500);
 const td = await page.evaluate(() => { const p = document.getElementById("p-today"); const l = p.querySelector(".td-l"), r = p.querySelector(".td-r"); const lb = l.getBoundingClientRect(), rb = r.getBoundingClientRect(); return { cols: getComputedStyle(p).gridTemplateColumns.split(" ").length, lLeft: Math.round(lb.left), rLeft: Math.round(rb.left), lSch: !!l.querySelector(".sch"), rGoals: /오늘의 목표/.test(r.textContent) }; });

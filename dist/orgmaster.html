@@ -349,7 +349,7 @@ body:not(.show-amend) .amend, body:not(.show-amend) .ln-amend{display:none}
 button{touch-action:manipulation}
 .fab-mode .ft-full{display:none}
 .fab-mode .ft-short{display:inline;font-size:1.15rem}
-main{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+main{padding-bottom:calc(220px + env(safe-area-inset-bottom,0px))}
   .fab-mode{min-width:48px;padding:0 14px;justify-content:center}
 .fab-mode.fab-amend{bottom:calc(70px + env(safe-area-inset-bottom,0px))}
 .fab-mode.fab-amend[aria-pressed="true"]{background:var(--red);color:#fff}
@@ -357,7 +357,7 @@ main{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
 @media (min-width:768px){
   body{font-size:17px}
   .hd,.tabs,main{max-width:1100px}
-  main{padding:20px 28px}
+  main{padding-top:20px;padding-left:28px;padding-right:28px}
   .tab{padding:12px 18px;font-size:1rem}
   .chip,.rc,.fsc button,.cs button,.seg button,button.b-red,button.b-line{min-height:44px}
   .card,.rv-item,.fr2,.pk{padding:18px 22px}
@@ -1131,7 +1131,7 @@ body #pk[data-pkrd="1"] .b.b1.rev, body #pk[data-pkrd="2"] .b.rev, body #pk[data
 .tts-g>span{font-size:12.5px;width:46px;flex:none}
 .tts-chip{min-height:38px;padding:0 12px;border:1px solid var(--line2);border-radius:99px;background:transparent;color:var(--ink);font:inherit;font-size:13.5px;cursor:pointer}
 .tts-chip[aria-pressed="true"]{background:var(--red);border-color:var(--red);color:#fff}
-body.tts-open main{padding-bottom:calc(225px + env(safe-area-inset-bottom,0px))}
+body.tts-open main{padding-bottom:calc(380px + env(safe-area-inset-bottom,0px))}
 body.tts-open .fab-mode{bottom:calc(182px + env(safe-area-inset-bottom,0px))}
 body.tts-open .fab-mode.fab-amend{bottom:calc(242px + env(safe-area-inset-bottom,0px))}
 body.tts-open .fabs{bottom:calc(182px + env(safe-area-inset-bottom,0px))}

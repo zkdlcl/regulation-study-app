@@ -92,7 +92,7 @@ body:not(.show-amend) .amend, body:not(.show-amend) .ln-amend{display:none}
 button{touch-action:manipulation}
 .fab-mode .ft-full{display:none}
 .fab-mode .ft-short{display:inline;font-size:1.15rem}
-main{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+main{padding-bottom:calc(220px + env(safe-area-inset-bottom,0px))}
   .fab-mode{min-width:48px;padding:0 14px;justify-content:center}
 .fab-mode.fab-amend{bottom:calc(70px + env(safe-area-inset-bottom,0px))}
 .fab-mode.fab-amend[aria-pressed="true"]{background:var(--red);color:#fff}
@@ -100,7 +100,7 @@ main{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
 @media (min-width:768px){
   body{font-size:17px}
   .hd,.tabs,main{max-width:1100px}
-  main{padding:20px 28px}
+  main{padding-top:20px;padding-left:28px;padding-right:28px}
   .tab{padding:12px 18px;font-size:1rem}
   .chip,.rc,.fsc button,.cs button,.seg button,button.b-red,button.b-line{min-height:44px}
   .card,.rv-item,.fr2,.pk{padding:18px 22px}
