@@ -29,10 +29,11 @@ try {
   await page.reload({ waitUntil: "load" });
   await sleep(600);
 
-  // 1. 매니페스트 구조 검증 (보수 18트랙, 인사 18트랙, end 필드, 팟캐스트)
+  // 1. 매니페스트 구조 검증 (보수 18트랙, 인사 18트랙, 여비 10트랙, end 필드, 팟캐스트)
   const meta = await page.evaluate(() => {
     const comp = D.tts["보수운영규정"];
     const pers = D.tts["인사관리시행규칙"];
+    const trav = D.tts["여비규정"];
     return {
       compLen: comp?.tracks.length || 0,
       compLaw: comp?.tracks.filter((t) => t.kind === "law").length || 0,
@@ -43,12 +44,17 @@ try {
       persLaw: pers?.tracks.filter((t) => t.kind === "law").length || 0,
       persQa: pers?.tracks.filter((t) => t.kind === "qa").length || 0,
       persHasEnd: pers?.tracks.every((t) => t.marks.every((m) => typeof m.end === "number" && m.end >= m.t)) || false,
+      travLen: trav?.tracks.length || 0,
+      travLaw: trav?.tracks.filter((t) => t.kind === "law").length || 0,
+      travQa: trav?.tracks.filter((t) => t.kind === "qa").length || 0,
+      travHasEnd: trav?.tracks.every((t) => t.marks.every((m) => typeof m.end === "number" && m.end >= m.t)) || false,
     };
   });
   ok("보수운영규정 18트랙(원문9+Q&A8+팟캐스트1) + end 필드", meta.compLen === 18 && meta.compLaw === 9 && meta.compQa === 8 && meta.compPod === 1 && meta.compHasEnd, JSON.stringify(meta));
   ok("인사관리시행규칙 18트랙(원문9+Q&A9) + end 필드", meta.persLen === 18 && meta.persLaw === 9 && meta.persQa === 9 && meta.persHasEnd, JSON.stringify(meta));
+  ok("여비규정 10트랙(원문5+Q&A5) + end 필드", meta.travLen === 10 && meta.travLaw === 5 && meta.travQa === 5 && meta.travHasEnd, JSON.stringify(meta));
 
-  // 2. 오늘 탭에 3개 규정(국제인도법·보수운영규정·인사관리시행규칙) + 팟캐스트 표식
+  // 2. 오늘 탭에 4개 규정(국제인도법·보수운영규정·인사관리시행규칙·여비규정) + 팟캐스트 표식
   const quick = await page.evaluate(() => {
     const btns = [...document.querySelectorAll("#p-today .now-tts [data-tts-go]")];
     const compBtn = btns.find((b) => b.dataset.ttsGo === "보수운영규정");
@@ -57,7 +63,7 @@ try {
       compHasMic: !!compBtn && compBtn.textContent.includes("🎙"),
     };
   });
-  ok("오늘 탭 3개 규정 노출 + 보수 팟캐스트 🎙 표식", quick.laws.includes("보수운영규정") && quick.laws.includes("인사관리시행규칙") && quick.compHasMic, JSON.stringify(quick));
+  ok("오늘 탭 4개 규정 노출 + 보수 팟캐스트 🎙 표식", quick.laws.includes("보수운영규정") && quick.laws.includes("인사관리시행규칙") && quick.laws.includes("여비규정") && quick.compHasMic, JSON.stringify(quick));
 
   // 3. 보수운영규정 회독 열기 + 듣기 시작 + 실시간 하이라이트(.tts-cur)
   await page.evaluate(() => { R.law = "보수운영규정"; R.topic = "0"; showTab("read"); drawRead(); });
@@ -156,6 +162,32 @@ try {
     now: document.querySelector("#tts-now")?.textContent || "",
   }));
   ok("인사관리시행규칙 라디오 재생", pers.law === "인사관리시행규칙" && pers.playing && pers.now.length > 0, JSON.stringify(pers));
+
+  // 9. 여비규정 회독 전환 → 재생 + 실시간 하이라이트 + 기출 빈출 가상 라디오 큐 진입
+  await page.click('#tts-bar [data-t="close"]');
+  await page.evaluate(() => { R.law = "여비규정"; R.topic = "0"; showTab("read"); drawRead(); });
+  await sleep(500);
+  await page.click("#tts-fab");
+  await waitPlay(page);
+  await sleep(400);
+  const trav = await page.evaluate(() => ({
+    law: TTS.st.law,
+    playing: !TTS.A.paused && TTS.A.currentTime > 0,
+    cur: document.querySelector("#r-body .art.tts-cur")?.id || "",
+    now: document.querySelector("#tts-now")?.textContent || "",
+  }));
+  ok("여비규정 라디오 재생 + 실시간 하이라이트", trav.law === "여비규정" && trav.playing && trav.cur.startsWith("a-여비규정:") && trav.now.length > 0, JSON.stringify(trav));
+  await page.click('#tts-bar [data-t="list"]');
+  await sleep(150);
+  await page.click('#tts-list [data-vq="hot"]');
+  await waitPlay(page);
+  await sleep(400);
+  const travVq = await page.evaluate(() => ({
+    mode: TTS.st.vq?.mode,
+    idx: TTS.st.vq?.idx,
+    now: document.querySelector("#tts-now")?.textContent || "",
+  }));
+  ok("여비규정 기출 빈출 가상 라디오 큐 진입", travVq.mode === "hot" && travVq.idx === 0 && /^\[기출 1\//.test(travVq.now), JSON.stringify(travVq));
 
   ok("페이지 오류(pageerror) 0건", errors.length === 0, errors.join(" | "));
 } finally {

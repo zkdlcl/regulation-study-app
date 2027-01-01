@@ -22,3 +22,11 @@
   - Q&A 9트랙(기존 `audio/인사관리시행규칙/01~09.md` 전체 합성, 슬래시·하이픈 발음 정교화)
 - **전체 배포 용량**: `site/` 150.4MB (`site/data/tts/` 135.5MB, 79파일).
 - **검증**: `build_artifact.py` 통과 + `dist/orgmaster.html` 동기화 + 브라우저 테스트 5종(`smoke-test`, `exam-mode-test`, `now-queue-test`, `tts-quick-test`, `tts-radio-test`) 전부 PASS, 태블릿(1180×820)·폰(390×844) 캡처 확인.
+
+## 여비규정 TTS 추가 (2027-01-01)
+- **여비규정 (`site/data/tts/travel.json`)**: **10트랙 / 11.36MB / 31.6분**
+  - 원문 5트랙(제1~5장, 부칙 장 제외 및 `art_no` 비숫자 방어로 보수·인사 트랙 번호 보존)
+  - Q&A 5트랙(`audio/여비규정/01~05.md`, 총 34문항 — 기출 빈출 조문·별표 제1~5호 핵심 수치 및 비고·오답 `w017` 반영)
+  - `tools/tts_build.py --only travel` 옵션 추가 (무료 Edge TTS 사용)
+- **전체 배포 용량**: `site/` 161.5MB (`site/data/tts/` 146.4MB, 90파일).
+- **검증**: `build_artifact.py` 통과 + `dist/orgmaster.html` 동기화 + 브라우저 테스트 4종(`smoke-test`, `now-queue-test`, `tts-quick-test`, `tts-radio-test`) 전부 PASS.

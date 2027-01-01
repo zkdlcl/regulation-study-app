@@ -17,6 +17,7 @@ P = lambda *a: os.path.join(ROOT, *a)
 LAWS = [
     {'law': '보수운영규정', 'id': 'compensation', 'dir': '보수운영규정'},
     {'law': '인사관리시행규칙', 'id': 'personnel', 'dir': '인사관리시행규칙'},
+    {'law': '여비규정', 'id': 'travel', 'dir': '여비규정'},
 ]
 # 긴 장을 4~6분 의미 묶음으로 분할 (None 은 해당 장의 나머지 모든 조문)
 CHAPTER_SPLITS = {
@@ -111,7 +112,9 @@ def art_lines(a):
 
 def art_no(no):
     m = re.fullmatch(r'(\d+)(?:의(\d+))?', str(no))
-    return f'제{m[1]}조의 {m[2]}' if m and m[2] else f'제{no}조'
+    if not m:
+        return str(no)
+    return f'제{m[1]}조의 {m[2]}' if m[2] else f'제{m[1]}조'
 
 
 def law_tracks(law):
@@ -122,6 +125,9 @@ def law_tracks(law):
     cur_ch = None
     for a in d['articles']:
         if a['type'] == 'h' and a.get('lv') == 1:
+            if a['text'].startswith('부칙'):
+                cur_ch = None
+                continue
             cur_ch = {'title': a['text'], 'arts': []}
             chapters.append(cur_ch)
         elif a['type'] == 'a' and cur_ch is not None:
@@ -238,10 +244,13 @@ def load_existing_podcasts(man_path):
     return out
 
 
-async def build(dry):
+async def build(dry, only=None):
     os.makedirs(CACHE, exist_ok=True)
     script = []
-    for law in LAWS:
+    targets = [l for l in LAWS if only is None or l['id'] == only]
+    if only is not None and not targets:
+        sys.exit(f'알 수 없는 규정 id: {only}')
+    for law in targets:
         tracks = law_tracks(law) + qa_tracks(law)
         print(f"=== {law['law']} ({len(tracks)}트랙) ===")
         for n, t in enumerate(tracks, 1):
@@ -294,4 +303,12 @@ async def build(dry):
 
 
 if __name__ == '__main__':
-    asyncio.run(build('--dry' in sys.argv))
+    args = sys.argv[1:]
+    dry = '--dry' in args
+    only = None
+    if '--only' in args:
+        i = args.index('--only')
+        if i + 1 >= len(args):
+            sys.exit('--only 뒤에 규정 id 를 지정하세요')
+        only = args[i + 1]
+    asyncio.run(build(dry, only))
