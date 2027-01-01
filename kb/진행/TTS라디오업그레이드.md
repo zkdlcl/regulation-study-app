@@ -30,3 +30,16 @@
   - `tools/tts_build.py --only travel` 옵션 추가 (무료 Edge TTS 사용)
 - **전체 배포 용량**: `site/` 161.5MB (`site/data/tts/` 146.4MB, 90파일).
 - **검증**: `build_artifact.py` 통과 + `dist/orgmaster.html` 동기화 + 브라우저 테스트 4종(`smoke-test`, `now-queue-test`, `tts-quick-test`, `tts-radio-test`) 전부 PASS.
+
+## 재무규정·감사운영규정 하이브리드 TTS 추가 (2027-01-01)
+- **재무규정 (`site/data/tts/finance.json`)**: **20트랙 / 23.58MB / 64.4분**
+  - 원문 12트랙(제2장 예산 3분할, 67조 전 조문, `[본조개정]`·`[제목개정]` 제거 보강)
+  - Q&A 7트랙(`audio/재무규정/01~07.md`, 48문항 — 별표 제1호 전 기관·기출 빈출 함정 반영)
+  - 팟캐스트 1트랙(`podcast_finance_core.mp3`, 188.9s / 1476.2KB, `Qwen3-TTS Base` 29턴, 재시도 0회, 이상 턴 0건, VRAM 4.53GB, `-18.0/-1.2dB`)
+- **감사운영규정 (`site/data/tts/audit.json`)**: **12트랙 / 12.09MB / 32.6분**
+  - 원문 6트랙(제1장 총칙 2분할, 24조 전 조문)
+  - Q&A 5트랙(`audio/감사운영규정/01~05.md`, 28문항 — 감사 4종류·주기·통보/명령서·처분요구·이의신청·면책 반영)
+  - 팟캐스트 1트랙(`podcast_audit_core.mp3`, 174.8s / 1366.0KB, `Qwen3-TTS Base` 28턴, 재시도 0회, 이상 턴 0건, VRAM 4.45GB, `-18.4/-1.2dB`, 단문 1턴 보정 재합성)
+- `tools/tts_build.py`: `--only` 복수 id 쉼표 지원, 개정이력 정규식 보강, 429 안정화(`Semaphore(2)`, 재시도 6회·지수 백오프).
+- **전체 배포 용량**: `site/` 195.5MB (284파일), `site/data/tts/` 180.4MB (124파일).
+- **검증**: `build_artifact.py` 통과 + `dist/orgmaster.html` 동기화 + 브라우저 테스트 4종(`smoke-test`, `now-queue-test`, `tts-quick-test`, `tts-radio-test`) 전부 PASS.
