@@ -17,14 +17,29 @@ body #pk[data-pkrd="3"] .b:not(.rev)[data-blank],
   display:inline-flex;
   align-items:center;
   justify-content:center;
-  vertical-align:middle;
+  vertical-align:-.12em;
   width:fit-content;
   max-width:100%;
-  margin:1px 2px;
+  margin:0 1px;
   padding:0;
   background:transparent;
   border:0;
-  border-radius:10px;
+  border-radius:6px;
+}
+body[data-rd="1"] main .b.b1:not(.rev)[data-blank]::before,
+body[data-rd="2"] main .b:not(.rev)[data-blank]::before,
+body[data-rd="3"] main .b:not(.rev)[data-blank]::before,
+body #pk[data-pkrd="1"] .b.b1:not(.rev)[data-blank]::before,
+body #pk[data-pkrd="2"] .b:not(.rev)[data-blank]::before,
+body #pk[data-pkrd="3"] .b:not(.rev)[data-blank]::before,
+.hideall .bk:not(.rev)[data-blank]::before,
+.bt-tap:not(.rev)[data-blank]::before,
+.rv-hide .rv-add:not(.rev)[data-blank]::before{
+  content:'';
+  position:absolute;
+  inset:-6px 0;
+  background:transparent;
+  pointer-events:auto;
 }
 body[data-rd="1"] main .b.b1:not(.rev)[data-blank] > .slot-guide,
 body[data-rd="2"] main .b:not(.rev)[data-blank] > .slot-guide,
@@ -76,6 +91,24 @@ body #pk[data-pkrd="3"] .b[data-blank]::after,
 .slot-field>.slot-guide{padding:5px 7px;border:1px solid var(--line2);border-radius:10px;background:var(--card);min-height:40px}
 .slot-box{width:1.05em;height:1.05em;box-sizing:border-box;border:2px solid var(--ink);border-radius:2px;flex:none;background:transparent}
 .slot-sp{width:.42em;height:1px;flex:none}
+/* 눌러서 확인하는 본문 빈칸(.b·.bk·.bt-tap·.rv-add)은 원문 글자 폭·줄높이에 맞춰 슬림화해 열 때 UI 튐을 줄인다.
+   직접 타이핑하는 입력창(.bt-in·.bl-in)의 min-height:40px 는 그대로 유지한다. */
+:is(.b,.bk,.bt-tap,.rv-add).slot-field>.slot-guide{
+  min-height:0;
+  padding:2px 4px;
+  gap:2px;
+  border-radius:6px;
+  line-height:1;
+}
+:is(.b,.bk,.bt-tap,.rv-add).slot-field .slot-box{
+  width:.84em;
+  height:.84em;
+  border-width:1.5px;
+  border-radius:2px;
+}
+:is(.b,.bk,.bt-tap,.rv-add).slot-field .slot-sp{
+  width:.3em;
+}
 .slot-field :is(.bt-in,.bl-in){position:absolute;inset:0;width:100% !important;height:100%;max-width:none;margin:0;padding:4px 6px;background:transparent !important;border-color:transparent !important;box-shadow:none !important;color:var(--ink);caret-color:var(--ink);overflow:hidden}
 .slot-field :is(.bt-in,.bl-in).no{text-decoration:line-through;text-overflow:clip}
 .slot-field :is(.bt-in,.bl-in):focus{outline:none;border-color:transparent !important;box-shadow:none !important}

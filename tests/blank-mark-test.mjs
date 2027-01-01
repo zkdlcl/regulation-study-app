@@ -66,6 +66,11 @@ const typed = await page.evaluate(() => {
   });
 });
 ok("뻥뚫 직접 쓰기: 다크에서도 칸 수만큼 흰 상자", typed.length > 0 && typed.every((x) => x.ok), JSON.stringify(typed.slice(0, 3)));
+const btGuideH = await page.evaluate(() => {
+  const g = document.querySelector("#bt-art .slot-field:has(.bt-in) > .slot-guide");
+  return g ? Math.round(g.getBoundingClientRect().height) : 0;
+});
+ok("뻥뚫 직접 쓰기 입력칸 높이(>=38px) 유지", btGuideH >= 38, String(btGuideH));
 const spaced = await page.evaluate(() => {
   const root = document.createElement("div");
   const inp = document.createElement("input");
@@ -195,6 +200,40 @@ const peekD = await page.evaluate(() => {
 });
 ok("참조 패널 독립 가리기 D: body[data-rd=0] + #pk[data-pkrd=2] 패널만 가림", peekD.rd === "0" && peekD.pkrd === "2" && peekD.pkHidden && peekD.readShown, JSON.stringify(peekD));
 await page.evaluate(() => closePeek());
+
+// 눌러 확인 빈칸 슬림화 검증 + 감사운영규정 제9조 다크 모드 스크린샷
+await page.evaluate(async () => {
+  document.documentElement.dataset.theme = "dark";
+  if (typeof loadLaw === "function") await loadLaw("감사운영규정");
+  R.law = "감사운영규정"; R.topic = "0"; setMode("2"); showTab("read");
+});
+await sleep(700);
+const slim = await page.evaluate(() => {
+  const a9 = document.getElementById("a-감사운영규정:9");
+  if (!a9) return { ok: false };
+  a9.scrollIntoView({ block: "center" });
+  const lns = [...a9.querySelectorAll(".ln")];
+  const ln1 = lns[0], ln2 = lns[1], ln3 = lns[2];
+  // 1·2항은 열어 두고 3항만 가려진 상태로 비교(사용자 첨부 화면과 동일)
+  if (ln1) ln1.querySelectorAll(".b:not(.rev)").forEach((b) => b.click());
+  if (ln2) ln2.querySelectorAll(".b:not(.rev)").forEach((b) => b.click());
+  const targetLn = ln3 || lns.find((ln) => ln.querySelector(".b:not(.rev)"));
+  if (!targetLn) return { ok: false };
+  const sampleB = targetLn.querySelector(".b:not(.rev)");
+  const bH = Math.round(sampleB.getBoundingClientRect().height);
+  const hBefore = Math.round(targetLn.getBoundingClientRect().height);
+  return { ok: true, bH, hBefore };
+});
+await page.screenshot({ path: "blank-slim-dark.png" });
+const slimAfter = await page.evaluate(() => {
+  const a9 = document.getElementById("a-감사운영규정:9");
+  const ln3 = a9 && a9.querySelectorAll(".ln")[2];
+  if (!ln3) return { ok: false };
+  ln3.querySelectorAll(".b:not(.rev)").forEach((b) => b.click());
+  return { ok: true, hAfter: Math.round(ln3.getBoundingClientRect().height) };
+});
+const diffH = slim.ok && slimAfter.ok ? Math.abs(slimAfter.hAfter - slim.hBefore) : 999;
+ok("회독 가려진 빈칸 높이 슬림화(<=28px) 및 열기 전/후 줄 높이 튐(<=6px)", slim.ok && slimAfter.ok && slim.bH <= 28 && diffH <= 6, JSON.stringify({ ...slim, ...slimAfter, diffH }));
 
 ok("브라우저 오류 없음", errors.length === 0, errors.slice(0, 3).join(" | "));
 await browser.close();
