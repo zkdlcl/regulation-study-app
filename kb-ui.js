@@ -60,15 +60,63 @@ function makeKbBadge(artKey, a){
   tag.setAttribute('aria-expanded', 'false');
   const yr = (a.y || []).join(', ');
   tag.title = `${yr}년 기출` + (tc ? ` · 함정 ${tc}건 (눌러서 보기)` : ' (눌러서 정보 보기)');
+  tag.dataset.kbTitle = tag.title;
   tag.setAttribute('aria-label', `기출 ${a.n}번 출제 (${yr}년)` + (tc ? `, 말바꾸기 함정 ${tc}건` : ''));
   return tag;
 }
-function isKbHideMode(el){
-  if (el && el.closest && el.closest('#pk')){
+function kbHideModeOf(el){
+  if (el && (el.id === 'pk' || (el.closest && el.closest('#pk')))){
     const pk = document.getElementById('pk');
-    return ((pk && pk.dataset.pkrd) || '0') !== '0';
+    return (pk && pk.dataset.pkrd) || '0';
   }
-  return (document.body.dataset.rd || '0') !== '0';
+  return document.body.dataset.rd || '0';
+}
+function kbUnrevealedCount(scope){
+  if (!scope) return 0;
+  const mode = kbHideModeOf(scope);
+  if (mode === '0') return 0;
+  const bodyScope = kbArtBodyScope(scope);
+  if (!bodyScope || !bodyScope.querySelectorAll) return 0;
+  const sel = mode === '1' ? '.b.b1:not(.rev)' : '.b:not(.rev)';
+  let cnt = 0;
+  bodyScope.querySelectorAll(sel).forEach(el => {
+    if (el.closest('.kb-art-box, .rev27-box, .del-old, .amend, [hidden]')) return;
+    if (!/\S/.test(el.textContent || '')) return;
+    cnt++;
+  });
+  return cnt;
+}
+function syncKbLockState(scope){
+  if (!scope || !scope.querySelectorAll) return;
+  const isSingle = scope.id === 'pk' || (scope.matches && scope.matches('.art[id^="a-"]'));
+  const targets = isSingle ? [scope] : [...scope.querySelectorAll('.art[id^="a-"]')];
+  targets.forEach(targetScope => {
+    const btn = targetScope.id === 'pk'
+      ? targetScope.querySelector('#pk-ti .kbb[data-kb-toggle]')
+      : targetScope.querySelector('.art-h .kbb[data-kb-toggle]');
+    if (!btn) return;
+    const mode = kbHideModeOf(targetScope);
+    const rem = kbUnrevealedCount(targetScope);
+    const locked = rem > 0;
+    const wasLocked = btn.classList.contains('is-locked');
+    btn.classList.toggle('is-locked', locked);
+    const baseTitle = btn.dataset.kbTitle || btn.title || '';
+    btn.title = locked ? `남은 빈칸 ${rem}개를 다 확인하면 열 수 있어요` : baseTitle;
+    if (locked){
+      const artKey = btn.dataset.kbToggle;
+      const openBox = targetScope.querySelector('.kb-art-box:not([hidden])');
+      if (openBox){
+        openBox.hidden = true;
+        clearKbHighlights(kbArtBodyScope(targetScope));
+        syncKbBadges(targetScope, artKey, false);
+      }
+    } else if (wasLocked && mode !== '0'){
+      btn.classList.remove('is-unlocked');
+      void btn.offsetWidth;
+      btn.classList.add('is-unlocked');
+      setTimeout(() => btn.classList.remove('is-unlocked'), 700);
+    }
+  });
 }
 function syncKbBadges(scope, artKey, expanded){
   if (!scope) return;
@@ -366,8 +414,11 @@ function buildKbArtBox(artKey, a){
 function toggleKbArtBox(triggerEl, artKey){
   const a = KB.arts[artKey];
   if (!a) return;
-  if (isKbHideMode(triggerEl)){
-    if (typeof toast === 'function') toast('가리기 모드에서는 기출 함정을 숨깁니다. 원문(👁)에서 확인하세요.');
+  const lockScope = triggerEl.closest('#pk') || triggerEl.closest('.art');
+  const rem = kbUnrevealedCount(lockScope);
+  if (rem > 0){
+    syncKbLockState(lockScope);
+    if (typeof toast === 'function') toast(`남은 빈칸 ${rem}개를 다 확인하면 기출 함정을 볼 수 있어요.`);
     return;
   }
   const pkBody = triggerEl.closest('#pk') ? document.getElementById('pk-body') : null;
@@ -405,6 +456,7 @@ function kbBadges(root){
     const sp = h.querySelector('.sp, .rc');
     const tag = makeKbBadge(artKey, a);
     sp ? h.insertBefore(tag, sp) : h.appendChild(tag);
+    queueMicrotask(() => syncKbLockState(el));
   });
 }
 let _kbPkObs = null;
@@ -414,6 +466,7 @@ function attachKbPkObserver(){
   if (!pk) return;
   _kbPkObs = new MutationObserver(() => {
     if ((pk.dataset.pkrd || '0') !== '0') collapseKbBoxes(pk);
+    queueMicrotask(() => syncKbLockState(pk));
   });
   _kbPkObs.observe(pk, {attributes: true, attributeFilter: ['data-pkrd']});
 }
@@ -428,9 +481,15 @@ if (typeof renderPeek === 'function'){
     ti.querySelectorAll('.kbb').forEach(x => x.remove());
     const artKey = kbKeyFromPeek(peekRef), a = artKey && KB.arts[artKey];
     if (a) ti.appendChild(makeKbBadge(artKey, a));
+    syncKbLockState(document.getElementById('pk'));
   };
 }
 document.addEventListener('click', ev => {
+  const b = ev.target.closest('.b');
+  if (b && b.closest('#r-body, #pk')){
+    const lockScope = b.closest('#pk') || b.closest('.art');
+    if (lockScope) queueMicrotask(() => syncKbLockState(lockScope));
+  }
   const tgl = ev.target.closest('[data-kb-toggle]');
   if (tgl){
     ev.preventDefault();
@@ -484,7 +543,9 @@ document.addEventListener('keydown', ev => {
 });
 new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => n.nodeType === 1 && kbBadges(n)))).observe(document.body, {childList: true, subtree: true});
 new MutationObserver(() => {
-  if ((document.body.dataset.rd || '0') !== '0') collapseKbBoxes(document.getElementById('r-body'));
+  const rBody = document.getElementById('r-body');
+  if ((document.body.dataset.rd || '0') !== '0') collapseKbBoxes(rBody);
+  queueMicrotask(() => syncKbLockState(rBody));
 }).observe(document.body, {attributes: true, attributeFilter: ['data-rd']});
 
 /* ═════ 복습 카드: 기출 조문·함정 우선 (make_cards.py 의 trap·ty, D.kb.arts) ═════

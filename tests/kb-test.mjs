@@ -64,8 +64,12 @@ ok(`회독 조문에 기출 배지 (${art})`, badge === "기출 " + KB.arts[art]
 const noBadge = await page.evaluate(() => [...document.querySelectorAll('.art[id^="a-운영규정:"]')].filter((el) => !D.kb.arts[el.id.slice(2)] && el.querySelector(".kbb")).length);
 ok("기출에 안 나온 조문엔 배지 없음", noBadge === 0, String(noBadge));
 
-// 회독 기출 배지 클릭 → 함정·초점 드로어 펼침/접기 + 가리기 모드 차단
-const artTrap = await page.evaluate(() => Object.keys(D.kb.arts).find((k) => k.startsWith("운영규정:") && !k.includes("별표") && Array.isArray(D.kb.arts[k].t) && D.kb.arts[k].t.length > 0 && document.getElementById("a-" + k)));
+// 회독 기출 배지 클릭 → 함정·초점 드로어 펼침/접기 + 가리기 모드 잠금·해금
+const artTrap = await page.evaluate(() => Object.keys(D.kb.arts).find((k) => {
+  if (!k.startsWith("운영규정:") || k.includes("별표") || !(Array.isArray(D.kb.arts[k].t) && D.kb.arts[k].t.length > 0)) return false;
+  const el = document.getElementById("a-" + k);
+  return el && el.querySelector(".b.b1");
+}));
 const artEmpty = await page.evaluate(() => Object.keys(D.kb.arts).find((k) => k.startsWith("운영규정:") && !k.includes("별표") && !(D.kb.arts[k].t && D.kb.arts[k].t.length) && document.getElementById("a-" + k)));
 const artMeta = await page.evaluate(() => ({
   hasTrap: Object.values(D.kb.arts).filter((a) => Array.isArray(a.t) && a.t.length > 0).length,
@@ -112,9 +116,42 @@ if (artTrap) {
   await page.evaluate((k) => document.getElementById("a-" + k).querySelector(".kbb").click(), artTrap); await sleep(200);
   const hid2 = await page.evaluate((k) => {
     const art = document.getElementById("a-" + k), b = art.querySelector(".kbb"), box = art.querySelector(".kb-art-box");
-    return { hidden: !box || box.hidden, exp: b.getAttribute("aria-expanded"), rem: art.querySelectorAll("mark.kb-hl, .kb-inline").length };
+    return { hidden: !box || box.hidden, exp: b.getAttribute("aria-expanded"), locked: b.classList.contains("is-locked"), rem: art.querySelectorAll("mark.kb-hl, .kb-inline").length };
   }, artTrap);
-  ok("가리기 모드에서 배지 클릭 → 열리지 않음", hid2.hidden && hid2.exp === "false" && hid2.rem === 0, JSON.stringify(hid2));
+  ok("가리기 모드 빈칸 남았을 때 잠금 유지·열리지 않음", hid2.hidden && hid2.exp === "false" && hid2.locked && hid2.rem === 0, JSON.stringify(hid2));
+
+  // 가리기 모드에서 해당 조문 빈칸(.b.b1)을 모두 클릭해 뚫으면 배지 해금 → 열림 → 재가림 시 자동 닫힘
+  const unl = await page.evaluate((k) => {
+    const art = document.getElementById("a-" + k);
+    const blks = [...art.querySelectorAll(".b.b1:not(.rev)")].filter((el) => !el.closest(".kb-art-box, .rev27-box, .del-old, .amend, [hidden]") && /\S/.test(el.textContent || ""));
+    blks.forEach((el) => el.click());
+    return { clicked: blks.length };
+  }, artTrap);
+  await sleep(150);
+  const unlState = await page.evaluate((k) => {
+    const art = document.getElementById("a-" + k), b = art.querySelector(".kbb");
+    return { locked: b.classList.contains("is-locked") };
+  }, artTrap);
+  ok("가리기 모드 빈칸 모두 확인 → 배지 잠금 해제", unl.clicked > 0 && !unlState.locked, JSON.stringify({ ...unl, ...unlState }));
+
+  await page.evaluate((k) => document.getElementById("a-" + k).querySelector(".kbb").click(), artTrap); await sleep(200);
+  const unlOpen = await page.evaluate((k) => {
+    const art = document.getElementById("a-" + k), b = art.querySelector(".kbb"), box = art.querySelector(".kb-art-box");
+    return { open: !!box && !box.hidden, exp: b.getAttribute("aria-expanded"), hl: art.querySelectorAll("mark.kb-hl").length, inl: art.querySelectorAll(".kb-inline").length };
+  }, artTrap);
+  ok("해금 뒤 가리기 모드에서 함정 드로어·하이라이트 열림", unlOpen.open && unlOpen.exp === "true" && unlOpen.hl > 0 && unlOpen.inl > 0, JSON.stringify(unlOpen));
+
+  await page.evaluate((k) => {
+    const art = document.getElementById("a-" + k);
+    const first = [...art.querySelectorAll(".b.b1.rev")].find((el) => !el.closest(".kb-art-box, .rev27-box, .del-old, .amend, [hidden]") && /\S/.test(el.textContent || ""));
+    if (first) first.click();
+  }, artTrap);
+  await sleep(150);
+  const relock = await page.evaluate((k) => {
+    const art = document.getElementById("a-" + k), b = art.querySelector(".kbb"), box = art.querySelector(".kb-art-box");
+    return { hidden: !box || box.hidden, exp: b.getAttribute("aria-expanded"), locked: b.classList.contains("is-locked"), rem: art.querySelectorAll("mark.kb-hl, .kb-inline").length };
+  }, artTrap);
+  ok("빈칸 다시 가리기 → 자동 닫힘·하이라이트 제거·재잠금", relock.hidden && relock.exp === "false" && relock.locked && relock.rem === 0, JSON.stringify(relock));
 
   await page.evaluate(() => setMode("0")); await sleep(150);
   await page.evaluate((k) => document.getElementById("a-" + k).querySelector(".kbb").click(), artTrap); await sleep(150);
@@ -145,8 +182,29 @@ if (artTrap) {
   });
   ok("참조 패널 배지 클릭 → 함정 드로어·하이라이트 펼침", pkOpen.open && pkOpen.exp === "true" && pkOpen.n > 0 && pkOpen.hl > 0 && pkOpen.inl > 0 && !pkOpen.inlInBReal, JSON.stringify(pkOpen));
   await page.evaluate(() => { const m = document.querySelector('#pk [data-pkmode="1"]'); if (m) m.click(); else document.getElementById("pk").dataset.pkrd = "1"; }); await sleep(350);
-  const pkHid = await page.evaluate(() => ({ rem: document.querySelectorAll("#pk-body mark.kb-hl, #pk-body .kb-inline").length }));
-  ok("참조 패널 가리기 전환 → 하이라이트 제거", pkHid.rem === 0, JSON.stringify(pkHid));
+  const pkHid = await page.evaluate(() => {
+    const b = document.querySelector("#pk-ti .kbb");
+    return { rem: document.querySelectorAll("#pk-body mark.kb-hl, #pk-body .kb-inline").length, locked: b ? b.classList.contains("is-locked") : false };
+  });
+  ok("참조 패널 가리기 전환 → 하이라이트 제거·배지 잠금", pkHid.rem === 0 && pkHid.locked, JSON.stringify(pkHid));
+  await page.evaluate(() => document.querySelector("#pk-ti .kbb").click()); await sleep(150);
+  const pkBlk = await page.evaluate(() => {
+    const box = document.querySelector("#pk-body .kb-art-box");
+    return { hidden: !box || box.hidden };
+  });
+  ok("참조 패널 빈칸 남았을 때 열리지 않음", pkBlk.hidden, JSON.stringify(pkBlk));
+  const pkUnlCnt = await page.evaluate(() => {
+    const blks = [...document.querySelectorAll("#pk-body .b.b1:not(.rev)")].filter((el) => !el.closest(".kb-art-box, .rev27-box, .del-old, .amend, [hidden]") && /\S/.test(el.textContent || ""));
+    blks.forEach((el) => el.click());
+    return blks.length;
+  });
+  await sleep(150);
+  await page.evaluate(() => document.querySelector("#pk-ti .kbb").click()); await sleep(200);
+  const pkUnlOpen = await page.evaluate(() => {
+    const box = document.querySelector("#pk-body .kb-art-box"), b = document.querySelector("#pk-ti .kbb");
+    return { locked: b.classList.contains("is-locked"), open: !!box && !box.hidden, hl: document.querySelectorAll("#pk-body mark.kb-hl").length, inl: document.querySelectorAll("#pk-body .kb-inline").length };
+  });
+  ok("참조 패널 빈칸 모두 확인 → 해금·함정 열림", pkUnlCnt > 0 && !pkUnlOpen.locked && pkUnlOpen.open && pkUnlOpen.hl > 0 && pkUnlOpen.inl > 0, JSON.stringify({ pkUnlCnt, ...pkUnlOpen }));
   await page.evaluate(() => { const m = document.querySelector('#pk [data-pkmode="0"]'); if (m) m.click(); else document.getElementById("pk").dataset.pkrd = "0"; }); await sleep(350);
   await page.evaluate(() => document.querySelector("#pk-ti .kbb").click()); await sleep(200);
   await page.evaluate(() => document.querySelector("#pk-body .kb-art-close").click()); await sleep(150);
