@@ -19,7 +19,10 @@ const check = async (name, id) => {
   await page.click(`[id="${id}"] .rc:not(.minus)`); await sleep(400);
   const t1 = await top(id);
   ok(name + " +1 제자리", Math.abs(t1 - t0) <= 2, `${t0}→${t1}`);
-  await page.click(`[id="${id}"] .rc.minus`); await sleep(400);
+  await ev((id) => {
+    openRcMenu(document.querySelector(`[id="${id}"] .rc`));
+    document.querySelector('#rc-menu [data-rcm="minus"]').click();
+  }, id); await sleep(400);
   const t2 = await top(id);
   ok(name + " −1 제자리", Math.abs(t2 - t0) <= 2, `${t0}→${t2}`);
 };

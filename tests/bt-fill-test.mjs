@@ -205,20 +205,30 @@ const s2 = await page.evaluate(async () => {
   localStorage.removeItem("sess-snap");
   BT.sess = false;
 
-  // 3) 회독 .bt-sk 토글 → S.btSkip 설정 & btCands() 즉시 제외 → 다시 클릭해 해제
+  // 3) 회독 버튼 메뉴의 '뻥뚫 제외' 토글 → S.btSkip 설정 & btCands() 즉시 제외 → 다시 열어 해제
   R.law = "보수운영규정"; R.topic = "0"; R.mode = "0"; showTab("read"); drawRead();
-  const skBtn = document.querySelector('#r-body .art[id="a-보수운영규정:1"] .bt-sk');
-  const delSkBtn = document.querySelector('#r-body .art[id="a-보수운영규정:25"] .bt-sk');
-  const hasSkOnNormal = !!skBtn, hasSkOnDel = !!delSkBtn;
-  let btSkipOn = false, candAfterOn = true, btSkipOff = false, candAfterOff = false;
-  if (skBtn) {
-    skBtn.click();
-    btSkipOn = !!(S.btSkip && S.btSkip["보수운영규정:1"]);
-    Object.assign(BT, { law: "보수운영규정", topic: "0", lv: 3, max: 10 });
-    candAfterOn = btCands().some((a) => artId(a) === "보수운영규정:1");
-    skBtn.click();
-    btSkipOff = !(S.btSkip && S.btSkip["보수운영규정:1"]);
-    candAfterOff = btCands().some((a) => artId(a) === "보수운영규정:1");
+  const rcBtn = document.querySelector('#r-body .art[id="a-보수운영규정:1"] .rc');
+  const delRcBtn = document.querySelector('#r-body .art[id="a-보수운영규정:25"] .rc');
+  let hasSkOnNormal = false, hasSkOnDel = true, btSkipOn = false, candAfterOn = true, btSkipOff = false, candAfterOff = false;
+  if (rcBtn && typeof openRcMenu === "function") {
+    openRcMenu(rcBtn);
+    const btBtn = document.querySelector('#rc-menu [data-rcm="btskip"]');
+    hasSkOnNormal = !!btBtn;
+    if (btBtn) {
+      btBtn.click();
+      btSkipOn = !!(S.btSkip && S.btSkip["보수운영규정:1"]) && rcBtn.classList.contains("is-btskip");
+      Object.assign(BT, { law: "보수운영규정", topic: "0", lv: 3, max: 10 });
+      candAfterOn = btCands().some((a) => artId(a) === "보수운영규정:1");
+      openRcMenu(rcBtn);
+      document.querySelector('#rc-menu [data-rcm="btskip"]').click();
+      btSkipOff = !(S.btSkip && S.btSkip["보수운영규정:1"]) && !rcBtn.classList.contains("is-btskip");
+      candAfterOff = btCands().some((a) => artId(a) === "보수운영규정:1");
+    }
+  }
+  if (delRcBtn && typeof openRcMenu === "function") {
+    openRcMenu(delRcBtn);
+    hasSkOnDel = !!document.querySelector('#rc-menu [data-rcm="btskip"]');
+    closeRcMenu();
   }
 
   // 4) 회독 제외(S.rskip) 연동

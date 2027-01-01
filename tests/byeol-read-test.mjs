@@ -23,7 +23,12 @@ await page.reload({ waitUntil: "load" }); await sleep(600);
 const ev = (f, ...a) => page.evaluate(f, ...a);
 const KEY = "보수운영규정:별표2";
 const openLaw = async (law) => { await ev((l) => { R.law = l; R.topic = "0"; showTab("read"); drawRead(); }, law); await sleep(900); };
-const clickRc = (minus) => ev((k, m) => { document.querySelector(`#r-body [data-brc="${k}"]${m ? '[data-d="-"]' : ":not([data-d])"}`).click(); }, KEY, minus);
+const clickRc = (minus) => ev((k, m) => {
+  const b = document.querySelector(`#r-body [data-brc="${k}"]`);
+  if (!m) { b.click(); return; }
+  openRcMenu(b);
+  document.querySelector('#rc-menu [data-rcm="minus"]').click();
+}, KEY, minus);
 const prog = () => ev(() => document.getElementById("r-prog").textContent);
 
 await openLaw("보수운영규정");

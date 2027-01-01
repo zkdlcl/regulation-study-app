@@ -400,12 +400,11 @@ const ARTMEMO = (() => {
       const [law, no] = parseArtIdKey(art.id.slice(2));
       if (!law || !no) return;
       const cnt = paintArticleMemos(art, law, no);
-      const h = art.querySelector(':scope > .art-h');
-      if (h){
-        const btn = makeHeaderBtn('a', law, no, cnt);
-        const anchor = h.querySelector('.rc, .rc-x');
-        if (anchor) anchor.before(btn);
-        else h.appendChild(btn);
+      const rc = art.querySelector(':scope > .art-h .rc');
+      if (rc){
+        rc.classList.toggle('is-has-memo', cnt > 0);
+        if (cnt) rc.dataset.memoCnt = String(cnt);
+        else delete rc.dataset.memoCnt;
       }
       layoutMemoRail(art);
     });
@@ -416,8 +415,12 @@ const ARTMEMO = (() => {
       const [law, no] = parsed;
       const bKey = `b|${law}:${no}`;
       const m = getMemo(bKey);
-      const rcWrap = chap.querySelector('.chap-rc');
-      if (rcWrap) rcWrap.prepend(makeHeaderBtn('b', law, no, m ? 1 : 0));
+      const rc = chap.querySelector('.chap-rc .rc');
+      if (rc){
+        rc.classList.toggle('is-has-memo', !!m);
+        if (m) rc.dataset.memoCnt = '1';
+        else delete rc.dataset.memoCnt;
+      }
       if (m && !chap.classList.contains('skip')){
         chap.after(makeNoteEl(bKey, m, {cls: 'memo-byeol'}));
       }
@@ -836,7 +839,7 @@ const ARTMEMO = (() => {
           <button type="button" class="rc" data-mpeek="${escStr(x.key)}">패널 보기</button>
           <button type="button" class="rc" data-medit="${escStr(x.key)}">수정</button>
         </div>
-      </div>`).join('') : '<p class="small mute" style="text-align:center;margin:16px 0">등록된 암기팁이 없습니다. 회독 화면에서 조문 상단 메모 아이콘이나 항·호 번호를 눌러 추가해 보세요.</p>';
+      </div>`).join('') : '<p class="small mute" style="text-align:center;margin:16px 0">등록된 암기팁이 없습니다. 회독 화면에서 회독 버튼을 길게 누르거나(우클릭) 항·호 번호를 눌러 추가해 보세요.</p>';
     }
 
     drawList();

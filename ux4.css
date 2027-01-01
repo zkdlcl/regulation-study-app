@@ -16,10 +16,32 @@
 .art.skip .art-h{margin-bottom:0}
 .art.skip .tt,.chap.skip{text-decoration:line-through}
 .rd-hide{display:none}
-/* 회독 버튼 길게 누르기 → 제외: 누르는 동안 빨간 띠가 차오른다 */
+/* 회독 버튼 길게 누르기·우클릭 → 플로팅 메뉴: 누르는 동안 빨간 띠가 차오른다 */
 .rc[data-hold]{position:relative;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .rc[data-hold]::after{content:'';position:absolute;left:0;bottom:0;height:3px;width:0;background:var(--red);pointer-events:none}
-.rc[data-hold].holding::after{width:100%;transition:width var(--hold,3000ms) linear}
+.rc[data-hold].holding::after{width:100%;transition:width 330ms linear 120ms}
+.rc.menu-open{border-color:var(--red);box-shadow:0 0 0 2px color-mix(in srgb,var(--red) 24%,transparent)}
+/* 회독 버튼 안 작은 상태 점(초록: 뻥뚫 제외, 노랑: 암기팁 메모 있음) */
+.rc-dots{display:none;align-items:center;gap:3px;margin-left:5px;vertical-align:middle}
+.rc.is-btskip .rc-dots,.rc.is-has-memo .rc-dots{display:inline-flex}
+.rc-dot{display:none;width:6px;height:6px;border-radius:50%;flex:none}
+.rc.is-btskip .rc-dot.bt{display:inline-block;background:var(--ok)}
+.rc.is-has-memo .rc-dot.memo{display:inline-block;background:var(--warn)}
+/* 회독 버튼 플로팅 칩 메뉴 */
+.rc-pop{position:fixed;z-index:100;display:inline-flex;align-items:center;gap:5px;padding:6px;border-radius:999px;background:var(--card);border:1px solid var(--line2);box-shadow:var(--shadow-lg);max-width:calc(100vw - 16px);animation:rcm-in .14s ease-out}
+@keyframes rcm-in{from{opacity:0;transform:translateY(4px) scale(.96)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.rc-pop{animation:none}}
+.rcm-btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:38px;padding:0 11px;border-radius:999px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font:inherit;font-size:.82rem;font-weight:700;line-height:1;white-space:nowrap;cursor:pointer;transition:background .12s,border-color .12s,color .12s}
+.rcm-btn svg{width:14px;height:14px;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.rcm-btn:hover{background:var(--card);border-color:var(--line2)}
+.rcm-btn:focus-visible{outline:2px solid var(--red);outline-offset:1px}
+.rcm-btn.on.memo{background:var(--warn-bg);border-color:color-mix(in srgb,var(--warn) 48%,var(--line));color:var(--warn)}
+.rcm-btn.on.bt{background:var(--ok-bg);border-color:var(--ok);color:var(--ok)}
+.rcm-btn.danger{color:var(--red-d);background:var(--red-bg);border-color:var(--red-line)}
+.rcm-btn.danger:hover{background:color-mix(in srgb,var(--red-bg) 70%,var(--red-line))}
+.rcm-cnt{font-family:var(--f-mono);font-size:.74rem;font-weight:800}
+@media (min-width:768px){.rcm-btn{min-height:40px;padding:0 13px;font-size:.85rem}}
+@media (max-width:440px){.rc-pop{gap:4px;padding:5px}.rcm-btn{padding:0 9px;font-size:.78rem;min-height:36px}}
 #r-toc .toc-a.off{opacity:.55;text-decoration:line-through}
 #r-toc .toc-a.off .ck{color:var(--mute);font-weight:400;display:inline-block;text-decoration:none}
 

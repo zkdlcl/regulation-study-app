@@ -48,7 +48,8 @@ async function newCleanPage(w = 1280, h = 800, scheme) {
     const art = document.getElementById("a-보수운영규정:3");
     const ln2 = art?.querySelector('.ln[data-mln="2."]');
     const note = art?.querySelector('.memo-note[data-mkey="a|보수운영규정:3|2."]');
-    const btn = art?.querySelector(".art-h .memo-btn");
+    const btn = art?.querySelector(".art-h .rc");
+    const noMemoBtn = !art?.querySelector(".art-h .memo-btn");
     const tocM = document.querySelector('#r-toc [data-tj="a-보수운영규정:3"] .toc-m');
     const allBtn = document.getElementById("btn-memo-all");
     const ln2R = ln2?.getBoundingClientRect(), noteR = note?.getBoundingClientRect();
@@ -61,8 +62,8 @@ async function newCleanPage(w = 1280, h = 800, scheme) {
       noInlineBreak: !!ln2 && !ln2.nextElementSibling?.classList.contains("memo-note"),
       sideAligned: !!(ln2R && noteR && noteR.left >= ln2R.right - 20 && Math.abs(noteR.top - ln2R.top) < 36),
       lnMark: !!ln2 && ln2.classList.contains("has-memo") && !!ln2.querySelector(".memo-pin"),
-      cnt: btn?.querySelector(".memo-cnt")?.textContent || "",
-      btnHas: !!btn && btn.classList.contains("has"),
+      cnt: btn?.dataset?.memoCnt || "",
+      btnHas: !!btn && btn.classList.contains("is-has-memo") && noMemoBtn,
       tocM: !!tocM,
       allTxt: allBtn?.textContent || "",
       memosUntouched: S.memos === undefined,
@@ -102,8 +103,12 @@ async function newCleanPage(w = 1280, h = 800, scheme) {
   await ev(() => setMode("0"));
   await sleep(150);
 
-  /* 3) 조문 전체 메모 추가 */
-  await ev(() => document.querySelector('#a-보수운영규정\\:3 .art-h .memo-btn').click());
+  /* 3) 조문 전체 메모 추가 (회독 버튼 우클릭 메뉴 → 메모) */
+  await ev(() => {
+    const rc = document.querySelector('#a-보수운영규정\\:3 .art-h .rc');
+    rc.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
+    document.querySelector('#rc-menu [data-rcm="memo"]').click();
+  });
   await sleep(100);
   await ev(() => {
     const ta = document.getElementById("memo-ta");
@@ -114,7 +119,7 @@ async function newCleanPage(w = 1280, h = 800, scheme) {
   const addedArt = await ev(() => {
     const art = document.getElementById("a-보수운영규정:3");
     const m = art?.querySelector('.memo-note[data-mkey="a|보수운영규정:3"]');
-    const cnt = art?.querySelector(".art-h .memo-cnt")?.textContent || "";
+    const cnt = art?.querySelector(".art-h .rc")?.dataset?.memoCnt || "";
     return { ok: !!m && m.textContent.includes("제3조 용어정의 핵심"), cnt };
   });
   ok("조문 전체 메모 추가 및 배지 카운트 증가(2)", addedArt.ok && addedArt.cnt === "2", JSON.stringify(addedArt));
@@ -188,8 +193,12 @@ async function newCleanPage(w = 1280, h = 800, scheme) {
   await sleep(180);
   ok("참조 패널 닫기 후 PC 오른쪽 레일 자동 복원", await ev(() => document.getElementById("a-보수운영규정:3").classList.contains("memo-rail-on")));
 
-  /* 별표 메모 추가 + 제목 오염 없음 확인 */
-  await ev(() => document.querySelector('#byeol-보수운영규정-1 .memo-btn').click());
+  /* 별표 메모 추가 + 제목 오염 없음 확인 (별표 회독 버튼 우클릭 메뉴 → 메모) */
+  await ev(() => {
+    const rc = document.querySelector('#byeol-보수운영규정-1 .rc');
+    rc.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
+    document.querySelector('#rc-menu [data-rcm="memo"]').click();
+  });
   await sleep(100);
   await ev(() => {
     document.getElementById("memo-ta").value = "메모전용키워드_호봉기준";

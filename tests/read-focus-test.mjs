@@ -46,7 +46,10 @@ for (const [name, w, h, scheme] of shots) {
   await page.click(`[id="${far}"] .rc:not(.minus)`); await sleep(500);
   c = await chips();
   ok(`${name} 회독 +1 뒤에도 칩 유지`, c.topic && /제17장/.test(c.topic.t) && c.topic.vis === true, JSON.stringify(c.topic));
-  await page.click(`[id="${far}"] .rc.minus`); await sleep(400);
+  await ev((id) => {
+    openRcMenu(document.querySelector(`[id="${id}"] .rc`));
+    document.querySelector('#rc-menu [data-rcm="minus"]').click();
+  }, far); await sleep(400);
 
   /* ② 그림: 가리키는 줄 바로 아래 */
   const fig = await ev((id) => {

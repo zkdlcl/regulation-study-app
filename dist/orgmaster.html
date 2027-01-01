@@ -273,10 +273,32 @@ del.rv-del{color:var(--red);text-decoration:line-through;background:var(--red-bg
 .art.skip .art-h{margin-bottom:0}
 .art.skip .tt,.chap.skip{text-decoration:line-through}
 .rd-hide{display:none}
-/* 회독 버튼 길게 누르기 → 제외: 누르는 동안 빨간 띠가 차오른다 */
+/* 회독 버튼 길게 누르기·우클릭 → 플로팅 메뉴: 누르는 동안 빨간 띠가 차오른다 */
 .rc[data-hold]{position:relative;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .rc[data-hold]::after{content:'';position:absolute;left:0;bottom:0;height:3px;width:0;background:var(--red);pointer-events:none}
-.rc[data-hold].holding::after{width:100%;transition:width var(--hold,3000ms) linear}
+.rc[data-hold].holding::after{width:100%;transition:width 330ms linear 120ms}
+.rc.menu-open{border-color:var(--red);box-shadow:0 0 0 2px color-mix(in srgb,var(--red) 24%,transparent)}
+/* 회독 버튼 안 작은 상태 점(초록: 뻥뚫 제외, 노랑: 암기팁 메모 있음) */
+.rc-dots{display:none;align-items:center;gap:3px;margin-left:5px;vertical-align:middle}
+.rc.is-btskip .rc-dots,.rc.is-has-memo .rc-dots{display:inline-flex}
+.rc-dot{display:none;width:6px;height:6px;border-radius:50%;flex:none}
+.rc.is-btskip .rc-dot.bt{display:inline-block;background:var(--ok)}
+.rc.is-has-memo .rc-dot.memo{display:inline-block;background:var(--warn)}
+/* 회독 버튼 플로팅 칩 메뉴 */
+.rc-pop{position:fixed;z-index:100;display:inline-flex;align-items:center;gap:5px;padding:6px;border-radius:999px;background:var(--card);border:1px solid var(--line2);box-shadow:var(--shadow-lg);max-width:calc(100vw - 16px);animation:rcm-in .14s ease-out}
+@keyframes rcm-in{from{opacity:0;transform:translateY(4px) scale(.96)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.rc-pop{animation:none}}
+.rcm-btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:38px;padding:0 11px;border-radius:999px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font:inherit;font-size:.82rem;font-weight:700;line-height:1;white-space:nowrap;cursor:pointer;transition:background .12s,border-color .12s,color .12s}
+.rcm-btn svg{width:14px;height:14px;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.rcm-btn:hover{background:var(--card);border-color:var(--line2)}
+.rcm-btn:focus-visible{outline:2px solid var(--red);outline-offset:1px}
+.rcm-btn.on.memo{background:var(--warn-bg);border-color:color-mix(in srgb,var(--warn) 48%,var(--line));color:var(--warn)}
+.rcm-btn.on.bt{background:var(--ok-bg);border-color:var(--ok);color:var(--ok)}
+.rcm-btn.danger{color:var(--red-d);background:var(--red-bg);border-color:var(--red-line)}
+.rcm-btn.danger:hover{background:color-mix(in srgb,var(--red-bg) 70%,var(--red-line))}
+.rcm-cnt{font-family:var(--f-mono);font-size:.74rem;font-weight:800}
+@media (min-width:768px){.rcm-btn{min-height:40px;padding:0 13px;font-size:.85rem}}
+@media (max-width:440px){.rc-pop{gap:4px;padding:5px}.rcm-btn{padding:0 9px;font-size:.78rem;min-height:36px}}
 #r-toc .toc-a.off{opacity:.55;text-decoration:line-through}
 #r-toc .toc-a.off .ck{color:var(--mute);font-weight:400;display:inline-block;text-decoration:none}
 
@@ -2242,7 +2264,7 @@ body.show-amend .art.del-old{border-style:dashed}
   /* 앱 크롬·컨트롤·패널·개정 이력 전부 숨김 */
   header,nav,.tabs,#tabs,.sub-tabs,#sub-tabs,.nav5-sub,.toolbar,#r-crumb,#r-toc,#r-note,#r-chips,
   .fabs,.fab,.fab-mode,#pk,.pk,.pk-bg,.toast,.dlg,.modal,
-  .rc,.rc-x,.chap-rc,.art-acts,.kb-bar,.kbx,.tts-bar,.tts-mini,.om-global,
+  .rc,.rc-x,.chap-rc,.rc-pop,.rc-dots,.art-acts,.kb-bar,.kbx,.tts-bar,.tts-mini,.om-global,
   #rv-sub,.fsc,.bar,.h-bar,.btn-print,[data-print-btn],.print-hide,
   .amend,.ln-amend{display:none !important}
 
@@ -5558,20 +5580,26 @@ todayEnhance = function(){ _todayEnh2(); try { todayCols(); } catch(e){ console.
 const rcX = (k, off) => `<button class="rc-x" data-rskip="${esc(k)}" aria-pressed="${off}" aria-label="${off ? '회독 제외 해제' : '회독에서 제외'}" title="${off ? '회독 제외 해제' : '회독에서 제외'}">${off ? '↩' : '✕'}</button>`;
 linkRefs = function(){
   let bAll = 0, bRead = 0;
-  /* 조문: 회독 버튼 앞에 ✕. 제외하면 본문을 접고(CSS) 회독 버튼을 ↩ 하나로 바꾼다 */
+  /* 조문: 평소에는 회독 버튼 1개만. 삭제·빈 조문만 ✕, 제외하면 본문을 접고 ↩ 하나로 바꾼다 */
+  if (typeof closeRcMenu === 'function') closeRcMenu();
   $$('#r-body .art[id^="a-"]').forEach(el => {
     const h = $('.art-h', el), key = el.id.slice(2), off = rdSkip(key); if (!h) return;
     el.classList.toggle('skip', off);
     if (off){ el.classList.remove('read'); $$('.rc', h).forEach(b => b.remove()); h.insertAdjacentHTML('beforeend', rcX(key, true)); }
     else {
-      /* ✕ 는 삭제·빈 조문에만. 그 밖은 회독 버튼을 길게 눌러 제외한다(rcHold) */
-      const b = $('.rc', h);
-      if (b && artVoid(el, h)) b.insertAdjacentHTML('beforebegin', rcX(key, false));
-      else if (b && !$('.bt-sk', h)){
-        const sk = !!(S.btSkip && S.btSkip[key]);
-        b.insertAdjacentHTML('beforebegin', `<button type="button" class="bt-sk${sk ? ' on' : ''}" data-btskip="${esc(key)}" aria-pressed="${sk}" aria-label="${sk ? '뻥뚫 제외 해제' : '뻥뚫에서 제외 (암기 완료)'}" title="${sk ? '뻥뚫 제외됨 · 누르면 다시 포함' : '너무 쉬워서 뻥뚫에서 제외'}"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.2 8.4l3 3 6.6-6.8"/></svg></button>`);
+      $$('.rc.minus', h).forEach(x => x.remove());
+      const b = $('.rc', h), isVoid = artVoid(el, h);
+      /* ✕ 는 삭제·빈 조문에만. 나머지 보조 기능(−1·메모·뻥뚫 제외·회독 제외)은 회독 버튼을 길게 누르거나 우클릭해 연다 */
+      if (b && isVoid && !$('.rc-x', h)) b.insertAdjacentHTML('beforebegin', rcX(key, false));
+      if (b){
+        b.dataset.hold = key;
+        b.dataset.rcKind = 'a';
+        b.dataset.rcMk = 'a|' + key;
+        if (isVoid) b.dataset.rcVoid = '1'; else delete b.dataset.rcVoid;
+        b.classList.toggle('is-btskip', !!(S.btSkip && S.btSkip[key]));
+        b.title = '탭: 회독 +1 · 길게 누르기/우클릭: −1·메모·제외 메뉴';
+        if (!$('.rc-dots', b)) b.insertAdjacentHTML('beforeend', '<span class="rc-dots" aria-hidden="true"><i class="rc-dot bt"></i><i class="rc-dot memo"></i></span>');
       }
-      $$('.rc', h).forEach(x => { x.dataset.hold = key; x.title = '길게 누르면 회독에서 제외'; });
     }
   });
   $$('#r-body .chap').forEach(c => {
@@ -5592,12 +5620,14 @@ linkRefs = function(){
     }
     bAll++; if (n) bRead++;
     c.classList.toggle('read', n > 0);
-    const ht = `data-hold="${k}" title="길게 누르면 회독에서 제외"`;
-    c.insertAdjacentHTML('beforeend', `<span class="chap-rc">${n ? `<button class="rc minus" data-brc="${k}" data-d="-" ${ht} aria-label="회독 1 줄이기">➖</button>` : ''}<button class="rc ${n ? 'has' : ''}" data-brc="${k}" ${ht}>${n ? '✅ ' + n + '회독 +1' : '회독 +1'}</button></span>`);
+    const bm = id.match(/^byeol-([^-]+)-(.+)$/);
+    const mk = bm ? 'b|' + bm[1] + ':' + bm[2] : '';
+    const ht = `data-hold="${k}" data-rc-kind="b" data-rc-mk="${esc(mk)}" title="탭: 회독 +1 · 길게 누르기/우클릭: −1·메모·제외 메뉴"`;
+    c.insertAdjacentHTML('beforeend', `<span class="chap-rc"><button class="rc ${n ? 'has' : ''}" data-brc="${k}" ${ht}>${n ? '✅ ' + n + '회독 +1' : '회독 +1'}<span class="rc-dots" aria-hidden="true"><i class="rc-dot bt"></i><i class="rc-dot memo"></i></span></button></span>`);
   });
   const nOff = Object.keys(S.rskip || {}).filter(k => k.startsWith(R.law + ':')).length;
   const pg = $('#r-prog'); if (pg && (bAll || nOff)) pg.textContent = pg.textContent.replace(/(1회독 이상 \d+\/\d+조)/, `$1${bAll ? ` · 별표 ${bRead}/${bAll}` : ''}${nOff ? ` · 제외 ${nOff}` : ''}`);
-  if (pg) pg.textContent = pg.textContent.replace('➖는 −1', '➖는 −1, 3초 누르면 제외');
+  if (pg) pg.textContent = pg.textContent.replace('회독 버튼: 누르면 +1, ➖는 −1', '회독 버튼: 탭 +1 · 길게/우클릭 메뉴(−1·메모·제외)');
   linkifyNodes($$('#r-body .ln, #r-body td'), () => R.law, {noExt: R.mode !== '0'});
 };
 /* 별표 회독 버튼: '이어 읽기' 위치(setLast)는 조문 기준이므로 건드리지 않는다 */
@@ -5613,19 +5643,6 @@ document.addEventListener('click', e => {
   if (S.rskip[k]) delete S.rskip[k]; else S.rskip[k] = 1;
   saveRd(); drawRead(true);
 });
-/* 뻥뚫 제외(암기 완료) 원탭 토글: S.btSkip 만 바꾸며 S.reads·S.rskip 은 건드리지 않는다 */
-document.addEventListener('click', e => {
-  const b = e.target.closest('[data-btskip]'); if (!b) return;
-  const k = b.dataset.btskip; S.btSkip = S.btSkip || {};
-  const on = !S.btSkip[k];
-  if (on) S.btSkip[k] = 1; else delete S.btSkip[k];
-  save();
-  b.classList.toggle('on', on);
-  b.setAttribute('aria-pressed', String(on));
-  b.setAttribute('aria-label', on ? '뻥뚫 제외 해제' : '뻥뚫에서 제외 (암기 완료)');
-  b.title = on ? '뻥뚫 제외됨 · 누르면 다시 포함' : '너무 쉬워서 뻥뚫에서 제외';
-  toast(on ? '뻥뚫에서 제외했습니다. (회독·뻥뚫 홈에서 해제 가능)' : '뻥뚫에 다시 포함했습니다.');
-});
 /* 삭제 조문·빈 조문 판정: 제목에 '삭제' 이거나, 본문에서 <개정 …>·[…] 표기를 빼면 비었거나 '삭제'로 시작 */
 function artVoid(el, h){
   if (/삭제/.test(($('.tt', h) || {}).textContent || '')) return true;
@@ -5633,26 +5650,151 @@ function artVoid(el, h){
     .replace(/<[^>]*>|\[[^\]]*\]/g, '').replace(/\s+/g, '');
   return !t || /^삭제/.test(t);
 }
-/* 회독 버튼 길게 누르기(3초) → 회독 제외. 누르는 동안 버튼이 차오르고, 끝나면 뒤따르는 click(+1/−1)은 막는다 */
+/* 회독 버튼 길게 누르기(450ms) · 우클릭 → 플로팅 칩 메뉴(−1 · 메모 · 뻥뚫 제외 · 회독 제외) */
 (() => {
-  const HOLD = 3000; let tm = 0, btn = null, fired = false;
-  const stop = () => { clearTimeout(tm); if (btn) btn.classList.remove('holding'); btn = null; };
+  const HOLD = 450;
+  const IC = {
+    minus: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8h9"/></svg>',
+    note: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2.5h10v7.5L9.5 13.5H3z"/><path d="M9.5 10v3.5M9.5 10H13"/></svg>',
+    check: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.2 8.4l3 3 6.6-6.8"/></svg>',
+    close: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>',
+  };
+  let tm = 0, holdBtn = null, firedBtn = null, firedTimer = 0, sx = 0, sy = 0;
+  let openMenu = null, anchorBtn = null, openScrollY = 0;
+
+  const stop = () => {
+    clearTimeout(tm); tm = 0;
+    if (holdBtn) holdBtn.classList.remove('holding');
+    holdBtn = null;
+  };
+  const closeRcMenu = () => {
+    if (openMenu){ openMenu.remove(); openMenu = null; }
+    if (anchorBtn){ anchorBtn.classList.remove('menu-open'); anchorBtn = null; }
+  };
+  const openRcMenu = btn => {
+    if (!btn || !btn.isConnected) return;
+    closeRcMenu();
+    const key = btn.dataset.hold;
+    if (!key) return;
+    const kind = btn.dataset.rcKind || (btn.hasAttribute('data-brc') ? 'b' : 'a');
+    const mk = btn.dataset.rcMk || (kind + '|' + key);
+    const isVoid = btn.dataset.rcVoid === '1';
+    const n = S.reads[key] || 0;
+    const btOn = !!(S.btSkip && S.btSkip[key]);
+    const rest = mk.slice(2), ci = rest.indexOf(':');
+    const law = ci >= 0 ? rest.slice(0, ci) : rest;
+    const no = ci >= 0 ? rest.slice(ci + 1) : '';
+    const hasMemoMod = typeof ARTMEMO !== 'undefined';
+    const memoCnt = hasMemoMod ? (kind === 'a' ? ARTMEMO.forTarget('a', law, no).length : (ARTMEMO.get(mk) ? 1 : 0)) : 0;
+
+    const menu = document.createElement('div');
+    menu.id = 'rc-menu';
+    menu.className = 'rc-pop';
+    menu.setAttribute('role', 'menu');
+    menu.setAttribute('aria-label', '회독 메뉴');
+    menu.innerHTML =
+      (n > 0 ? `<button type="button" class="rcm-btn" role="menuitem" data-rcm="minus" aria-label="회독 1 줄이기">${IC.minus}<span>−1</span></button>` : '')
+      + (hasMemoMod ? `<button type="button" class="rcm-btn${memoCnt ? ' on memo' : ''}" role="menuitem" data-rcm="memo" aria-label="${memoCnt ? `암기팁 ${memoCnt}개 보기/수정` : '암기팁 메모 달기'}">${IC.note}<span>메모</span>${memoCnt ? `<span class="rcm-cnt">${memoCnt}</span>` : ''}</button>` : '')
+      + (kind === 'a' && !isVoid ? `<button type="button" class="rcm-btn${btOn ? ' on bt' : ''}" role="menuitem" data-rcm="btskip" aria-pressed="${btOn}" aria-label="${btOn ? '뻥뚫 제외 해제' : '뻥뚫에서 제외 (암기 완료)'}">${IC.check}<span>${btOn ? '뻥뚫 제외됨' : '뻥뚫 제외'}</span></button>` : '')
+      + `<button type="button" class="rcm-btn danger" role="menuitem" data-rcm="rskip" aria-label="회독에서 제외">${IC.close}<span>회독 제외</span></button>`;
+
+    document.body.appendChild(menu);
+    btn.classList.add('menu-open');
+    openMenu = menu;
+    anchorBtn = btn;
+    openScrollY = window.scrollY;
+
+    const r = btn.getBoundingClientRect(), mw = menu.offsetWidth, mh = menu.offsetHeight;
+    const hh = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hh')) || 52;
+    let top = r.top - mh - 8;
+    if (top < hh + 6) top = r.bottom + 8;
+    let left = r.right - mw;
+    left = Math.max(8, Math.min(left, window.innerWidth - mw - 8));
+    top = Math.max(8, Math.min(top, window.innerHeight - mh - 8));
+    menu.style.left = Math.round(left) + 'px';
+    menu.style.top = Math.round(top) + 'px';
+
+    menu.addEventListener('click', e => {
+      const actBtn = e.target.closest('[data-rcm]');
+      if (!actBtn) return;
+      e.preventDefault(); e.stopPropagation();
+      const act = actBtn.dataset.rcm;
+      if (act === 'minus'){
+        closeRcMenu();
+        S.reads[key] = Math.max(0, (S.reads[key] || 0) - 1);
+        if (kind === 'a' && typeof setLast === 'function') setLast(key);
+        saveRd(); drawRead(true);
+      } else if (act === 'memo'){
+        closeRcMenu();
+        if (typeof ARTMEMO !== 'undefined') ARTMEMO.openEditor(kind, law, no, '');
+      } else if (act === 'btskip'){
+        S.btSkip = S.btSkip || {};
+        const on = !S.btSkip[key];
+        if (on) S.btSkip[key] = 1; else delete S.btSkip[key];
+        save();
+        btn.classList.toggle('is-btskip', on);
+        toast(on ? '뻥뚫에서 제외했습니다. (회독·뻥뚫 홈에서 해제 가능)' : '뻥뚫에 다시 포함했습니다.');
+        closeRcMenu();
+      } else if (act === 'rskip'){
+        closeRcMenu();
+        S.rskip = S.rskip || {}; S.rskip[key] = 1; saveRd(); drawRead(true);
+        toast('회독에서 제외했습니다. ↩ 로 되돌릴 수 있어요.');
+      }
+    });
+  };
+
+  window.openRcMenu = openRcMenu;
+  window.closeRcMenu = closeRcMenu;
+
   document.addEventListener('pointerdown', e => {
-    fired = false;   /* 제외 후 버튼이 다시 그려지면 click 이 안 올 수 있으니 다음 누르기에서 반드시 푼다 */
-    const b = e.target.closest('[data-hold]'); if (!b || e.button > 0) return;
-    stop(); btn = b; b.style.setProperty('--hold', HOLD + 'ms'); b.classList.add('holding');
+    if (e.button > 0) return;
+    if (openMenu && !openMenu.contains(e.target) && (!anchorBtn || !anchorBtn.contains(e.target))) closeRcMenu();
+    const b = e.target.closest('[data-hold]');
+    if (!b) return;
+    stop();
+    holdBtn = b; sx = e.clientX; sy = e.clientY;
+    b.style.setProperty('--hold', HOLD + 'ms');
+    b.classList.add('holding');
     tm = setTimeout(() => {
-      const k = b.dataset.hold; stop(); fired = true;
-      S.rskip = S.rskip || {}; S.rskip[k] = 1; saveRd(); drawRead(true);
-      if (navigator.vibrate) try { navigator.vibrate(30); } catch (_) {}
-      toast('회독에서 제외했습니다. ↩ 로 되돌릴 수 있어요.');
+      const target = holdBtn;
+      stop();
+      firedBtn = target;
+      clearTimeout(firedTimer);
+      openRcMenu(target);
+      if (navigator.vibrate) try { navigator.vibrate(25); } catch (_) {}
     }, HOLD);
   });
-  ['pointerup', 'pointercancel'].forEach(t => document.addEventListener(t, stop, true));
-  document.addEventListener('pointerleave', e => { if (e.target === btn) stop(); }, true);
-  window.addEventListener('click', e => { if (fired){ fired = false; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
-  document.addEventListener('keydown', () => { fired = false; }, true);
-  document.addEventListener('contextmenu', e => { if (e.target.closest('[data-hold]')) e.preventDefault(); });
+  document.addEventListener('pointermove', e => {
+    if (!holdBtn) return;
+    if (Math.hypot(e.clientX - sx, e.clientY - sy) > 10) stop();
+  }, {passive: true});
+  ['pointerup', 'pointercancel'].forEach(t => document.addEventListener(t, () => {
+    stop();
+    if (firedBtn){
+      clearTimeout(firedTimer);
+      firedTimer = setTimeout(() => { firedBtn = null; }, 80);
+    }
+  }, true));
+  document.addEventListener('pointerleave', e => { if (e.target === holdBtn) stop(); }, true);
+  window.addEventListener('click', e => {
+    if (firedBtn && firedBtn.contains(e.target)){
+      firedBtn = null; clearTimeout(firedTimer);
+      e.stopImmediatePropagation(); e.preventDefault();
+    }
+  }, true);
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && openMenu){
+      e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+      closeRcMenu();
+    }
+  }, true);
+  document.addEventListener('contextmenu', e => {
+    const b = e.target.closest('[data-hold]');
+    if (!b) return;
+    e.preventDefault(); stop(); openRcMenu(b);
+  });
+  window.addEventListener('scroll', () => { if (openMenu && Math.abs(window.scrollY - openScrollY) > 8) closeRcMenu(); }, {passive: true});
+  window.addEventListener('resize', () => { if (openMenu) closeRcMenu(); }, {passive: true});
 })();
 /* 아직 불러오지 않은 규정으로 이동할 때는 불러온 뒤에 이동 */
 const _goRef = goRef;
@@ -12055,12 +12197,11 @@ const ARTMEMO = (() => {
       const [law, no] = parseArtIdKey(art.id.slice(2));
       if (!law || !no) return;
       const cnt = paintArticleMemos(art, law, no);
-      const h = art.querySelector(':scope > .art-h');
-      if (h){
-        const btn = makeHeaderBtn('a', law, no, cnt);
-        const anchor = h.querySelector('.rc, .rc-x');
-        if (anchor) anchor.before(btn);
-        else h.appendChild(btn);
+      const rc = art.querySelector(':scope > .art-h .rc');
+      if (rc){
+        rc.classList.toggle('is-has-memo', cnt > 0);
+        if (cnt) rc.dataset.memoCnt = String(cnt);
+        else delete rc.dataset.memoCnt;
       }
       layoutMemoRail(art);
     });
@@ -12071,8 +12212,12 @@ const ARTMEMO = (() => {
       const [law, no] = parsed;
       const bKey = `b|${law}:${no}`;
       const m = getMemo(bKey);
-      const rcWrap = chap.querySelector('.chap-rc');
-      if (rcWrap) rcWrap.prepend(makeHeaderBtn('b', law, no, m ? 1 : 0));
+      const rc = chap.querySelector('.chap-rc .rc');
+      if (rc){
+        rc.classList.toggle('is-has-memo', !!m);
+        if (m) rc.dataset.memoCnt = '1';
+        else delete rc.dataset.memoCnt;
+      }
       if (m && !chap.classList.contains('skip')){
         chap.after(makeNoteEl(bKey, m, {cls: 'memo-byeol'}));
       }
@@ -12491,7 +12636,7 @@ const ARTMEMO = (() => {
           <button type="button" class="rc" data-mpeek="${escStr(x.key)}">패널 보기</button>
           <button type="button" class="rc" data-medit="${escStr(x.key)}">수정</button>
         </div>
-      </div>`).join('') : '<p class="small mute" style="text-align:center;margin:16px 0">등록된 암기팁이 없습니다. 회독 화면에서 조문 상단 메모 아이콘이나 항·호 번호를 눌러 추가해 보세요.</p>';
+      </div>`).join('') : '<p class="small mute" style="text-align:center;margin:16px 0">등록된 암기팁이 없습니다. 회독 화면에서 회독 버튼을 길게 누르거나(우클릭) 항·호 번호를 눌러 추가해 보세요.</p>';
     }
 
     drawList();

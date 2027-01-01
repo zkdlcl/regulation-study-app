@@ -27,7 +27,7 @@
   /* 앱 크롬·컨트롤·패널·개정 이력 전부 숨김 */
   header,nav,.tabs,#tabs,.sub-tabs,#sub-tabs,.nav5-sub,.toolbar,#r-crumb,#r-toc,#r-note,#r-chips,
   .fabs,.fab,.fab-mode,#pk,.pk,.pk-bg,.toast,.dlg,.modal,
-  .rc,.rc-x,.chap-rc,.art-acts,.kb-bar,.kbx,.tts-bar,.tts-mini,.om-global,
+  .rc,.rc-x,.chap-rc,.rc-pop,.rc-dots,.art-acts,.kb-bar,.kbx,.tts-bar,.tts-mini,.om-global,
   #rv-sub,.fsc,.bar,.h-bar,.btn-print,[data-print-btn],.print-hide,
   .amend,.ln-amend{display:none !important}
 
