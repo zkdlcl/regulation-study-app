@@ -36,7 +36,8 @@ INDEX_PATH = ROOT / 'site' / 'quizindex.json'
 KB_PATH = ROOT / 'kb' / 'exam_kb.json'
 OUT_PATH = ROOT / 'site' / 'data' / 'export' / 'lockscreen-quiz.json'
 OUT_ALL_PATH = ROOT / 'site' / 'data' / 'export' / 'lockscreen-quiz-all.json'
-RECENT_YEARS = (2024, 2025, 2026)
+RECENT_YEARS = (2024, 2025, 2026, 2027)
+RECENT_STUDY_YEARS = (2026, 2027)
 
 MARKS = '①②③④⑤⑥'
 CHOICE_LINE = re.compile(rf'^([{MARKS}])\s*(.*)$')
@@ -105,7 +106,7 @@ def group_year(name):
 
 
 def in_scope(group, scope):
-    """scope 'all' 은 기출·스터디 전부, 'recent' 는 2024~2026 기출과 2026 스터디."""
+    """scope 'all' 은 기출·스터디 전부, 'recent' 는 2024~2027 기출과 2026~2027 스터디."""
     gid = group['id']
     if not (gid.startswith('past-') or gid.startswith('sen-')):
         return False
@@ -114,7 +115,7 @@ def in_scope(group, scope):
     year = group_year(group.get('name') or '')
     if group.get('kind') == 'past':
         return year in RECENT_YEARS
-    return year == 2026
+    return year in RECENT_STUDY_YEARS
 
 
 def category_of(group):
