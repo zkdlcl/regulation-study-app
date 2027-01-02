@@ -33,7 +33,7 @@ const h = await page.evaluate(() => ({
 }));
 ok("섹션 구성(오답노트·법령별·기출 2종)", h.hs.length === 4, h.hs.join(" | "));
 ok("법령별 모아 풀기 11개(유관법령 등 문제 없는 것은 비활성)", h.law === 11, `비활성: ${h.lawDis.join(",")}`);
-ok("스터디 묶음 113개 · 기출 13개(past-13 포함)", h.past === 13 && h.sen === 113 && h.qi === 126, `${h.past}/${h.sen}/${h.qi}`);
+ok("스터디 묶음 114개 · 기출 13개(past-13 포함)", h.past === 13 && h.sen === 114 && h.qi === 127, `${h.past}/${h.sen}/${h.qi}`);
 ok("원문 복원본 11묶음(스터디 1~7·10·11주차 + 사례형 + 2026) 유지", h.local === 11, String(h.local));
 ok("모아 풀기 문제 수 칩", h.chips.length === 4, h.chips.join(","));
 ok("처음엔 문제 파일 요청 없음", reqs.length === 0);
@@ -192,9 +192,17 @@ await click('[data-xsf="2027"]');
 const yf27 = await page.evaluate(async () => {
   const btns = [...document.querySelectorAll("#x-sen [data-xstart]")].map((b) => b.dataset.xstart);
   const sheet113 = await loadQuizGroup("sen-113");
-  return { btns, a113: sheet113.map((i) => i.a).join("|"), k113: sheet113.map((i) => i.kind).join(""), rev: sheet113[2].ex.includes("2027.1.1") };
+  const sheet114 = await loadQuizGroup("sen-114");
+  return {
+    btns,
+    a113: sheet113.map((i) => i.a).join("|"),
+    k113: sheet113.map((i) => i.kind).join(""),
+    rev: sheet113[2].ex.includes("2027.1.1"),
+    a114: sheet114.map((i) => i.a).join("|"),
+    k114: sheet114.map((i) => i.kind).join(""),
+  };
 });
-ok("2027년 묶음 1개(sen-113) 필터 및 정답·유형·개정안내", yf27.btns.length === 1 && yf27.btns[0] === "sen-113" && yf27.k113 === "mc".repeat(5) && yf27.a113 === "③|②|④|②|②" && yf27.rev, JSON.stringify(yf27));
+ok("2027년 묶음 2개(sen-113~114) 필터 및 정답·유형·개정안내", yf27.btns.length === 2 && yf27.btns.includes("sen-113") && yf27.btns.includes("sen-114") && yf27.k113 === "mc".repeat(5) && yf27.a113 === "③|②|④|②|②" && yf27.rev && yf27.k114 === "mc".repeat(11) && yf27.a114 === "②|②|③|②|②|④|③|②|③|④|①", JSON.stringify(yf27));
 ok("sen-102 정답·빈칸 칸 수·공식 확정", yf26.kinds === "mcmcsasasaoxoxoxoxox" && yf26.a === "①③|④|명칭, 임원, 재산, 인가|명예지사회장, 명예지부회장, 혈액, 청소년적십자, 남북적십자교류|취득, 양도, 교환, 담보, 인가, 7|X|X|O|X|O" && yf26.b3 === "2,2,2,2" && yf26.b4 === "6,6,2,6,7" && yf26.b5 === "2,2,2,2,2,1" && yf26.prov && yf26.noMine, JSON.stringify(yf26));
 ok("sen-103 정답·유형·내 채점", yf26.k2 === "sasasamcmcoxoxoxoxox" && yf26.a2 === "집행, 관장, 담당|중앙위원회, 결의|인종, 종교적 신념, 정치적 입장|④|①|X|X|X|X|X" && yf26.mine, yf26.a2);
 ok("sen-104 정답·유형·확신", yf26.k3 === "sasasamcmcoxoxoxoxox" && yf26.a3 === "업무 수행|업무수행|취득, 양도, 교환, 담보|②|③|X|X|O|X|O" && yf26.conf, yf26.a3);

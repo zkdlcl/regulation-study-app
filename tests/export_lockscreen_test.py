@@ -65,6 +65,7 @@ class ExportTests(unittest.TestCase):
             '2026년 국제인도법 연습문제 (12/27)',
             '2026년 실전 모의고사 5회 (12/27)',
             '2027년 통합 모의고사 오답 (01/02)',
+            '2027년 신년·실전 1회차 오답 (01/01~02)',
         })
 
     def test_unsolvable_and_multi(self):
