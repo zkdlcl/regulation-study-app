@@ -338,6 +338,33 @@ try {
   }));
   ok("감사운영규정 팟캐스트 트랙 재생 + 해당 조문 하이라이트", audPod.playing && audPod.src.includes("podcast_audit_core.mp3") && audPod.cur === "a-감사운영규정:6", JSON.stringify(audPod));
 
+  // 12. 안정성 검증: DOM 장착 <audio playsinline preload="auto">, 트랙 전환 시 배속 유지, 일시 오류 자동 복구
+  await page.click('#tts-bar [data-t="rate"]'); // 1.25x
+  await sleep(100);
+  await page.click('#tts-bar [data-t="prev"]');
+  await waitPlay(page);
+  await sleep(300);
+  const stable1 = await page.evaluate(() => ({
+    inDom: document.body.contains(TTS.A),
+    playsInline: !!TTS.A.playsInline,
+    preload: TTS.A.preload,
+    rate: TTS.A.playbackRate,
+    stRate: TTS.st.rate,
+  }));
+  ok("DOM 장착 <audio playsinline preload=auto> 및 트랙 전환 시 1.25x 배속 유지",
+    stable1.inDom && stable1.playsInline && stable1.preload === "auto" && stable1.rate === 1.25 && stable1.stRate === 1.25,
+    JSON.stringify(stable1));
+
+  await page.evaluate(() => { TTS.A.dispatchEvent(new Event("error")); });
+  await sleep(1500);
+  await waitPlay(page);
+  const recovered = await page.evaluate(() => ({
+    playing: !TTS.A.paused,
+    err: TTS.st.err,
+    blob: !!TTS.st.blob,
+  }));
+  ok("재생 중 일시 오류(error) 발생 시 자동 복구·재개", recovered.playing && recovered.err === "" && recovered.blob, JSON.stringify(recovered));
+
   ok("페이지 오류(pageerror) 0건", errors.length === 0, errors.join(" | "));
 } finally {
   await browser.close();

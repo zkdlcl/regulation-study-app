@@ -29,14 +29,19 @@ const TTS = (() => {
     {id: '재무·여비·감사', laws: ['재무규정', '여비규정', '감사운영규정'], short: {'재무규정': '재무', '여비규정': '여비', '감사운영규정': '감사'}},
   ];
   const KIND_ORDER = ['law', 'qa', 'podcast', 'narration'];
-  const A = new Audio(); A.preload = 'metadata';
+  const A = document.createElement('audio');
+  A.id = 'tts-audio'; A.preload = 'auto'; A.playsInline = true; A.setAttribute('playsinline', ''); A.hidden = true;
+  const mountAudio = () => { if (!A.parentNode && document.body) document.body.appendChild(A); };
   const st = {
-    group: null, law: null, ti: -1, open: false, list: false, listFilter: 'all', blob: null, wantT: 0, wantPlay: false, err: '',
+    group: null, law: null, ti: -1, open: false, list: false, listFilter: 'all', blob: null, blobBusy: false,
+    wantT: 0, wantPlay: false, rate: 1, err: '', retry: 0,
     follow: true, loop: false, cont: true,
     sleep: {mode: 0, until: 0},
     vq: null, vqBusy: false,
   };
-  let sleepTimer = null, lastCurNo = '', lastCurLaw = '', followSeq = 0;
+  let sleepTimer = null, stallTimer = null, seekVerifyTimer = null, retryTimer = null, wakeLock = null;
+  let lastCurNo = '', lastCurLaw = '', followSeq = 0, loadGen = 0, lastPosSync = 0;
+  const diagLog = (ev, info) => { try { if (typeof DIAG !== 'undefined' && DIAG.add) DIAG.add('tts-' + ev, Object.assign({law: st.law || '', ti: st.ti}, info || {})); } catch(e){} };
   const setCache = {};
   const activeSetLaws = set => set.laws.filter(l => (D.tts || {})[l]);
   const findSet = key => {
@@ -91,7 +96,7 @@ const TTS = (() => {
   let lastSync = 0;
   /* 자리 저장: 기기에는 자주, 서버 동기화(save)는 멈춤·편 끝·닫기와 1분마다만 (듣는 내내 서버에 쓰지 않게) */
   const keep = full => { try {
-    const s = store(); s.rate = A.playbackRate;
+    const s = store(); s.rate = st.rate || A.playbackRate || 1;
     const m = man();
     if (m && st.ti >= 0 && m.tracks[st.ti]){
       const t = m.tracks[st.ti], law = trackLaw(t), x = Math.floor(A.currentTime), now = Date.now();
@@ -231,7 +236,7 @@ const TTS = (() => {
       st.sleep.until = Date.now() + next * 60000;
       sleepTimer = setInterval(() => {
         if (st.sleep.mode > 0 && Date.now() >= st.sleep.until){
-          A.pause(); keep(true); clearSleep(); paint();
+          pauseNow(); keep(true); clearSleep(); paint();
         } else {
           paint();
         }
@@ -351,7 +356,7 @@ const TTS = (() => {
     if (!st.vq) return false;
     const next = st.vq.idx + delta;
     if (next < 0){ vqJump(0, true); return true; }
-    if (next >= st.vq.items.length){ A.pause(); paint(); return true; }
+    if (next >= st.vq.items.length){ pauseNow(); paint(); return true; }
     vqJump(next, true);
     return true;
   }
@@ -427,6 +432,56 @@ const TTS = (() => {
     });
     return best;
   }
+  function clearTimers(){
+    if (stallTimer){ clearTimeout(stallTimer); stallTimer = null; }
+    if (seekVerifyTimer){ clearTimeout(seekVerifyTimer); seekVerifyTimer = null; }
+    if (retryTimer){ clearTimeout(retryTimer); retryTimer = null; }
+  }
+  async function syncWakeLock(){
+    try {
+      const need = !!(st.open && !A.paused && st.follow && typeof curTab === 'function' && curTab() === 'read' && document.visibilityState === 'visible');
+      if (need && !wakeLock && navigator.wakeLock && navigator.wakeLock.request){
+        wakeLock = await navigator.wakeLock.request('screen');
+        wakeLock.addEventListener('release', () => { wakeLock = null; });
+      } else if (!need && wakeLock){
+        const w = wakeLock; wakeLock = null;
+        await w.release();
+      }
+    } catch(e){}
+  }
+  function syncMediaPos(force){
+    if (!('mediaSession' in navigator)) return;
+    try { navigator.mediaSession.playbackState = !st.open ? 'none' : (A.paused ? 'paused' : 'playing'); } catch(e){}
+    const t = trk(); if (!t || !st.open) return;
+    const now = Date.now();
+    if (!force && now - lastPosSync < 8000) return;
+    const rawDur = (isFinite(A.duration) && A.duration > 0) ? A.duration : (t.sec || 0);
+    if (typeof navigator.mediaSession.setPositionState === 'function' && rawDur > 0){
+      lastPosSync = now;
+      const pos = Math.min(rawDur, Math.max(0, A.currentTime || 0));
+      try { navigator.mediaSession.setPositionState({duration: rawDur, playbackRate: st.rate || A.playbackRate || 1, position: pos}); } catch(e){}
+    }
+  }
+  function safePlay(){
+    mountAudio();
+    if (st.rate && A.playbackRate !== st.rate) A.playbackRate = st.rate;
+    const p = A.play();
+    if (p && typeof p.catch === 'function'){
+      p.catch(e => {
+        if (e && e.name === 'AbortError') return;
+        diagLog('play-err', {name: e && e.name, msg: String((e && e.message) || e).slice(0, 80)});
+        if (e && e.name === 'NotAllowedError'){ paint(); return; }
+        if (st.open && st.wantPlay) recover(A.currentTime || st.wantT || 0);
+      });
+    }
+  }
+  function pauseNow(){
+    st.wantPlay = false;
+    clearTimers();
+    A.pause();
+    syncMediaPos(true);
+    syncWakeLock();
+  }
   function openBar(law){
     const raw = typeof law === 'string' && law ? law : R.law;
     const set = findSet(raw);
@@ -434,11 +489,13 @@ const TTS = (() => {
     const m = man(group);
     if (!m) return;
     const prefLaw = set && set.laws.includes(raw) ? raw : null;
+    mountAudio();
     bar();
     /* 이미 같은 규정·세트로 열려 있으면 재생/일시정지 토글 (세트 내 다른 규정을 명시했으면 해당 규정으로 이동) */
     if (st.open && st.group === group && st.ti >= 0){
       if (!prefLaw || st.law === prefLaw){
-        A.paused ? A.play().catch(fail) : A.pause();
+        if (A.paused){ st.wantPlay = true; st.err = ''; safePlay(); }
+        else pauseNow();
         sync(); return;
       }
       keep(true); st.vq = null;
@@ -452,7 +509,8 @@ const TTS = (() => {
     if (st.group && st.group !== group){ if (st.open) keep(true); st.ti = -1; st.law = null; st.vq = null; clearHighlight(); }
     st.open = true; st.group = group; st.listFilter = 'all';
     const r = store().rate;
-    if (r) A.playbackRate = r;
+    st.rate = r || st.rate || 1;
+    A.playbackRate = st.rate;
     const glaws = groupLaws(group);
     const p = prefLaw
       ? bestSavedPos(m, [prefLaw], [prefLaw])
@@ -504,56 +562,179 @@ const TTS = (() => {
   }
   function load(ti, t, play){
     const m = man(); if (!m || !m.tracks[ti]) return;
+    mountAudio();
+    clearTimers();
     const prevLaw = st.law;
     const tr = m.tracks[ti];
     const nextLaw = trackLaw(tr);
     st.law = nextLaw;
+    st.wantPlay = !!play;
+    st.retry = 0;
     const autoSwitch = !!(st.open && st.follow && prevLaw && nextLaw && nextLaw !== prevLaw && typeof curTab === 'function' && curTab() === 'read' && R.law === prevLaw);
-    if (ti === st.ti && !st.err){
-      seek(t); if (play) A.play().catch(fail); paint();
+    if (ti === st.ti && !st.err && A.src){
+      seek(t); if (play) safePlay(); paint();
       if (autoSwitch) goFollowRead(activeTarget(), true);
       else highlightCurrent(true);
       return;
     }
+    loadGen++;
     if (st.blob){ URL.revokeObjectURL(st.blob); st.blob = null; }
-    st.ti = ti; st.wantT = t; st.wantPlay = play; st.err = ''; A.src = tr.file; A.load();
-    if (play) A.play().catch(() => {});    /* 사용자 제스처 안에서 부른다. 실패는 error 이벤트로 처리 */
+    st.blobBusy = false;
+    st.ti = ti; st.wantT = t || 0; st.err = '';
+    A.src = tr.file;
+    if (st.rate) A.playbackRate = st.rate;
+    if (play) safePlay();
     drawList(); paint();
     if (autoSwitch) goFollowRead(activeTarget(), true);
     else highlightCurrent(false);
   }
-  /* 서버가 Range 를 안 주면 탐색이 안 되고, 정책에 따라 직접 src 가 막힐 수 있어 통째로 받아 재생한다 */
-  async function viaBlob(){
-    if (st.blob) return fail();
-    const ti = st.ti, t = trk();
+  /* Range 미지원 서버나 일시 스트리밍 오류 시에만 통째로 받아 재생한다 (동시 호출 방지·현재 위치 보존) */
+  async function viaBlob(resumeT){
+    const targetT = typeof resumeT === 'number' ? resumeT : (st.wantT || A.currentTime || 0);
+    if (st.blobBusy){ if (targetT > 0) st.wantT = targetT; return; }
+    if (st.blob) return;
+    const gen = loadGen, ti = st.ti, t = trk();
+    if (!t) return;
+    st.blobBusy = true;
+    st.wantT = targetT;
     try {
-      const r = await fetch(t.file); if (!r.ok) throw new Error('HTTP ' + r.status);
-      const u = URL.createObjectURL(await r.blob()); if (ti !== st.ti){ URL.revokeObjectURL(u); return; }
-      st.blob = u; A.src = u; A.load(); if (st.wantPlay) A.play().catch(() => {});
-    } catch(e){ fail(); }
+      const r = await fetch(t.file, {credentials: 'same-origin'});
+      const ct = r.headers.get('content-type') || '';
+      if (!r.ok || ct.includes('text/html')) throw new Error('HTTP ' + r.status);
+      const blob = await r.blob();
+      if (gen !== loadGen || ti !== st.ti || !st.open){ st.blobBusy = false; return; }
+      const u = URL.createObjectURL(blob);
+      st.blob = u; st.blobBusy = false; st.err = ''; st.retry = 0;
+      A.src = u;
+      if (st.rate) A.playbackRate = st.rate;
+      if (st.wantPlay) safePlay();
+    } catch(e){
+      st.blobBusy = false;
+      diagLog('blob-err', {msg: String((e && e.message) || e).slice(0, 80)});
+      if (gen === loadGen) fail();
+    }
+  }
+  function recover(resumeT){
+    if (!st.open || st.ti < 0 || !trk() || st.blobBusy) return;
+    clearTimers();
+    const curT = Math.max(0, typeof resumeT === 'number' ? resumeT : (st.wantT || A.currentTime || 0));
+    if (!st.blob && st.retry === 0){
+      st.retry = 1;
+      diagLog('recover-blob', {t: Math.floor(curT)});
+      viaBlob(curT);
+      return;
+    }
+    if (st.retry < 3){
+      st.retry++;
+      const delay = st.retry * 1500, gen = loadGen, tr = trk();
+      diagLog('recover-retry', {n: st.retry, t: Math.floor(curT)});
+      st.err = '재연결 중…'; paint();
+      retryTimer = setTimeout(() => {
+        retryTimer = null;
+        if (gen !== loadGen || !st.open || !tr) return;
+        st.wantT = curT; st.err = '';
+        if (st.blob){ URL.revokeObjectURL(st.blob); st.blob = null; }
+        A.src = tr.file;
+        if (st.rate) A.playbackRate = st.rate;
+        if (st.wantPlay) safePlay();
+        paint();
+      }, delay);
+      return;
+    }
+    fail();
+  }
+  function scheduleSeekVerify(t){
+    if (seekVerifyTimer){ clearTimeout(seekVerifyTimer); seekVerifyTimer = null; }
+    if (st.blob || t <= 2) return;
+    const gen = loadGen;
+    seekVerifyTimer = setTimeout(() => {
+      seekVerifyTimer = null;
+      if (gen !== loadGen || !st.open || st.blob || st.blobBusy) return;
+      if (Math.abs(A.currentTime - t) > 3 && A.currentTime < 2) viaBlob(t);
+    }, 450);
   }
   function seek(t){
-    const dur = (trk() && trk().sec) || (isFinite(A.duration) ? A.duration : 0);
+    const dur = (isFinite(A.duration) && A.duration > 0 ? A.duration : 0) || (trk() && trk().sec) || 0;
     t = Math.max(0, dur ? Math.min(dur, t) : t);
-    const r = A.seekable; let okay = t === 0;
+    const r = A.seekable; let okay = t === 0 || !!st.blob;
     for (let i = 0; i < r.length; i++) if (t >= r.start(i) && t <= r.end(i)) okay = true;
-    if (okay || st.blob){ A.currentTime = t; return; }
-    st.wantT = t; st.wantPlay = !A.paused; viaBlob();
+    if (okay){
+      try { A.currentTime = t; } catch(e){}
+      syncMediaPos(true);
+      return;
+    }
+    const nonRange = !st.blob && r.length > 0 && r.end(r.length - 1) <= 0.1 && t > 1;
+    if (nonRange){
+      st.wantT = t; st.wantPlay = st.wantPlay || !A.paused;
+      viaBlob(t);
+      return;
+    }
+    try { A.currentTime = t; } catch(e){}
+    st.wantPlay = st.wantPlay || !A.paused;
+    scheduleSeekVerify(t);
+    syncMediaPos(true);
   }
   function fail(e){ if (e && e.name === 'NotAllowedError') return paint(); st.err = '재생할 수 없습니다'; paint(); }
-  A.addEventListener('error', () => { if (A.src) viaBlob(); });
+  A.addEventListener('error', () => {
+    if (!st.open || !A.src || st.ti < 0) return;
+    diagLog('audio-err', {code: A.error ? A.error.code : 0, t: Math.floor(A.currentTime || 0)});
+    recover(st.wantT || A.currentTime || 0);
+  });
   A.addEventListener('loadedmetadata', () => {
-    const t = st.wantT; if (!t) { st.vqBusy = false; return; }
-    const seekable = A.seekable.length && A.seekable.end(A.seekable.length - 1) >= t;
-    if (!seekable && !st.blob){ viaBlob(); return; }
-    st.wantT = 0; A.currentTime = t; st.vqBusy = false;
+    if (st.rate && A.playbackRate !== st.rate) A.playbackRate = st.rate;
+    syncMediaPos(true);
+    const t = st.wantT;
+    if (!t){
+      st.vqBusy = false;
+      if (st.open && st.wantPlay && A.paused && !st.blobBusy) safePlay();
+      return;
+    }
+    const seekableEnd = A.seekable.length ? A.seekable.end(A.seekable.length - 1) : -1;
+    const nonRange = !st.blob && A.seekable.length > 0 && seekableEnd <= 0.1 && t > 1;
+    if (nonRange){ viaBlob(t); return; }
+    st.wantT = 0;
+    try { A.currentTime = t; } catch(e){}
+    st.vqBusy = false;
+    if (!st.blob && seekableEnd < t) scheduleSeekVerify(t);
+    if (st.open && st.wantPlay && A.paused && !st.blobBusy) safePlay();
+  });
+  ['canplay', 'loadeddata'].forEach(ev => A.addEventListener(ev, () => {
+    if (st.rate && A.playbackRate !== st.rate) A.playbackRate = st.rate;
+    if (st.open && st.wantPlay && A.paused && !A.ended && !st.err && !st.blobBusy) safePlay();
+  }));
+  A.addEventListener('playing', () => {
+    clearTimers();
+    st.retry = 0; st.err = '';
+    if (st.rate && A.playbackRate !== st.rate) A.playbackRate = st.rate;
+    paint(); paintQuick(); syncMediaPos(true); syncWakeLock();
+  });
+  ['stalled', 'waiting'].forEach(ev => A.addEventListener(ev, () => {
+    if (!st.open || !st.wantPlay || A.paused || st.blobBusy || stallTimer) return;
+    const stuckAt = A.currentTime, gen = loadGen;
+    stallTimer = setTimeout(() => {
+      stallTimer = null;
+      if (gen !== loadGen || !st.open || !st.wantPlay || A.paused || A.ended || st.blobBusy) return;
+      if (Math.abs(A.currentTime - stuckAt) < 0.2){
+        diagLog(ev, {t: Math.floor(stuckAt)});
+        recover(stuckAt);
+      }
+    }, 7000);
+  }));
+  window.addEventListener('online', () => {
+    if (st.open && st.wantPlay && (A.paused || st.err)){
+      st.retry = 0;
+      recover(A.currentTime || st.wantT || 0);
+    }
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') syncWakeLock();
   });
   function act(k){
     const t = trk();
-    if (k === 'close'){ A.pause(); keep(true); st.open = false; st.list = false; st.vq = null; st.ti = -1; st.group = null; st.law = null; followSeq++; clearSleep(); clearHighlight(); drawList(); sync(); return; }
-    if (k === 'toggle'){ A.paused ? A.play().catch(fail) : A.pause(); return; }
+    if (k === 'close'){ pauseNow(); keep(true); loadGen++; st.open = false; st.list = false; st.vq = null; st.ti = -1; st.group = null; st.law = null; st.blobBusy = false; st.err = ''; followSeq++; clearSleep(); clearHighlight(); drawList(); sync(); return; }
+    if (k === 'toggle'){ if (A.paused){ st.wantPlay = true; st.err = ''; safePlay(); } else pauseNow(); return; }
     if (k === 'here'){ groupLaws(st.group || st.law).includes(R.law) && goHere(true, R.law); return; }
-    if (k === 'rate'){ const i = RATES.indexOf(A.playbackRate); A.playbackRate = RATES[(i + 1) % RATES.length]; keep(); paint(); return; }
+    if (k === 'rate'){ const i = RATES.indexOf(st.rate || A.playbackRate); st.rate = RATES[(i + 1) % RATES.length]; A.playbackRate = st.rate; keep(); syncMediaPos(true); paint(); return; }
     if (k === 'list'){ st.list = !st.list; if (st.list) keep(); drawList(); return; }
     if (k === 'loop'){ st.loop = !st.loop; paint(); return; }
     if (k === 'follow'){
@@ -563,11 +744,13 @@ const TTS = (() => {
         if (st.list){ st.list = false; drawList(); }
         goFollowRead(target, true);
         paint();
+        syncWakeLock();
         return;
       }
       st.follow = !st.follow;
       if (st.follow) highlightCurrent(true);
       paint();
+      syncWakeLock();
       return;
     }
     if (k === 'sleep'){ cycleSleep(); return; }
@@ -596,12 +779,13 @@ const TTS = (() => {
   }
   function nextTrack(){
     const m = man(), n = m && m.tracks[st.ti + 1];
-    if (st.sleep.mode < 0){ A.pause(); clearSleep(); paint(); return; }
+    if (st.sleep.mode < 0){ pauseNow(); clearSleep(); paint(); return; }
     if (n && (st.cont || n.kind === m.tracks[st.ti].kind)) load(st.ti + 1, 0, true);
-    else { A.pause(); paint(); }
+    else { pauseNow(); paint(); }
   }
   /* 끝까지 들은 편: 횟수 +1, 멈춘 자리는 처음으로 */
   A.addEventListener('ended', () => {
+    clearTimers();
     if (st.vq){ vqStep(+1); return; }
     const t = trk();
     if (t){ const r = wrec(t); r.n = (r.n || 0) + 1; r.t = 0; r.d = Date.now(); lastSync = Date.now(); try { save(); } catch(e){} badges(); }
@@ -661,13 +845,13 @@ const TTS = (() => {
     const b = document.getElementById('tts-bar'); if (!b || !st.open) return;
     const t = trk(), m = man(), l = st.err || nowLabel(), p = b.querySelector('[data-t="toggle"]'), s = b.querySelector('#tts-seek');
     b.querySelector('#tts-now').textContent = l;
-    const dur = t ? t.sec : 0;
+    const dur = (isFinite(A.duration) && A.duration > 0 ? A.duration : 0) || (t ? t.sec : 0);
     const extra = st.vq
       ? ` · ${st.vq.label} ${st.vq.idx + 1}/${st.vq.items.length}`
       : (t && trec(t).n ? ` · ✓${trec(t).n}` : '') + (t ? (ts => ` · ${ts.filter(x => trec(x).n).length}/${ts.length}편`)(m.tracks.filter(x => x.kind === t.kind)) : '');
     b.querySelector('#tts-time').textContent = `${clock(A.currentTime)} / ${clock(dur)}${extra}`;
     s.max = dur; if (document.activeElement !== s) s.value = A.currentTime;
-    b.querySelector('[data-t="rate"]').textContent = `${A.playbackRate}×`;
+    b.querySelector('[data-t="rate"]').textContent = `${st.rate || A.playbackRate}×`;
     b.querySelector('[data-t="loop"]').setAttribute('aria-pressed', st.loop ? 'true' : 'false');
     const followBtn = b.querySelector('[data-t="follow"]');
     const followOn = !!(st.follow && isReadMatching(activeTarget()));
@@ -683,9 +867,7 @@ const TTS = (() => {
         const artist = m && m.set ? `${m.law} · ${st.law}` : st.law;
         try { navigator.mediaSession.metadata = new MediaMetadata({title: l, artist, album: t.title}); } catch(e){}
       }
-      if (typeof navigator.mediaSession.setPositionState === 'function' && dur > 0){
-        try { navigator.mediaSession.setPositionState({duration: dur, playbackRate: A.playbackRate || 1, position: Math.min(dur, Math.max(0, A.currentTime || 0))}); } catch(e){}
-      }
+      syncMediaPos(false);
     }
   }
   const qsvg = play => play
@@ -707,12 +889,20 @@ const TTS = (() => {
     if (fs && f.parentNode !== fs) fs.prepend(f);    /* #fabs 는 회독 화면에서 나중에 생기고 다시 그려진다 */
     const tab = typeof curTab === 'function' ? curTab() : '';
     b.hidden = !st.open; f.hidden = st.open || !(tab === 'read' && (D.tts || {})[R.law]);
-    document.body.classList.toggle('tts-open', st.open); paint(); paintQuick(); highlightCurrent(false);
+    document.body.classList.toggle('tts-open', st.open); paint(); paintQuick(); highlightCurrent(false); syncWakeLock();
   }
-  ['play', 'pause', 'ratechange', 'durationchange', 'seeked'].forEach(e => A.addEventListener(e, () => { paint(); paintQuick(); highlightCurrent(false); }));
-  A.addEventListener('pause', () => keep(true));
+  ['play', 'pause', 'ratechange', 'durationchange', 'seeked'].forEach(e => A.addEventListener(e, () => {
+    if (e === 'play' && st.open) st.wantPlay = true;
+    paint(); paintQuick(); highlightCurrent(false); syncMediaPos(true);
+  }));
+  A.addEventListener('pause', () => {
+    clearTimers();
+    if (!A.ended && !st.blobBusy && st.open) keep(true);
+    syncWakeLock();
+  });
   let tick = 0;
   A.addEventListener('timeupdate', () => {
+    if (stallTimer){ clearTimeout(stallTimer); stallTimer = null; }
     if (st.vq && !st.vqBusy && !st.wantT && !A.paused){
       const it = st.vq.items[st.vq.idx];
       if (it && A.currentTime >= it.end - 0.18){
@@ -732,7 +922,8 @@ const TTS = (() => {
   });
   if ('mediaSession' in navigator){
     const ms = navigator.mediaSession, on = (k, f) => { try { ms.setActionHandler(k, f); } catch(e){} };
-    on('play', () => A.play()); on('pause', () => A.pause());
+    on('play', () => { st.wantPlay = true; st.err = ''; safePlay(); });
+    on('pause', () => pauseNow());
     on('previoustrack', () => act('prev')); on('nexttrack', () => act('next'));
     on('seekbackward', d => { seek(A.currentTime - ((d && d.seekOffset) || 10)); paint(); });
     on('seekforward', d => { seek(A.currentTime + ((d && d.seekOffset) || 10)); paint(); });

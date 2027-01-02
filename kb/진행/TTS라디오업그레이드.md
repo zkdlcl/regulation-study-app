@@ -54,3 +54,8 @@
   - 이미 해당 규정 회독 화면에 있을 때만 `따라가기` 활성(`aria-pressed="true"`) 표시·토글. 회독 따라가기 중 세트 내 다음 규정으로 넘어가면 회독 화면도 자동 전환되며, 사용자가 다른 규정으로 수동 이동한 경우에는 강제 이탈하지 않고 `따라가기` 재클릭 시 복귀.
   - 팟캐스트 트랙(`marks[].no`)과 트랙 도입부(첫 마크 이전 0~3초)에도 해당 조문 즉시 하이라이트.
 - **검증**: `build_artifact.py` + `dist/orgmaster.html` 동기화 + 7종 테스트(`smoke`, `bt-fill`, `exam-mode`, `now-queue`, `tts-radio`, `tts-quick`, `tts-progress`) 전부 PASS.
+- **재생 중도 끊김·모바일 중단 안정화 (`tts.js`)**:
+  - `loadedmetadata` 직후 `seekable` 미충족으로 `viaBlob()`이 성급하게 발동해 재생 중이던 오디오를 `A.src`/`A.load()`로 덮어쓰고 끊어먹던 버그 제거(Range 지원 서버는 네이티브 탐색 우선, 미지원 서버만 폴백, `blobBusy` 동시 요청 락·위치 보존).
+  - 트랙 전환 시 중복 `A.load()` 제거로 배속(`st.rate`) 초기화·미디어 세션 끊김 방지, `canplay`/`loadeddata` 자동 재개 및 `error`/`stalled`/`waiting`/`online` 자동 복구(최대 3회·진단 로그 기록).
+  - `<audio id="tts-audio" playsinline preload="auto">` DOM 장착, `mediaSession.playbackState` 동기화 + `setPositionState` 과다 호출 제거(실제 `A.duration` 기준), 회독 따라가기 중 화면 꺼짐 방지(`navigator.wakeLock`).
+  - `tts-radio-test`·`tts-quick-test`·`tts-progress-test`·`smoke-test` 전부 PASS.
