@@ -141,7 +141,10 @@ const NOWQ = (() => {
       : '<svg viewBox="0 0 16 16" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M4 2.5v11l9.5-5.5z"/></svg>';
     return `<div class="now-tts" role="group" aria-label="이동 중 바로 듣기">
       <span class="now-tts-h" title="이동 중 바로 듣기" aria-hidden="true">${head}</span>
-      <div class="now-tts-cs">${ls.map(x => `<button type="button" class="now-tts-btn${x.open ? ' is-open' : ''}" data-tts-go="${esc(x.law)}" aria-pressed="${x.playing ? 'true' : 'false'}"${x.podcasts ? ` title="팟캐스트 ${x.podcasts}편 포함"` : ''}><span class="tts-q-ic" aria-hidden="true">${qic(x.playing)}</span><span class="tts-q-nm">${esc(x.law)}</span><small class="tts-q-cnt">${x.done}/${x.total}${x.podcasts ? ' 🎙' : ''}</small></button>`).join('')}</div>
+      <div class="now-tts-cs">${ls.map(x => {
+        const tip = [x.laws ? x.laws.join('·') + ' 통합' : '', x.podcasts ? `팟캐스트 ${x.podcasts}편 포함` : ''].filter(Boolean).join(' · ');
+        return `<button type="button" class="now-tts-btn${x.open ? ' is-open' : ''}" data-tts-go="${esc(x.law)}" aria-pressed="${x.playing ? 'true' : 'false'}"${tip ? ` title="${esc(tip)}"` : ''}><span class="tts-q-ic" aria-hidden="true">${qic(x.playing)}</span><span class="tts-q-nm">${esc(x.law)}</span><small class="tts-q-cnt">${x.done}/${x.total}${x.podcasts ? ' 🎙' : ''}</small></button>`;
+      }).join('')}</div>
     </div>`;
   }
   function card(){

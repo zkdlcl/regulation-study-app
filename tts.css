@@ -25,6 +25,13 @@
 .tts-rchip.on{background:var(--red);border-color:var(--red);color:#fff}
 .tts-rchip.on small{color:#fff}
 .tts-rchip:disabled{opacity:.45;cursor:not-allowed}
+.tts-set-row{display:flex;flex-wrap:wrap;gap:6px;padding-bottom:4px;border-bottom:1px dashed var(--line)}
+.tts-fchip{display:inline-flex;align-items:center;gap:4px;min-height:32px;padding:0 10px;border:1px solid var(--line2);border-radius:99px;background:transparent;color:var(--ink);font:inherit;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
+.tts-fchip small{font-size:11px;color:var(--mute);font-variant-numeric:tabular-nums}
+.tts-fchip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--on-ink,#fff)}
+.tts-fchip[aria-pressed="true"] small{color:inherit;opacity:.85}
+.tts-law-tag{display:inline-block;margin-right:5px;padding:1px 5px;border-radius:4px;background:var(--soft);color:var(--mute);font-style:normal;font-size:11px;font-weight:700;vertical-align:1px}
+.tts-chip[aria-pressed="true"] .tts-law-tag{background:rgba(255,255,255,.22);color:#fff}
 .tts-g{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .tts-g>span{font-size:12.5px;width:46px;flex:none}
 .tts-chip{min-height:38px;padding:0 12px;border:1px solid var(--line2);border-radius:99px;background:transparent;color:var(--ink);font:inherit;font-size:13.5px;cursor:pointer}
@@ -42,7 +49,7 @@ body.tts-list .fabs,body.tts-list .fab-mode{visibility:hidden}
 .tts-g>span small{display:block;font-size:10px;font-variant-numeric:tabular-nums}
 .kbb.tts-b{background:transparent;color:var(--ok);border:1px solid color-mix(in srgb,var(--ok) 45%,var(--line))}
 /* 실시간 읽는 조문 하이라이트 */
-.art.tts-cur{border-left:4px solid var(--red)!important;background:color-mix(in srgb,var(--red) 6%,var(--card));transition:background .2s ease,border-color .2s ease}
+.art.tts-cur{scroll-margin-top:calc(var(--hh,96px) + var(--crumb-h,40px) + 12px);border-left:4px solid var(--red)!important;background:color-mix(in srgb,var(--red) 6%,var(--card));transition:background .2s ease,border-color .2s ease}
 @media (max-width:420px){
   .tts-pill{padding:0 8px;font-size:11.5px;min-height:30px}
   .tts-pill svg{width:13px;height:13px}

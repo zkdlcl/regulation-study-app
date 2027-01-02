@@ -1127,6 +1127,13 @@ body #pk[data-pkrd="1"] .b.b1.rev, body #pk[data-pkrd="2"] .b.rev, body #pk[data
 .tts-rchip.on{background:var(--red);border-color:var(--red);color:#fff}
 .tts-rchip.on small{color:#fff}
 .tts-rchip:disabled{opacity:.45;cursor:not-allowed}
+.tts-set-row{display:flex;flex-wrap:wrap;gap:6px;padding-bottom:4px;border-bottom:1px dashed var(--line)}
+.tts-fchip{display:inline-flex;align-items:center;gap:4px;min-height:32px;padding:0 10px;border:1px solid var(--line2);border-radius:99px;background:transparent;color:var(--ink);font:inherit;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
+.tts-fchip small{font-size:11px;color:var(--mute);font-variant-numeric:tabular-nums}
+.tts-fchip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--on-ink,#fff)}
+.tts-fchip[aria-pressed="true"] small{color:inherit;opacity:.85}
+.tts-law-tag{display:inline-block;margin-right:5px;padding:1px 5px;border-radius:4px;background:var(--soft);color:var(--mute);font-style:normal;font-size:11px;font-weight:700;vertical-align:1px}
+.tts-chip[aria-pressed="true"] .tts-law-tag{background:rgba(255,255,255,.22);color:#fff}
 .tts-g{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .tts-g>span{font-size:12.5px;width:46px;flex:none}
 .tts-chip{min-height:38px;padding:0 12px;border:1px solid var(--line2);border-radius:99px;background:transparent;color:var(--ink);font:inherit;font-size:13.5px;cursor:pointer}
@@ -1144,7 +1151,7 @@ body.tts-list .fabs,body.tts-list .fab-mode{visibility:hidden}
 .tts-g>span small{display:block;font-size:10px;font-variant-numeric:tabular-nums}
 .kbb.tts-b{background:transparent;color:var(--ok);border:1px solid color-mix(in srgb,var(--ok) 45%,var(--line))}
 /* 실시간 읽는 조문 하이라이트 */
-.art.tts-cur{border-left:4px solid var(--red)!important;background:color-mix(in srgb,var(--red) 6%,var(--card));transition:background .2s ease,border-color .2s ease}
+.art.tts-cur{scroll-margin-top:calc(var(--hh,96px) + var(--crumb-h,40px) + 12px);border-left:4px solid var(--red)!important;background:color-mix(in srgb,var(--red) 6%,var(--card));transition:background .2s ease,border-color .2s ease}
 @media (max-width:420px){
   .tts-pill{padding:0 8px;font-size:11.5px;min-height:30px}
   .tts-pill svg{width:13px;height:13px}
@@ -9250,30 +9257,81 @@ const TTS = (() => {
   };
   const RATES = [1, 1.25, 1.5, 0.85];
   const SLEEP_MODES = [0, 15, 30, 60, -1]; /* 0: 꺼짐, 양수: 분, -1: 현재 편 끝 */
+  const SETS = [
+    {id: '재무·여비·감사', laws: ['재무규정', '여비규정', '감사운영규정'], short: {'재무규정': '재무', '여비규정': '여비', '감사운영규정': '감사'}},
+  ];
+  const KIND_ORDER = ['law', 'qa', 'podcast', 'narration'];
   const A = new Audio(); A.preload = 'metadata';
   const st = {
-    law: null, ti: -1, open: false, list: false, blob: null, wantT: 0, wantPlay: false, err: '',
+    group: null, law: null, ti: -1, open: false, list: false, listFilter: 'all', blob: null, wantT: 0, wantPlay: false, err: '',
     follow: true, loop: false, cont: true,
     sleep: {mode: 0, until: 0},
     vq: null, vqBusy: false,
   };
-  let sleepTimer = null, lastCurNo = '', lastCurLaw = '';
-  const man = () => (D.tts || {})[st.law];
+  let sleepTimer = null, lastCurNo = '', lastCurLaw = '', followSeq = 0;
+  const setCache = {};
+  const activeSetLaws = set => set.laws.filter(l => (D.tts || {})[l]);
+  const findSet = key => {
+    if (!key) return null;
+    for (const s of SETS){
+      if ((s.id === key || s.laws.includes(key)) && activeSetLaws(s).length >= 2) return s;
+    }
+    return null;
+  };
+  const groupLaws = key => {
+    const s = SETS.find(x => x.id === key);
+    if (s) return activeSetLaws(s);
+    return (D.tts || {})[key] ? [key] : [];
+  };
+  const buildSetMan = set => {
+    const ls = activeSetLaws(set);
+    const sig = ls.map(l => l + ':' + ((D.tts[l] && D.tts[l].tracks.length) || 0)).join('|');
+    if (setCache[set.id] && setCache[set.id].sig === sig) return setCache[set.id].man;
+    const tracks = [];
+    KIND_ORDER.forEach(kind => {
+      ls.forEach(l => {
+        (D.tts[l].tracks || []).forEach(tr => {
+          if (tr.kind === kind) tracks.push(Object.assign({}, tr, {law: l, short: (set.short && set.short[l]) || l}));
+        });
+      });
+    });
+    /* 알 수 없는 kind 가 있으면 뒤에 붙인다 */
+    ls.forEach(l => {
+      (D.tts[l].tracks || []).forEach(tr => {
+        if (!KIND_ORDER.includes(tr.kind)) tracks.push(Object.assign({}, tr, {law: l, short: (set.short && set.short[l]) || l}));
+      });
+    });
+    const m = {law: set.id, set, laws: ls, tracks};
+    setCache[set.id] = {sig, man: m};
+    return m;
+  };
+  const man = key => {
+    const k = key || st.group || st.law;
+    if (!k) return null;
+    const s = SETS.find(x => x.id === k);
+    if (s && activeSetLaws(s).length >= 2) return buildSetMan(s);
+    return (D.tts || {})[k] || null;
+  };
   const trk = () => { const m = man(); return m ? m.tracks[st.ti] : null; };
+  const trackLaw = t => (t && t.law) || st.group || st.law;
   const store = () => { try { return JSON.parse(localStorage.getItem('tts-pos') || '{}'); } catch(e){ return {}; } };
   const tkey = t => t.file.split('/').pop().replace(/\.mp3$/, '');
   const lrec = law => (S.tts || {})[law] || {tr: {}};
-  const trec = t => lrec(st.law).tr[tkey(t)] || {n: 0, t: 0};                          /* 읽기 전용 */
-  const wrec = t => { const r = (S.tts = S.tts || {}), l = r[st.law] = r[st.law] || {tr: {}}; return l.tr[tkey(t)] = l.tr[tkey(t)] || {n: 0, t: 0}; };
+  const trec = t => lrec(trackLaw(t)).tr[tkey(t)] || {n: 0, t: 0};                          /* 읽기 전용 */
+  const wrec = t => { const law = trackLaw(t), r = (S.tts = S.tts || {}), l = r[law] = r[law] || {tr: {}}; return l.tr[tkey(t)] = l.tr[tkey(t)] || {n: 0, t: 0}; };
   const resumeAt = t => { const x = trec(t).t || 0; return x > 5 && x < t.sec - 5 ? x : 0; };   /* 거의 처음·거의 끝이면 처음부터 */
   let lastSync = 0;
   /* 자리 저장: 기기에는 자주, 서버 동기화(save)는 멈춤·편 끝·닫기와 1분마다만 (듣는 내내 서버에 쓰지 않게) */
   const keep = full => { try {
     const s = store(); s.rate = A.playbackRate;
-    if (st.law && st.ti >= 0){
-      const t = man().tracks[st.ti], x = Math.floor(A.currentTime), now = Date.now();
-      s[st.law] = {ti: st.ti, f: t.file, t: x, at: now};
-      if (x > 0 && !A.ended){ wrec(t).t = x; S.tts[st.law].cur = tkey(t); S.tts[st.law].at = now; }
+    const m = man();
+    if (m && st.ti >= 0 && m.tracks[st.ti]){
+      const t = m.tracks[st.ti], law = trackLaw(t), x = Math.floor(A.currentTime), now = Date.now();
+      const raw = (D.tts || {})[law];
+      const rawTi = raw ? raw.tracks.findIndex(r => r.file === t.file) : st.ti;
+      s[law] = {ti: rawTi >= 0 ? rawTi : st.ti, f: t.file, t: x, at: now};
+      if (st.group && st.group !== law) s[st.group] = {ti: st.ti, f: t.file, law, t: x, at: now};
+      if (x > 0 && !A.ended){ wrec(t).t = x; S.tts[law].cur = tkey(t); S.tts[law].at = now; }
       if (full === true || now - lastSync > 6e4){ lastSync = now; save(); } else localStorage.setItem(KEY, JSON.stringify(S));
     }
     localStorage.setItem('tts-pos', JSON.stringify(s));
@@ -9288,43 +9346,107 @@ const TTS = (() => {
   };
   const activeMark = () => {
     if (st.vq && st.vq.items[st.vq.idx]) return st.vq.items[st.vq.idx];
-    const t = trk(); return t ? markAt(t, A.currentTime) : null;
+    const t = trk(); if (!t) return null;
+    const curSec = st.wantT > 0 ? st.wantT : A.currentTime;
+    return markAt(t, curSec) || (t.marks && t.marks[0]) || null;
+  };
+  const activeTarget = () => {
+    const t = trk();
+    const vqItem = st.vq && st.vq.items[st.vq.idx];
+    const law = (vqItem && vqItem.law) || trackLaw(t) || '';
+    const isArtMark = !!(vqItem || (t && (t.kind === 'law' || t.kind === 'podcast')));
+    const m = isArtMark ? activeMark() : null;
+    const no = m && m.no ? String(m.no) : '';
+    return {law, no, t, m};
+  };
+  const isReadMatching = target => {
+    if (!target || !target.law) return false;
+    if (typeof curTab !== 'function' || curTab() !== 'read') return false;
+    if (R.law !== target.law) return false;
+    if (target.no && !document.getElementById(`a-${target.law}:${target.no}`)) return false;
+    return true;
+  };
+  const shortTag = law => {
+    const m = man();
+    if (!m || !m.set) return '';
+    return (m.set.short && m.set.short[law]) || law;
   };
   const nowLabel = () => {
     if (st.vq && st.vq.items[st.vq.idx]){
       const it = st.vq.items[st.vq.idx];
-      return `[${st.vq.label} ${st.vq.idx + 1}/${st.vq.items.length}] ${it.label}`;
+      const tag = shortTag(it.law);
+      return `[${st.vq.label} ${st.vq.idx + 1}/${st.vq.items.length}${tag ? ' · ' + tag : ''}] ${it.label}`;
     }
     const t = trk(); if (!t) return '';
-    const m = markAt(t, A.currentTime); return m ? m.label : t.title;
+    const m = markAt(t, st.wantT > 0 ? st.wantT : A.currentTime);
+    const base = m ? m.label : t.title;
+    const tag = shortTag(trackLaw(t));
+    return tag ? `[${tag}] ${base}` : base;
   };
 
-  /* ── 실시간 조문 하이라이트 & 자동 스크롤 따라가기 ── */
+  /* ── 실시간 조문 하이라이트 & 회독 화면 자동 전환·스크롤 따라가기 ── */
   function clearHighlight(){
     document.querySelectorAll('#r-body .art.tts-cur').forEach(el => el.classList.remove('tts-cur'));
     lastCurNo = ''; lastCurLaw = '';
   }
+  function scrollArt(el){
+    const block = el.offsetHeight > window.innerHeight * 0.55 ? 'start' : 'center';
+    try { el.scrollIntoView({behavior: 'smooth', block}); } catch(e){ el.scrollIntoView(); }
+  }
   function highlightCurrent(forceScroll){
     const body = document.getElementById('r-body');
-    if (!body || !st.open || typeof curTab !== 'function' || curTab() !== 'read' || st.law !== R.law){
+    const target = activeTarget();
+    if (!body || !st.open || typeof curTab !== 'function' || curTab() !== 'read' || !target.law || target.law !== R.law){
       if (lastCurNo) clearHighlight();
       return;
     }
-    const t = trk();
-    const isLawMark = !!(st.vq || (t && t.kind === 'law'));
-    const m = isLawMark ? activeMark() : null;
-    const no = m && m.no ? String(m.no) : '';
+    const no = target.no;
     if (!no){ if (lastCurNo) clearHighlight(); return; }
     const el = document.getElementById(`a-${R.law}:${no}`);
-    if (!el){ if (lastCurNo) clearHighlight(); return; }
+    if (!el){
+      if (lastCurNo) clearHighlight();
+      if (forceScroll && st.follow && R.topic !== '0') goFollowRead(target, true);
+      return;
+    }
     if (lastCurLaw === R.law && lastCurNo === no && el.classList.contains('tts-cur') && !forceScroll) return;
     document.querySelectorAll('#r-body .art.tts-cur').forEach(x => { if (x !== el) x.classList.remove('tts-cur'); });
     el.classList.add('tts-cur');
     const changed = (lastCurLaw !== R.law || lastCurNo !== no);
     lastCurLaw = R.law; lastCurNo = no;
-    if ((changed || forceScroll) && st.follow){
-      try { el.scrollIntoView({behavior: 'smooth', block: 'center'}); } catch(e){ el.scrollIntoView(); }
+    if ((changed || forceScroll) && st.follow) scrollArt(el);
+  }
+  async function goFollowRead(target, forceScroll){
+    const law = target && target.law;
+    if (!law) return;
+    const seq = ++followSeq;
+    try {
+      if (typeof loadLaw === 'function' && !lawReady(law)) await loadLaw(law);
+    } catch(e){
+      if (typeof toast === 'function') toast(`${law} 원문을 불러오지 못했습니다.`);
+      return;
     }
+    if (seq !== followSeq || !st.open) return;
+    const onRead = typeof curTab === 'function' && curTab() === 'read';
+    const needLaw = R.law !== law;
+    const needTopic = needLaw || (target.no && R.topic !== '0' && (!onRead || !document.getElementById(`a-${law}:${target.no}`)));
+    if (needLaw) R.law = law;
+    if (needTopic) R.topic = '0';
+    if (needLaw || needTopic){
+      try { if (typeof saveRd === 'function') saveRd(); } catch(e){}
+    }
+    if (!onRead && typeof showTab === 'function') showTab('read');
+    else if (needLaw || needTopic) drawRead(false);
+    requestAnimationFrame(() => {
+      if (seq !== followSeq || !st.open) return;
+      const latest = activeTarget();
+      if (latest.law === law && (R.law !== law || (latest.no && !document.getElementById(`a-${law}:${latest.no}`)))){
+        R.law = law; R.topic = '0';
+        try { drawRead(false); } catch(e){}
+      }
+      highlightCurrent(!!forceScroll);
+      if (!latest.no && forceScroll) window.scrollTo({top: 0, behavior: 'smooth'});
+      paint();
+    });
   }
 
   /* ── 슬립 타이머 ── */
@@ -9368,69 +9490,79 @@ const TTS = (() => {
     if (m) return m[1] + (m[2] ? '의' + m[2] : '');
     return null;
   }
-  function lawMarkMap(law){
-    const m = (D.tts || {})[law], map = {};
+  function lawMarkMap(groupOrLaw){
+    const m = man(groupOrLaw), map = {};
     if (!m) return map;
     m.tracks.forEach((tr, ti) => {
       if (tr.kind !== 'law') return;
+      const law = tr.law || m.law;
       tr.marks.forEach(mk => {
-        if (mk.no && !map[mk.no]){
-          map[mk.no] = {ti, t: mk.t, end: markEnd(tr, mk), no: String(mk.no), label: mk.label};
+        const key = law + ':' + mk.no;
+        if (mk.no && !map[key]){
+          map[key] = {ti, t: mk.t, end: markEnd(tr, mk), no: String(mk.no), label: mk.label, law};
         }
       });
     });
     return map;
   }
-  function buildVirtualQueue(law, mode){
-    const map = lawMarkMap(law);
+  function buildVirtualQueue(groupOrLaw, mode){
+    const ls = groupLaws(groupOrLaw);
+    if (!ls.length) return [];
+    const map = lawMarkMap(groupOrLaw);
     if (!Object.keys(map).length) return [];
     if (mode === 'weak'){
-      const nos = new Set();
-      ((D.weak && D.weak.items) || []).forEach(i => {
-        if (i.law === law && i.ok === false){
-          const no = extractNo(law, i.artKey) || extractNo(law, i.art);
-          if (no && map[no]) nos.add(no);
-        }
-      });
+      const out = [];
       const kbItems = (typeof KB !== 'undefined' && KB.items) || {};
-      Object.entries(S.ex || {}).forEach(([id, r]) => {
-        if (r && r.w > 0 && kbItems[id] && Array.isArray(kbItems[id].a)){
-          kbItems[id].a.forEach(k => {
-            const no = extractNo(law, k);
-            if (no && map[no]) nos.add(no);
-          });
-        }
+      ls.forEach(law => {
+        const nos = new Set();
+        ((D.weak && D.weak.items) || []).forEach(i => {
+          if (i.law === law && i.ok === false){
+            const no = extractNo(law, i.artKey) || extractNo(law, i.art);
+            if (no && map[law + ':' + no]) nos.add(no);
+          }
+        });
+        Object.entries(S.ex || {}).forEach(([id, r]) => {
+          if (r && r.w > 0 && kbItems[id] && Array.isArray(kbItems[id].a)){
+            kbItems[id].a.forEach(k => {
+              const no = extractNo(law, k);
+              if (no && map[law + ':' + no]) nos.add(no);
+            });
+          }
+        });
+        (D.wrongNote || []).forEach(w => {
+          const cand = (typeof w === 'string') ? w : (w && (w.artKey || w.art || w.k || w.ref));
+          const no = extractNo(law, cand);
+          if (no && map[law + ':' + no]) nos.add(no);
+          if (w && w.law === law && w.no && map[law + ':' + String(w.no)]) nos.add(String(w.no));
+        });
+        const keys = (D.lawIndex.find(x => x.law === law) || {keys: []}).keys;
+        [...nos].sort((a, b) => {
+          const ia = keys.indexOf(a), ib = keys.indexOf(b);
+          return (ia < 0 ? 9999 : ia) - (ib < 0 ? 9999 : ib);
+        }).forEach(no => out.push(map[law + ':' + no]));
       });
-      (D.wrongNote || []).forEach(w => {
-        const cand = (typeof w === 'string') ? w : (w && (w.artKey || w.art || w.k || w.ref));
-        const no = extractNo(law, cand);
-        if (no && map[no]) nos.add(no);
-        if (w && w.law === law && w.no && map[String(w.no)]) nos.add(String(w.no));
-      });
-      const keys = (D.lawIndex.find(x => x.law === law) || {keys: []}).keys;
-      const ordered = [...nos].sort((a, b) => {
-        const ia = keys.indexOf(a), ib = keys.indexOf(b);
-        return (ia < 0 ? 9999 : ia) - (ib < 0 ? 9999 : ib);
-      });
-      return ordered.map(no => map[no]);
+      return out;
     }
     if (mode === 'hot'){
       const kbArts = (typeof KB !== 'undefined' && KB.arts) || {};
       const entries = [];
       Object.entries(kbArts).forEach(([k, v]) => {
-        const no = extractNo(law, k);
-        if (!no || !map[no]) return;
-        const cnt = typeof v === 'number' ? v : ((v && (v.n || v.cnt || (v.ids && v.ids.length))) || 0);
-        if (cnt > 0) entries.push({no, cnt});
+        for (const law of ls){
+          const no = extractNo(law, k);
+          if (!no || !map[law + ':' + no]) continue;
+          const cnt = typeof v === 'number' ? v : ((v && (v.n || v.cnt || (v.ids && v.ids.length))) || 0);
+          if (cnt > 0) entries.push({key: law + ':' + no, cnt});
+          break;
+        }
       });
       const hot2 = entries.filter(e => e.cnt >= 2);
       const picked = (hot2.length ? hot2 : entries).sort((a, b) => b.cnt - a.cnt);
-      return picked.map(e => map[e.no]);
+      return picked.map(e => map[e.key]);
     }
     return [];
   }
   function startVirtualQueue(mode){
-    const items = buildVirtualQueue(st.law, mode);
+    const items = buildVirtualQueue(st.group || st.law, mode);
     if (!items.length){ st.err = mode === 'weak' ? '이 규정의 오답·약점 조문이 없습니다' : '기출 빈출 조문이 없습니다'; paint(); return; }
     st.vq = {mode, label: mode === 'weak' ? '약점' : '기출', items, idx: 0};
     st.err = '';
@@ -9444,7 +9576,8 @@ const TTS = (() => {
     st.vqBusy = true;
     load(it.ti, it.t, play);
     setTimeout(() => { st.vqBusy = false; }, 1200);
-    highlightCurrent(true); paint();
+    if (st.follow && typeof curTab === 'function' && curTab() === 'read' && it.law && R.law === it.law) highlightCurrent(true);
+    paint();
   }
   function vqStep(delta){
     if (!st.vq) return false;
@@ -9472,13 +9605,14 @@ const TTS = (() => {
       <div class="tts-sub">
         <button class="tts-pill" data-t="rate" aria-label="재생 속도" title="재생 속도"></button>
         <button class="tts-pill" data-t="loop" aria-label="구간 반복" title="현재 조문·구간 반복" aria-pressed="false">${I.loop}<span>반복</span></button>
-        <button class="tts-pill" data-t="follow" aria-label="자동 스크롤" title="읽는 조문 따라가기" aria-pressed="true">${I.follow}<span>따라가기</span></button>
+        <button class="tts-pill" data-t="follow" aria-label="회독 따라가기" title="회독 화면으로 이동해 따라가기" aria-pressed="false">${I.follow}<span>따라가기</span></button>
         <button class="tts-pill" data-t="sleep" aria-label="슬립 타이머" title="슬립 타이머" aria-pressed="false">${I.moon}<span id="tts-sleep-t">취침</span></button>
         <button class="tts-pill" data-t="list" aria-label="트랙 목록" title="트랙 목록" aria-pressed="false">${I.list}<span>목록</span></button>
       </div>
       <div id="tts-list" hidden></div>`;
     document.body.appendChild(b);
     b.addEventListener('click', e => {
+      const lf = e.target.closest('[data-tlf]'); if (lf){ st.listFilter = lf.dataset.tlf; drawList(); return; }
       const vq = e.target.closest('[data-vq]'); if (vq){ if (!vq.disabled) startVirtualQueue(vq.dataset.vq); return; }
       const c = e.target.closest('[data-tti]'); if (c){ st.vq = null; const i = +c.dataset.tti; if (i !== st.ti) keep(); load(i, i === st.ti ? 0 : resumeAt(man().tracks[i]), true); return; }   /* 다른 편은 멈춘 자리부터, 듣던 편을 다시 누르면 처음부터 */
       const t = e.target.closest('[data-t]'); if (t) act(t.dataset.t);
@@ -9494,58 +9628,131 @@ const TTS = (() => {
     for (const a of document.querySelectorAll('#r-body .art[id^="a-"]')){ if (a.getBoundingClientRect().top > top) break; c = a; }
     return c ? c.id.slice(c.id.lastIndexOf(':') + 1) : null;
   };
-  function goHere(play){
+  function goHere(play, onlyLaw){
     const m = man(), no = hereNo(); if (!m) return false;
-    const keys = (D.lawIndex.find(x => x.law === st.law) || {keys: []}).keys, i0 = no ? keys.indexOf(no) : 0;
+    const targetLaw = onlyLaw || R.law;
+    const keys = (D.lawIndex.find(x => x.law === targetLaw) || {keys: []}).keys, i0 = no ? keys.indexOf(no) : 0;
     for (const k of keys.slice(Math.max(i0, 0))){   /* 삭제된 조는 음원에 없으니 다음 조문부터 */
       for (let i = 0; i < m.tracks.length; i++){
         if (m.tracks[i].kind !== 'law') continue;
+        if (trackLaw(m.tracks[i]) !== targetLaw) continue;
         const a = m.tracks[i].marks.find(x => x.no === k);
         if (a){ st.vq = null; load(i, a.t, play); return true; }
       }
     }
     return false;
   }
+  function bestSavedPos(m, keys, laws){
+    const stStore = store();
+    let best = null;
+    const consider = (cand, at) => {
+      if (!cand || !cand.f) return;
+      const idx = m.tracks.findIndex(x => x.file === cand.f);
+      if (idx < 0) return;
+      const ts = at || 0;
+      if (!best || ts > best.at) best = {ti: idx, f: cand.f, t: cand.t || 0, at: ts};
+    };
+    keys.forEach(k => { const p = stStore[k]; if (p && p.f) consider(p, p.at || 0); });
+    laws.forEach(law => {
+      const L = lrec(law), ct = L.cur && m.tracks.find(x => trackLaw(x) === law && tkey(x) === L.cur);
+      if (ct) consider({f: ct.file, t: resumeAt(ct)}, L.at || 0);
+    });
+    return best;
+  }
   function openBar(law){
-    const target = typeof law === 'string' && law ? law : R.law;
-    if (!(D.tts || {})[target]) return;
+    const raw = typeof law === 'string' && law ? law : R.law;
+    const set = findSet(raw);
+    const group = set ? set.id : raw;
+    const m = man(group);
+    if (!m) return;
+    const prefLaw = set && set.laws.includes(raw) ? raw : null;
     bar();
-    /* 이미 같은 규정으로 열려 있으면 재생/일시정지 토글 */
-    if (st.open && st.law === target && st.ti >= 0){
-      A.paused ? A.play().catch(fail) : A.pause();
-      sync(); return;
+    /* 이미 같은 규정·세트로 열려 있으면 재생/일시정지 토글 (세트 내 다른 규정을 명시했으면 해당 규정으로 이동) */
+    if (st.open && st.group === group && st.ti >= 0){
+      if (!prefLaw || st.law === prefLaw){
+        A.paused ? A.play().catch(fail) : A.pause();
+        sync(); return;
+      }
+      keep(true); st.vq = null;
+      const onReadPref = typeof curTab === 'function' && curTab() === 'read' && R.law === prefLaw;
+      const p = bestSavedPos(m, [prefLaw], [prefLaw]);
+      const firstIdx = m.tracks.findIndex(x => trackLaw(x) === prefLaw);
+      if (p) load(p.ti, p.t, true);
+      else if (!(onReadPref && goHere(true, prefLaw))) load(firstIdx >= 0 ? firstIdx : 0, 0, true);
+      drawList(); sync(); return;
     }
-    if (st.law && st.law !== target){ if (st.open) keep(true); st.ti = -1; st.vq = null; clearHighlight(); }
-    st.open = true; st.law = target; let p = store()[st.law]; const r = store().rate;
+    if (st.group && st.group !== group){ if (st.open) keep(true); st.ti = -1; st.law = null; st.vq = null; clearHighlight(); }
+    st.open = true; st.group = group; st.listFilter = 'all';
+    const r = store().rate;
     if (r) A.playbackRate = r;
-    /* 다른 기기에서 더 나중에 들었거나 이 기기 저장소가 비워졌으면 학습 기록의 자리에서 잇는다 */
-    const L = lrec(st.law), ct = L.cur && man().tracks.find(x => tkey(x) === L.cur);
-    if (ct && (!p || (L.at || 0) > (p.at || 0))) p = {f: ct.file, t: resumeAt(ct)};
-    if (p && p.f){ const i = man().tracks.findIndex(x => x.file === p.f); if (i >= 0) p.ti = i; else p = null; }   /* 트랙 순서가 바뀌어도 같은 파일에서 이어 듣는다 */
-    const onReadSame = typeof curTab === 'function' && curTab() === 'read' && st.law === R.law;
-    if (p && man().tracks[p.ti]) load(p.ti, p.t, true); else if (!(onReadSame && goHere(true))) load(0, 0, true);
+    const glaws = groupLaws(group);
+    const p = prefLaw
+      ? bestSavedPos(m, [prefLaw], [prefLaw])
+      : bestSavedPos(m, [group, ...glaws], glaws);
+    const onRead = typeof curTab === 'function' && curTab() === 'read';
+    const onReadMatch = onRead && (prefLaw ? R.law === prefLaw : glaws.includes(R.law));
+    if (p) load(p.ti, p.t, true);
+    else if (!(onReadMatch && goHere(true, R.law))){
+      const firstIdx = prefLaw ? m.tracks.findIndex(x => trackLaw(x) === prefLaw) : 0;
+      load(firstIdx >= 0 ? firstIdx : 0, 0, true);
+    }
     drawList(); sync();
   }
-  function summary(law){
-    const m = (D.tts || {})[law]; if (!m) return null;
-    const L = lrec(law), ts = m.tracks;
+  function summary(key){
+    const s = SETS.find(x => x.id === key);
+    if (s){
+      const ls = activeSetLaws(s);
+      if (ls.length < 2) return ls[0] ? summary(ls[0]) : null;
+      const subs = ls.map(l => summary(l)).filter(Boolean);
+      const p = store()[s.id];
+      return {
+        law: s.id,
+        laws: ls,
+        done: subs.reduce((a, x) => a + x.done, 0),
+        total: subs.reduce((a, x) => a + x.total, 0),
+        at: Math.max((p && p.at) || 0, ...subs.map(x => x.at || 0)),
+        podcasts: subs.reduce((a, x) => a + x.podcasts, 0),
+        open: st.open && st.group === s.id,
+        playing: st.open && st.group === s.id && !A.paused,
+      };
+    }
+    const m = (D.tts || {})[key]; if (!m) return null;
+    const L = lrec(key), ts = m.tracks;
     const done = ts.filter(t => (L.tr[tkey(t)] || {}).n > 0).length;
-    const p = store()[law];
+    const p = store()[key];
     const at = Math.max(L.at || 0, (p && p.at) || 0);
     const podcasts = ts.filter(t => t.kind === 'podcast').length;
-    return {law, done, total: ts.length, at, podcasts, open: st.open && st.law === law, playing: st.open && st.law === law && !A.paused};
+    return {law: key, done, total: ts.length, at, podcasts, open: st.open && st.law === key, playing: st.open && st.law === key && !A.paused};
   }
   function laws(){
-    const list = Object.keys(D.tts || {}).map(summary).filter(Boolean);
+    const seen = new Set(), keys = [];
+    Object.keys(D.tts || {}).forEach(law => {
+      const s = findSet(law);
+      const k = s ? s.id : law;
+      if (!seen.has(k)){ seen.add(k); keys.push(k); }
+    });
+    const list = keys.map(summary).filter(Boolean);
     return list.sort((a, b) => (b.playing - a.playing) || (b.at - a.at) || ((b.law === '국제인도법') - (a.law === '국제인도법')) || (b.total - a.total));
   }
   function load(ti, t, play){
     const m = man(); if (!m || !m.tracks[ti]) return;
-    if (ti === st.ti && !st.err){ seek(t); if (play) A.play().catch(fail); paint(); highlightCurrent(true); return; }
+    const prevLaw = st.law;
+    const tr = m.tracks[ti];
+    const nextLaw = trackLaw(tr);
+    st.law = nextLaw;
+    const autoSwitch = !!(st.open && st.follow && prevLaw && nextLaw && nextLaw !== prevLaw && typeof curTab === 'function' && curTab() === 'read' && R.law === prevLaw);
+    if (ti === st.ti && !st.err){
+      seek(t); if (play) A.play().catch(fail); paint();
+      if (autoSwitch) goFollowRead(activeTarget(), true);
+      else highlightCurrent(true);
+      return;
+    }
     if (st.blob){ URL.revokeObjectURL(st.blob); st.blob = null; }
-    st.ti = ti; st.wantT = t; st.wantPlay = play; st.err = ''; A.src = m.tracks[ti].file; A.load();
+    st.ti = ti; st.wantT = t; st.wantPlay = play; st.err = ''; A.src = tr.file; A.load();
     if (play) A.play().catch(() => {});    /* 사용자 제스처 안에서 부른다. 실패는 error 이벤트로 처리 */
-    drawList(); paint(); highlightCurrent(false);
+    drawList(); paint();
+    if (autoSwitch) goFollowRead(activeTarget(), true);
+    else highlightCurrent(false);
   }
   /* 서버가 Range 를 안 주면 탐색이 안 되고, 정책에 따라 직접 src 가 막힐 수 있어 통째로 받아 재생한다 */
   async function viaBlob(){
@@ -9575,13 +9782,26 @@ const TTS = (() => {
   });
   function act(k){
     const t = trk();
-    if (k === 'close'){ A.pause(); keep(true); st.open = false; st.list = false; st.vq = null; clearSleep(); clearHighlight(); drawList(); sync(); return; }
+    if (k === 'close'){ A.pause(); keep(true); st.open = false; st.list = false; st.vq = null; st.ti = -1; st.group = null; st.law = null; followSeq++; clearSleep(); clearHighlight(); drawList(); sync(); return; }
     if (k === 'toggle'){ A.paused ? A.play().catch(fail) : A.pause(); return; }
-    if (k === 'here'){ st.law === R.law && goHere(true); return; }
+    if (k === 'here'){ groupLaws(st.group || st.law).includes(R.law) && goHere(true, R.law); return; }
     if (k === 'rate'){ const i = RATES.indexOf(A.playbackRate); A.playbackRate = RATES[(i + 1) % RATES.length]; keep(); paint(); return; }
     if (k === 'list'){ st.list = !st.list; if (st.list) keep(); drawList(); return; }
     if (k === 'loop'){ st.loop = !st.loop; paint(); return; }
-    if (k === 'follow'){ st.follow = !st.follow; if (st.follow) highlightCurrent(true); paint(); return; }
+    if (k === 'follow'){
+      const target = activeTarget();
+      if (!isReadMatching(target)){
+        st.follow = true;
+        if (st.list){ st.list = false; drawList(); }
+        goFollowRead(target, true);
+        paint();
+        return;
+      }
+      st.follow = !st.follow;
+      if (st.follow) highlightCurrent(true);
+      paint();
+      return;
+    }
     if (k === 'sleep'){ cycleSleep(); return; }
     if (k === 'back10'){ seek(A.currentTime - 10); paint(); return; }
     if (k === 'fwd10'){ seek(A.currentTime + 10); paint(); return; }
@@ -9634,37 +9854,57 @@ const TTS = (() => {
     });
   }
   function drawList(){
-    const box = document.getElementById('tts-list'), m = man(); if (!box || !m) return;
-    box.hidden = !st.list; document.body.classList.toggle('tts-list', st.list); document.querySelector('#tts-bar [data-t="list"]').setAttribute('aria-pressed', st.list);
+    const box = document.getElementById('tts-list'), m = man(); if (!box) return;
+    const show = !!(st.list && m);
+    box.hidden = !show; document.body.classList.toggle('tts-list', show);
+    const lb = document.querySelector('#tts-bar [data-t="list"]'); if (lb) lb.setAttribute('aria-pressed', show);
+    if (!m) return;
     /* 맞춤 라디오 칩 줄: 오답·약점 / 기출 빈출 (원문 타임스탬프가 있을 때만 표시) */
-    const weakQ = buildVirtualQueue(st.law, 'weak'), hotQ = buildVirtualQueue(st.law, 'hot');
+    const weakQ = buildVirtualQueue(st.group || st.law, 'weak'), hotQ = buildVirtualQueue(st.group || st.law, 'hot');
     const radioRow = (weakQ.length || hotQ.length || m.tracks.some(t => t.kind === 'law'))
       ? `<div class="tts-radio-row" role="group" aria-label="맞춤 라디오">
           <button type="button" class="tts-rchip${st.vq && st.vq.mode === 'weak' ? ' on' : ''}" data-vq="weak"${weakQ.length ? '' : ' disabled'}>🎯 오답·약점 <small>${weakQ.length}</small></button>
           <button type="button" class="tts-rchip${st.vq && st.vq.mode === 'hot' ? ' on' : ''}" data-vq="hot"${hotQ.length ? '' : ' disabled'}>🔥 기출 빈출 <small>${hotQ.length}</small></button>
         </div>`
       : '';
+    /* 세트(재무·여비·감사 등)는 규정별 필터 칩 줄을 함께 보여 준다 */
+    let setRow = '';
+    const lf = m.set ? st.listFilter : 'all';
+    if (m.set){
+      const allDone = m.tracks.filter(t => trec(t).n).length;
+      const fchip = (val, label, done, tot) => `<button type="button" class="tts-fchip" data-tlf="${esc(val)}" aria-pressed="${lf === val ? 'true' : 'false'}">${esc(label)} <small>${done}/${tot}</small></button>`;
+      setRow = `<div class="tts-set-row" role="group" aria-label="세트 규정 필터">${fchip('all', '전체', allDone, m.tracks.length)}${m.laws.map(l => {
+        const sub = m.tracks.filter(t => t.law === l);
+        return fchip(l, (m.set.short && m.set.short[l]) || l, sub.filter(t => trec(t).n).length, sub.length);
+      }).join('')}</div>`;
+    }
     /* 편마다 들은 횟수(✓N)나 듣다 만 자리(%)를 보여 준다. 묶음 이름 옆에는 한 번이라도 다 들은 편 수 */
     const tag = (t, i) => { const r = trec(t), x = i === st.ti ? Math.floor(A.currentTime) : (r.t || 0), pc = t.sec ? Math.min(99, Math.round(x / t.sec * 100)) : 0;
       return (r.n ? `<small class="tts-n" title="끝까지 들은 횟수">✓${r.n}</small>` : '') + (x > 5 && pc > 0 ? `<small class="tts-p" title="듣다 멈춘 자리">${pc}%</small>` : ''); };
-    const g = (k, n) => { const ts = m.tracks.filter(t => t.kind === k); if (!ts.length) return '';
-      return `<div class="tts-g"><span class="mute">${n}<small>${ts.filter(t => trec(t).n).length}/${ts.length}</small></span>${m.tracks.map((t, i) => t.kind !== k ? '' : `<button class="tts-chip${trec(t).n ? ' done' : ''}" data-tti="${i}" aria-pressed="${!st.vq && i === st.ti}">${esc(t.title.replace(/^제\d+장 /, ''))}${tag(t, i)}</button>`).join('')}</div>`; };
-    box.innerHTML = radioRow + g('law', '원문') + g('qa', 'Q&A') + g('podcast', '팟캐스트') + g('narration', '해설');   /* 트랙이 없는 묶음은 감춘다 */
+    const g = (k, n) => {
+      const ts = m.tracks.filter(t => t.kind === k && (lf === 'all' || t.law === lf));
+      if (!ts.length) return '';
+      return `<div class="tts-g"><span class="mute">${n}<small>${ts.filter(t => trec(t).n).length}/${ts.length}</small></span>${m.tracks.map((t, i) => (t.kind !== k || (lf !== 'all' && t.law !== lf)) ? '' : `<button class="tts-chip${trec(t).n ? ' done' : ''}" data-tti="${i}" aria-pressed="${!st.vq && i === st.ti}">${m.set && lf === 'all' ? `<em class="tts-law-tag">${esc(t.short)}</em>` : ''}${esc(t.title.replace(/^제\d+장 /, ''))}${tag(t, i)}</button>`).join('')}</div>`;
+    };
+    box.innerHTML = radioRow + setRow + g('law', '원문') + g('qa', 'Q&A') + g('podcast', '팟캐스트') + g('narration', '해설');   /* 트랙이 없는 묶음은 감춘다 */
   }
   let lastLabel = '';
   function paint(){
     const b = document.getElementById('tts-bar'); if (!b || !st.open) return;
-    const t = trk(), l = st.err || nowLabel(), p = b.querySelector('[data-t="toggle"]'), s = b.querySelector('#tts-seek');
+    const t = trk(), m = man(), l = st.err || nowLabel(), p = b.querySelector('[data-t="toggle"]'), s = b.querySelector('#tts-seek');
     b.querySelector('#tts-now').textContent = l;
     const dur = t ? t.sec : 0;
     const extra = st.vq
       ? ` · ${st.vq.label} ${st.vq.idx + 1}/${st.vq.items.length}`
-      : (t && trec(t).n ? ` · ✓${trec(t).n}` : '') + (t ? (ts => ` · ${ts.filter(x => trec(x).n).length}/${ts.length}편`)(man().tracks.filter(x => x.kind === t.kind)) : '');
+      : (t && trec(t).n ? ` · ✓${trec(t).n}` : '') + (t ? (ts => ` · ${ts.filter(x => trec(x).n).length}/${ts.length}편`)(m.tracks.filter(x => x.kind === t.kind)) : '');
     b.querySelector('#tts-time').textContent = `${clock(A.currentTime)} / ${clock(dur)}${extra}`;
     s.max = dur; if (document.activeElement !== s) s.value = A.currentTime;
     b.querySelector('[data-t="rate"]').textContent = `${A.playbackRate}×`;
     b.querySelector('[data-t="loop"]').setAttribute('aria-pressed', st.loop ? 'true' : 'false');
-    b.querySelector('[data-t="follow"]').setAttribute('aria-pressed', st.follow ? 'true' : 'false');
+    const followBtn = b.querySelector('[data-t="follow"]');
+    const followOn = !!(st.follow && isReadMatching(activeTarget()));
+    followBtn.setAttribute('aria-pressed', followOn ? 'true' : 'false');
+    followBtn.title = followOn ? '읽는 조문 따라가기 켜짐 (누르면 해제)' : '회독 화면으로 이동해 따라가기';
     const slBtn = b.querySelector('[data-t="sleep"]'), slTxt = b.querySelector('#tts-sleep-t');
     slBtn.setAttribute('aria-pressed', st.sleep.mode !== 0 ? 'true' : 'false');
     if (slTxt) slTxt.textContent = st.sleep.mode ? sleepLabel() : '취침';
@@ -9672,7 +9912,8 @@ const TTS = (() => {
     if ('mediaSession' in navigator && t){
       if (l !== lastLabel){
         lastLabel = l;
-        try { navigator.mediaSession.metadata = new MediaMetadata({title: l, artist: st.law, album: t.title}); } catch(e){}
+        const artist = m && m.set ? `${m.law} · ${st.law}` : st.law;
+        try { navigator.mediaSession.metadata = new MediaMetadata({title: l, artist, album: t.title}); } catch(e){}
       }
       if (typeof navigator.mediaSession.setPositionState === 'function' && dur > 0){
         try { navigator.mediaSession.setPositionState({duration: dur, playbackRate: A.playbackRate || 1, position: Math.min(dur, Math.max(0, A.currentTime || 0))}); } catch(e){}
@@ -9729,17 +9970,17 @@ const TTS = (() => {
     on('seekforward', d => { seek(A.currentTime + ((d && d.seekOffset) || 10)); paint(); });
     on('seekto', d => seek(d.seekTime));
   }
-  /* PWA 숏컷(?tts=국제인도법 등)으로 진입하면 플레이어를 바로 열어 둔다 */
+  /* PWA 숏컷(?tts=국제인도법, ?tts=재무·여비·감사 등)으로 진입하면 플레이어를 바로 열어 둔다 */
   window.addEventListener('load', () => {
     try {
       const q = new URLSearchParams(location.search).get('tts');
-      if (q && (D.tts || {})[q]){
+      if (q && (man(q) || findSet(q))){
         openBar(q);
         if (history.replaceState){ const u = new URL(location.href); u.searchParams.delete('tts'); history.replaceState(null, '', u.pathname + u.search + u.hash); }
       }
     } catch(e){}
   });
-  return {sync, A, st, openBar, act, badges, heard, summary, laws, paintQuick, buildVirtualQueue, startVirtualQueue, highlightCurrent};
+  return {sync, A, st, openBar, act, badges, heard, summary, laws, paintQuick, buildVirtualQueue, startVirtualQueue, highlightCurrent, goFollowRead, activeTarget, SETS};
 })();
 { const _s = showTab; showTab = function(id){ _s(id); try { TTS.sync(); } catch(e){ console.warn(e); } };
   const _c = syncChips; syncChips = function(){ _c(); try { TTS.sync(); } catch(e){ console.warn(e); } };
@@ -12217,7 +12458,10 @@ const NOWQ = (() => {
       : '<svg viewBox="0 0 16 16" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M4 2.5v11l9.5-5.5z"/></svg>';
     return `<div class="now-tts" role="group" aria-label="이동 중 바로 듣기">
       <span class="now-tts-h" title="이동 중 바로 듣기" aria-hidden="true">${head}</span>
-      <div class="now-tts-cs">${ls.map(x => `<button type="button" class="now-tts-btn${x.open ? ' is-open' : ''}" data-tts-go="${esc(x.law)}" aria-pressed="${x.playing ? 'true' : 'false'}"${x.podcasts ? ` title="팟캐스트 ${x.podcasts}편 포함"` : ''}><span class="tts-q-ic" aria-hidden="true">${qic(x.playing)}</span><span class="tts-q-nm">${esc(x.law)}</span><small class="tts-q-cnt">${x.done}/${x.total}${x.podcasts ? ' 🎙' : ''}</small></button>`).join('')}</div>
+      <div class="now-tts-cs">${ls.map(x => {
+        const tip = [x.laws ? x.laws.join('·') + ' 통합' : '', x.podcasts ? `팟캐스트 ${x.podcasts}편 포함` : ''].filter(Boolean).join(' · ');
+        return `<button type="button" class="now-tts-btn${x.open ? ' is-open' : ''}" data-tts-go="${esc(x.law)}" aria-pressed="${x.playing ? 'true' : 'false'}"${tip ? ` title="${esc(tip)}"` : ''}><span class="tts-q-ic" aria-hidden="true">${qic(x.playing)}</span><span class="tts-q-nm">${esc(x.law)}</span><small class="tts-q-cnt">${x.done}/${x.total}${x.podcasts ? ' 🎙' : ''}</small></button>`;
+      }).join('')}</div>
     </div>`;
   }
   function card(){
