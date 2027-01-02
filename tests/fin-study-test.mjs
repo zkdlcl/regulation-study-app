@@ -155,6 +155,58 @@ try {
   });
   ok("폰(390px) 탭 팝오버 뷰포트 안쪽·넘침 없음", mobPop.open && mobPop.inView && !mobPop.docOverflow, JSON.stringify(mobPop));
 
+  // 7. ICRC vs IFRC 26번 표 · 국제적십자규약 제5·6조 접이식 팁 · 참조 패널 열기 · 가리기 모드 숨김
+  await page.setViewport({ width: 1180, height: 820 });
+  await page.evaluate(async () => { await loadLaw("국제적십자규약"); R.law = "국제적십자규약"; R.topic = "0"; showTab("read"); drawRead(); });
+  await sleep(400);
+  const rcBefore = await page.evaluate(() => {
+    const a5 = document.getElementById("a-국제적십자규약:5");
+    const a6 = document.getElementById("a-국제적십자규약:6");
+    return {
+      chip5: !!a5?.querySelector('.fin-tbl-btn[data-fin-tbl="26"]'),
+      chip6: !!a6?.querySelector('.fin-tbl-btn[data-fin-tbl="26"]'),
+      tip5Closed: !!a5?.querySelector(".rc-tip-pane")?.hidden,
+    };
+  });
+  ok("규약 제5·6조 ICRC·IFRC 칩 부착 및 팁 기본 접힘", rcBefore.chip5 && rcBefore.chip6 && rcBefore.tip5Closed, JSON.stringify(rcBefore));
+
+  await page.click('#a-국제적십자규약\\:5 .rc-tip-btn');
+  await sleep(150);
+  const rcTipOpen = await page.evaluate(() => {
+    const p = document.querySelector('#a-국제적십자규약\\:5 .rc-tip-pane');
+    return !!p && !p.hidden && p.textContent.includes("대학 교과목");
+  });
+  ok("규약 제5조 회독 팁 펼침(대학 교과목 포함)", rcTipOpen);
+
+  await page.click('#a-국제적십자규약\\:5 .art-h .fin-tbl-btn[data-fin-tbl="26"]');
+  await sleep(250);
+  const pk26 = await page.evaluate(() => {
+    const pk = document.getElementById("pk");
+    const ti = document.getElementById("pk-ti")?.textContent || "";
+    const body = document.getElementById("pk-body")?.textContent || "";
+    return { open: !pk.hidden, ti, hasUniv: body.includes("대학 교과목"), hasChar: body.includes("헌장") && body.includes("정관") };
+  });
+  ok("참조 패널 26번 ICRC vs IFRC 대조표 열림", pk26.open && pk26.ti.includes("ICRC vs IFRC") && pk26.hasUniv && pk26.hasChar, JSON.stringify(pk26));
+  await page.keyboard.press("Escape");
+  await sleep(150);
+
+  await page.evaluate(() => setMode("1"));
+  await sleep(150);
+  const rcTipHiddenInHide = await page.evaluate(() => {
+    const w = document.querySelector('#a-국제적십자규약\\:5 .rc-tip');
+    return !!w && getComputedStyle(w).display === "none";
+  });
+  ok("가리기 모드에서 규약 회독 팁 자동 숨김", rcTipHiddenInHide);
+  await page.evaluate(() => setMode("0"));
+
+  await page.evaluate(async () => { await loadLaw("국제인도법"); R.law = "국제인도법"; R.topic = "0"; showTab("read"); drawRead(); });
+  await sleep(400);
+  const ihl206 = await page.evaluate(() => {
+    const a = document.getElementById("a-국제인도법:제20장 6)");
+    return { chip: !!a?.querySelector('.fin-tbl-btn[data-fin-tbl="26"]'), ihx: !!a?.querySelector(".ihx") };
+  });
+  ok("국제인도법 제20장 6) 대조표 칩 + 이해 층 칩 연동", ihl206.chip && ihl206.ihx, JSON.stringify(ihl206));
+
   const sDiff = await page.evaluate((before) => {
     const a = JSON.parse(before);
     const keys = [...new Set([...Object.keys(a), ...Object.keys(S)])];

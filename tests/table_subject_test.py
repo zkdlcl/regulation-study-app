@@ -25,13 +25,13 @@ class SubjectTableTests(unittest.TestCase):
 
     def test_sections_and_chips(self):
         ids = [int(x) for x in re.findall(r'id="table-(\d+)"', self.html)]
-        self.assertEqual(sorted(ids), list(range(1, 25)))
+        self.assertEqual(sorted(ids), list(range(1, 27)))
         self.assertEqual(ids[-1], 14, '백지 복원은 맨 끝')
-        self.assertEqual(self.html.count('<section class="tsec"'), 24)
+        self.assertEqual(self.html.count('<section class="tsec"'), 26)
         for k, _ in s.CHIPS:
             self.assertIn(f'data-tcat="{k}"', self.html)
         self.assertIn('data-tcat="law"', self.html)
-        self.assertEqual(len(re.findall(r'data-cat="[^"]*subj', self.html)), 5)
+        self.assertEqual(len(re.findall(r'data-cat="[^"]*subj', self.html)), 7)
         self.assertIn('징계 처분·승진제한·기록말소·재임용제한', self.html)
         self.assertIn('[[5년]]', self.html)
         self.assertIn('[[9년]]', self.html)
@@ -39,6 +39,9 @@ class SubjectTableTests(unittest.TestCase):
         self.assertIn('시행규칙 위임 7종', self.html)
         self.assertIn('제7조의2', self.html)
         self.assertIn('제10조의2②', self.html)
+        self.assertIn('ICRC vs IFRC 한눈에 대조', self.html)
+        self.assertIn('[[대학 교과목]]', self.html)
+        self.assertIn('[[헌장]]', self.html)
 
     def test_subjects_blanked_from_source(self):
         self.assertIn('“[[회장]]은 특히 필요한 경우 직원에게 특별위로금을 지급할 수 있다”', self.html)

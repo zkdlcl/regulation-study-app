@@ -19,7 +19,7 @@ try {
 
   await ev(() => showTab("table")); await sleep(300);
   ok("칩 9개", (await ev(() => document.querySelectorAll("#p-table .tchips [data-tcat]").length)) === 9);
-  ok("기본 전체 25개 표", (await shown()).length === 25);
+  ok("기본 전체 26개 표", (await shown()).length === 26);
   ok("운영규정 위임 표", await ev(() => {
     const h = document.getElementById("table-19");
     const t = h && h.closest(".tsec").innerText;
@@ -32,7 +32,7 @@ try {
 
   await ev(() => document.querySelector('[data-tcat="subj"]').click());
   const subj = await shown();
-  ok("주체 칩: 2·8·15·16·17·25 + 백지", JSON.stringify(subj) === JSON.stringify(["table-2", "table-8", "table-15", "table-16", "table-17", "table-25", "table-14"]), subj.join(","));
+  ok("주체 칩: 2·8·15·16·17·25·26 + 백지", JSON.stringify(subj) === JSON.stringify(["table-2", "table-8", "table-15", "table-16", "table-17", "table-25", "table-26", "table-14"]), subj.join(","));
   ok("칩 aria-pressed", await ev(() => document.querySelector('[data-tcat="subj"]').getAttribute("aria-pressed") === "true"));
   await page.screenshot({ path: "tests/table-cat-subj.png" });
 
@@ -95,7 +95,7 @@ try {
 
   /* 20·21번 법령·조약 표: 칩 · 서브필터 · 가리기 · 조문 원문 · 모바일/다크 */
   await ev(() => document.querySelector('[data-tcat="law"]').click()); await sleep(200);
-  ok("법령·조약 칩: 20·21 + 백지", JSON.stringify(await shown()) === JSON.stringify(["table-20", "table-21", "table-14"]));
+  ok("법령·조약 칩: 20·21·26 + 백지", JSON.stringify(await shown()) === JSON.stringify(["table-20", "table-21", "table-26", "table-14"]));
   ok("20번 표 57행 · 21번 표 44행", await ev(() => {
     const s20 = document.getElementById("table-20").closest(".tsec");
     const s21 = document.getElementById("table-21").closest(".tsec");

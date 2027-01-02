@@ -36,7 +36,7 @@
 
 /* 한자어 용어 툴팁: 원문 보기에서만 밑줄·위첨자 한자 표시, 가리기 모드에서는 완전 숨김 */
 body[data-rd="0"] #r-body .fin-tip,
-#pk[data-pkrd="0"] .fin-tip{border-bottom:1.5px dotted var(--red);cursor:help;border-radius:2px}
+#pk[data-pkrd="0"] .fin-tip{border-bottom:1.5px dotted var(--red);cursor:help;border-radius:2px;white-space:nowrap}
 body[data-rd="0"] #r-body .fin-tip:hover,
 body[data-rd="0"] #r-body .fin-tip:focus-visible,
 #pk[data-pkrd="0"] .fin-tip:hover,
@@ -69,3 +69,17 @@ body:not([data-rd="0"]) #r-body .fin-tip::after,
   .fb-node{padding:9px 10px}
   .fb-tbl th,.fb-tbl td{padding:6px 7px;font-size:.83rem}
 }
+
+/* ── ICRC vs IFRC (26번 표) 강조 카드 + 국제적십자규약 회독 접이식 팁 ── */
+.rc-card-icrc{border-color:color-mix(in srgb,var(--red) 40%,var(--line));background:var(--red-bg)}
+.rc-card-ifrc{border-color:color-mix(in srgb,var(--ok,#16a34a) 38%,var(--line))}
+.rc-cmp-tbl td:nth-child(2),.rc-cmp-tbl td:nth-child(3){min-width:150px}
+.rc-tip{margin:6px 0 8px}
+.rc-tip-btn{display:inline-flex;align-items:center;gap:5px;min-height:30px;padding:3px 11px;border:1px solid var(--line2);border-radius:999px;background:var(--soft);color:var(--ink);font:inherit;font-size:.78rem;font-weight:700;cursor:pointer;transition:border-color .15s,background .15s,color .15s}
+.rc-tip-btn:hover,.rc-tip-btn.on{border-color:var(--red);background:var(--red-bg);color:var(--red-d)}
+.rc-tip-pane{margin-top:6px;padding:10px 13px;border:1px solid color-mix(in srgb,var(--red) 30%,var(--line));border-left:3.5px solid var(--red);border-radius:10px;background:var(--soft);font-size:.88rem;line-height:1.6;color:var(--ink)}
+.rc-tip-pane[hidden]{display:none}
+.rc-tip-pane p{margin:0}
+.rc-tip-act{margin-top:8px}
+/* 가리기 모드에서는 정답 힌트 노출 방지를 위해 회독 팁을 숨김 */
+body:not([data-rd="0"]) #r-body .rc-tip{display:none}

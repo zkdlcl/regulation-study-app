@@ -145,7 +145,7 @@
   }
 
   /* ── 플로팅 팝오버 툴팁 (마우스오버 + 포커스 + 태블릿 탭) ── */
-  let pop = null, curAnchor = null, openedBy = '', hideTimer = null, showTimer = null;
+  let pop = null, curAnchor = null, openedBy = '', openedAt = 0, hideTimer = null, showTimer = null;
   function ensurePop(){
     if (pop) return pop;
     pop = document.createElement('div');
@@ -193,6 +193,7 @@
     const p = ensurePop();
     curAnchor = anchor;
     openedBy = by || 'hover';
+    openedAt = Date.now();
     const tblBtn = term.table
       ? `<div class="fin-tip-act"><button type="button" class="fin-tbl-btn" data-fin-tbl="${esc(term.table)}">📊 예산·권한표 보기</button></div>`
       : '';
@@ -263,6 +264,17 @@
     }
     const pkBk = e.target.closest('#pk-body .pk-tbl .bk');
     if (pkBk){ pkBk.classList.toggle('rev'); return; }
+    const tipBtn = e.target.closest('.rc-tip-btn');
+    if (tipBtn){
+      const wrap = tipBtn.closest('.rc-tip');
+      const pane = wrap && wrap.querySelector('.rc-tip-pane');
+      if (!pane) return;
+      const open = pane.hidden;
+      pane.hidden = !open;
+      tipBtn.classList.toggle('on', open);
+      tipBtn.setAttribute('aria-expanded', String(open));
+      return;
+    }
     const tip = e.target.closest('.fin-tip');
     if (tip){
       if (isHideMode(tip)) return;
@@ -278,7 +290,11 @@
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && pop && !pop.hidden) hidePop();
   });
-  window.addEventListener('scroll', () => { if (pop && !pop.hidden) hidePop(); }, {passive: true});
+  window.addEventListener('scroll', () => {
+    if (!pop || pop.hidden) return;
+    if (Date.now() - openedAt < 250 && curAnchor) positionPop(curAnchor);
+    else hidePop();
+  }, {passive: true});
   window.addEventListener('resize', () => { if (pop && !pop.hidden) hidePop(); });
 
   /* ── 참조 패널 대조표 뷰 ('tbl|<번호>') ── */
@@ -316,29 +332,72 @@
     box.innerHTML = ''; box.appendChild(root); box.scrollTop = 0;
   }
 
-  /* ── 회독 본문 연동: 칩 버튼 + 한자 용어 툴팁 ── */
+  /* ── ICRC vs IFRC (26번 표) 연동 대상 및 규약 회독 팁 ── */
+  const RC_CMP_MAP = {
+    '국제적십자규약': new Set(['3', '5', '6', '11']),
+    '국제인도법': new Set(['제20장 6)', '제8장 10)', '제5장 8)']),
+  };
+  const RC_TIPS = {
+    '3': {
+      label: '💡 IFRC 의무 vs ICRC 자발',
+      body: '각국 적십자사는 <b>IFRC 헌장</b>에 따라 IFRC를 지원할 <b>의무</b>가 있고, ICRC 활동은 가능하면 언제나 <b>자발적</b>으로 지원합니다(제5항). 국내 조정 역할은 ICRC 또는 IFRC의 <b>동의를 전제</b>로 합니다(제3항 d).',
+    },
+    '5': {
+      label: '💡 ICRC 경계 팁 (대학·소요·정관)',
+      body: '<b>ICRC = 전쟁·국내 소요 · 국제인도법 · 적십자사 승인</b>. 스위스 민법상 단일 민간 법인이라 <b>정관</b>을 쓰며(법인격 조항은 IFRC 제6조①), <b>대학 교과목·군사훈련</b> 포함 장려와 국내이행 자문도 ICRC 역할입니다(인도법 제20장 6) · 단 법적 확산 의무는 <b>국가</b>).',
+    },
+    '6': {
+      label: '💡 IFRC 경계 팁 (헌장·구호·청소년)',
+      body: '<b>IFRC = 자연재난·국제구호 조직·조정·지도 · 각국 적십자사 연합체</b>. 연합체라 <b>헌장</b>을 쓰고 <b>법인격을 지닌 법인</b>으로 명시됩니다(제1항). 교육은 <b>아동·청소년</b> 인도주의 교육·회원 이념교육 지원(제4항 g·h)이며, 무력충돌·인도법 보급은 <b>ICRC와 협정·지원</b> 단서가 붙습니다.',
+    },
+  };
+
+  function addTblChip(h, tblNo, label, title){
+    if (!h || h.querySelector(`.fin-tbl-btn[data-fin-tbl="${tblNo}"]`)) return;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'fin-tbl-btn';
+    btn.dataset.finTbl = String(tblNo);
+    btn.title = title;
+    btn.textContent = label;
+    const sp = h.querySelector('.sp, .rc');
+    sp ? h.insertBefore(btn, sp) : h.appendChild(btn);
+  }
+
+  /* ── 회독 본문 연동: 칩 버튼 + 한자 용어 툴팁 + 규약 회독 팁 ── */
   function enhanceRead(){
-    if (R.law !== LAW) return;
-    document.querySelectorAll('#r-body .art[id^="a-재무규정:"]').forEach(el => {
-      const no = el.id.slice(LAW.length + 3);
-      if (FIN_BUDGET_ARTS.has(no)){
-        const h = el.querySelector('.art-h');
-        if (h && !h.querySelector('.fin-tbl-btn[data-fin-tbl="25"]')){
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'fin-tbl-btn';
-          btn.dataset.finTbl = '25';
-          btn.title = '재무규정 예산 5구조·권한 주체 표 열기';
-          btn.textContent = '📊 예산·권한표';
-          const sp = h.querySelector('.sp, .rc');
-          sp ? h.insertBefore(btn, sp) : h.appendChild(btn);
+    if (R.law === LAW){
+      document.querySelectorAll('#r-body .art[id^="a-재무규정:"]').forEach(el => {
+        const no = el.id.slice(LAW.length + 3);
+        if (FIN_BUDGET_ARTS.has(no)){
+          addTblChip(el.querySelector('.art-h'), '25', '📊 예산·권한표', '재무규정 예산 5구조·권한 주체 표 열기');
         }
+        if (BY_ART[no]) tagTerms(el, no);
+      });
+      return;
+    }
+    const rcSet = RC_CMP_MAP[R.law];
+    if (!rcSet) return;
+    const prefix = 'a-' + R.law + ':';
+    document.querySelectorAll('#r-body .art[id]').forEach(el => {
+      if (!el.id.startsWith(prefix)) return;
+      const no = el.id.slice(prefix.length);
+      if (!rcSet.has(no)) return;
+      const h = el.querySelector('.art-h');
+      addTblChip(h, '26', '⚖ ICRC·IFRC', 'ICRC vs IFRC 한눈에 대조표 열기');
+      if (R.law === '국제적십자규약' && RC_TIPS[no] && h && !el.querySelector('.rc-tip')){
+        const t = RC_TIPS[no];
+        const wrap = document.createElement('div');
+        wrap.className = 'rc-tip';
+        wrap.innerHTML = `<button type="button" class="rc-tip-btn" aria-expanded="false">${t.label}</button>`
+          + `<div class="rc-tip-pane" hidden><p>${t.body}</p>`
+          + '<div class="rc-tip-act"><button type="button" class="fin-tbl-btn" data-fin-tbl="26">⚖ ICRC·IFRC 대조표 열기</button></div></div>';
+        h.after(wrap);
       }
-      if (BY_ART[no]) tagTerms(el, no);
     });
   }
 
-  /* ── 참조 패널 래핑: tbl|N 렌더링 + 재무규정 조문 칩/툴팁 ── */
+  /* ── 참조 패널 래핑: tbl|N 렌더링 + 조문 칩/툴팁 ── */
   if (typeof renderPeek === 'function'){
     const _renderPeekFin = renderPeek;
     renderPeek = async function(){
@@ -364,6 +423,23 @@
           }
         }
         if (BY_ART[no]) tagTerms(document.getElementById('pk-body'), no);
+      } else if (x.startsWith('a|')){
+        const rest = x.slice(2), ci = rest.indexOf(':');
+        const lw = ci > 0 ? rest.slice(0, ci) : '', no = ci > 0 ? rest.slice(ci + 1) : '';
+        if (RC_CMP_MAP[lw] && RC_CMP_MAP[lw].has(no)){
+          const bar = document.querySelector('#pk-tools .pk-bar');
+          if (bar && !bar.querySelector('[data-fin-tbl="26"]')){
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'pk-ib';
+            btn.dataset.finTbl = '26';
+            btn.title = 'ICRC vs IFRC 대조표 열기';
+            btn.setAttribute('aria-label', 'ICRC vs IFRC 대조표 열기');
+            btn.textContent = '⚖';
+            const sp = bar.querySelector('.pk-sp');
+            sp && sp.nextSibling ? bar.insertBefore(btn, sp.nextSibling) : bar.appendChild(btn);
+          }
+        }
       }
     };
   }
@@ -387,6 +463,7 @@
   window.FIN_STUDY = {
     terms: FIN_TERMS,
     arts: [...FIN_BUDGET_ARTS],
+    rcMap: Object.fromEntries(Object.entries(RC_CMP_MAP).map(([k, v]) => [k, [...v]])),
     openTable: n => { if (typeof openPeek === 'function') openPeek('tbl|' + (n || 25)); },
   };
 })();
