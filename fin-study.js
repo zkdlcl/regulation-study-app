@@ -79,16 +79,38 @@
       title: '부서 · 검사 후 함께 확인 서명',
       desc: "조직의 '부서(팀)'가 아닙니다! 재정감독이 결산서·재정보고서를 검사한 뒤 책임 확인 뜻으로 함께 서명하는 것.",
     },
+    ihlProtect19: {
+      law: '국제인도법', arts: ['제19장 4)'], match: '이익보호국', hanja: '중립국보호자', once: true,
+      title: '이익보호국 · 외교 단절 시 중립국 보호자',
+      desc: "적국과 외교가 끊겼을 때 자국민·포로를 대신 챙기는 제3국(중립국). 중립국 합의가 안 되면 '공정과 효율성을 전적으로 보장'하는 국제기구(예: ICRC)가 대신할 수 있습니다(함정: 대신할 수 없다 X).",
+    },
+    ihlEnquiry19: {
+      law: '국제인도법', arts: ['제19장 4)'], match: '심문 절차', hanja: '요청+모두동의', once: true,
+      title: '심문 절차 · 요청(AND) 관계 당사자 동의',
+      desc: "강제 조사 불가! ① 충돌 당사자 요청이 '있고'(AND) ② 관계 당사자들이 절차 이행에 '동의'해야 개시합니다(함정: 있거나·일방 동의 X).",
+    },
+    ihlRepress19: {
+      law: '국제인도법', arts: ['제19장 5)'], match: '억제하지 못한 경우', hanja: '방치·묵인시', once: true,
+      title: '지휘관 책임 · 직역 오독 주의!',
+      desc: "'최선을 다했는데도 못 막으면 처벌'이 아닙니다! 권한 안에서 할 수 있는 조치를 다 취하지 않아 부하의 위반을 방치·묵인한 경우 상급자에게 책임을 묻는다는 뜻입니다.",
+    },
+    ihlLiable19: {
+      law: '국제인도법', arts: ['제19장 5)'], match: '부담하도록', hanja: '책임부과', once: true,
+      title: '책임 부담 · 면제(삭제)가 아니라 부과!',
+      desc: "면제해 준다는 뜻이 아니라, 방치·묵인한 상급자에게 형사·징계 책임을 실제로 부과한다(묻는다)는 뜻입니다.",
+    },
   };
 
-  /* 조문별 용어 후보 (긴 단어 우선 매칭) */
-  const BY_ART = {};
+  /* 규정·조문별 용어 후보 (긴 단어 우선 매칭) */
+  const BY_LAW_ART = {};
   Object.entries(FIN_TERMS).forEach(([id, t]) => {
+    const lw = t.law || LAW;
     t.arts.forEach(no => {
-      (BY_ART[no] = BY_ART[no] || []).push({id, ...t});
+      const k = lw + ':' + no;
+      (BY_LAW_ART[k] = BY_LAW_ART[k] || []).push({id, ...t});
     });
   });
-  Object.values(BY_ART).forEach(list => list.sort((a, b) => b.match.length - a.match.length));
+  Object.values(BY_LAW_ART).forEach(list => list.sort((a, b) => b.match.length - a.match.length));
 
   const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const isHideMode = el => {
@@ -100,12 +122,13 @@
   };
 
   /* 원문 textContent 를 오염시키지 않고 .b/.xr/.ihx/.amend 밖의 용어만 .fin-tip 으로 감싼다 */
-  function tagTerms(scope, artNo){
-    const list = BY_ART[String(artNo || '')];
+  function tagTerms(scope, lawName, artNo){
+    const list = BY_LAW_ART[(lawName || LAW) + ':' + String(artNo || '')];
     if (!scope || !list || !list.length) return;
     const re = new RegExp(list.map(t => escRe(t.match)).join('|'), 'g');
     const byWord = {};
     list.forEach(t => { if (!byWord[t.match]) byWord[t.match] = t; });
+    const seen = new Set();
     const els = scope.matches && scope.matches('.ln, .art-t') ? [scope] : [...scope.querySelectorAll('.ln, .art-t')];
     els.forEach(el => {
       const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
@@ -125,6 +148,7 @@
         while ((m = re.exec(txt))){
           const term = byWord[m[0]];
           if (!term) continue;
+          if (term.once && seen.has(term.id)) continue;
           if (m.index > last) frag.appendChild(document.createTextNode(txt.slice(last, m.index)));
           const sp = document.createElement('span');
           sp.className = 'fin-tip';
@@ -134,6 +158,7 @@
           sp.title = `${term.title} — ${term.desc}`;
           sp.textContent = m[0];
           frag.appendChild(sp);
+          if (term.once) seen.add(term.id);
           last = m.index + m[0].length;
           changed = true;
         }
@@ -364,36 +389,31 @@
     sp ? h.insertBefore(btn, sp) : h.appendChild(btn);
   }
 
-  /* ── 회독 본문 연동: 칩 버튼 + 한자 용어 툴팁 + 규약 회독 팁 ── */
+  /* ── 회독 본문 연동: 칩 버튼 + 원문 옆 툴팁 + 규약 회독 팁 ── */
   function enhanceRead(){
-    if (R.law === LAW){
-      document.querySelectorAll('#r-body .art[id^="a-재무규정:"]').forEach(el => {
-        const no = el.id.slice(LAW.length + 3);
-        if (FIN_BUDGET_ARTS.has(no)){
-          addTblChip(el.querySelector('.art-h'), '25', '📊 예산·권한표', '재무규정 예산 5구조·권한 주체 표 열기');
-        }
-        if (BY_ART[no]) tagTerms(el, no);
-      });
-      return;
-    }
-    const rcSet = RC_CMP_MAP[R.law];
-    if (!rcSet) return;
-    const prefix = 'a-' + R.law + ':';
+    const lw = R.law || '';
+    const prefix = 'a-' + lw + ':';
+    const rcSet = RC_CMP_MAP[lw];
     document.querySelectorAll('#r-body .art[id]').forEach(el => {
       if (!el.id.startsWith(prefix)) return;
       const no = el.id.slice(prefix.length);
-      if (!rcSet.has(no)) return;
-      const h = el.querySelector('.art-h');
-      addTblChip(h, '26', '⚖ ICRC·IFRC', 'ICRC vs IFRC 한눈에 대조표 열기');
-      if (R.law === '국제적십자규약' && RC_TIPS[no] && h && !el.querySelector('.rc-tip')){
-        const t = RC_TIPS[no];
-        const wrap = document.createElement('div');
-        wrap.className = 'rc-tip';
-        wrap.innerHTML = `<button type="button" class="rc-tip-btn" aria-expanded="false">${t.label}</button>`
-          + `<div class="rc-tip-pane" hidden><p>${t.body}</p>`
-          + '<div class="rc-tip-act"><button type="button" class="fin-tbl-btn" data-fin-tbl="26">⚖ ICRC·IFRC 대조표 열기</button></div></div>';
-        h.after(wrap);
+      if (lw === LAW && FIN_BUDGET_ARTS.has(no)){
+        addTblChip(el.querySelector('.art-h'), '25', '📊 예산·권한표', '재무규정 예산 5구조·권한 주체 표 열기');
       }
+      if (rcSet && rcSet.has(no)){
+        const h = el.querySelector('.art-h');
+        addTblChip(h, '26', '⚖ ICRC·IFRC', 'ICRC vs IFRC 한눈에 대조표 열기');
+        if (lw === '국제적십자규약' && RC_TIPS[no] && h && !el.querySelector('.rc-tip')){
+          const t = RC_TIPS[no];
+          const wrap = document.createElement('div');
+          wrap.className = 'rc-tip';
+          wrap.innerHTML = `<button type="button" class="rc-tip-btn" aria-expanded="false">${t.label}</button>`
+            + `<div class="rc-tip-pane" hidden><p>${t.body}</p>`
+            + '<div class="rc-tip-act"><button type="button" class="fin-tbl-btn" data-fin-tbl="26">⚖ ICRC·IFRC 대조표 열기</button></div></div>';
+          h.after(wrap);
+        }
+      }
+      if (BY_LAW_ART[lw + ':' + no]) tagTerms(el, lw, no);
     });
   }
 
@@ -406,9 +426,10 @@
       if (x && x.startsWith('tbl|')) return renderTablePeek(x.slice(4));
       await _renderPeekFin.apply(this, arguments);
       if (!x || PK.stack[PK.stack.length - 1] !== x) return;
-      if (x.startsWith('a|' + LAW + ':')){
-        const no = x.slice(LAW.length + 3);
-        if (FIN_BUDGET_ARTS.has(no)){
+      if (x.startsWith('a|')){
+        const rest = x.slice(2), ci = rest.indexOf(':');
+        const lw = ci > 0 ? rest.slice(0, ci) : '', no = ci > 0 ? rest.slice(ci + 1) : '';
+        if (lw === LAW && FIN_BUDGET_ARTS.has(no)){
           const bar = document.querySelector('#pk-tools .pk-bar');
           if (bar && !bar.querySelector('[data-fin-tbl="25"]')){
             const btn = document.createElement('button');
@@ -421,12 +442,7 @@
             const sp = bar.querySelector('.pk-sp');
             sp && sp.nextSibling ? bar.insertBefore(btn, sp.nextSibling) : bar.appendChild(btn);
           }
-        }
-        if (BY_ART[no]) tagTerms(document.getElementById('pk-body'), no);
-      } else if (x.startsWith('a|')){
-        const rest = x.slice(2), ci = rest.indexOf(':');
-        const lw = ci > 0 ? rest.slice(0, ci) : '', no = ci > 0 ? rest.slice(ci + 1) : '';
-        if (RC_CMP_MAP[lw] && RC_CMP_MAP[lw].has(no)){
+        } else if (RC_CMP_MAP[lw] && RC_CMP_MAP[lw].has(no)){
           const bar = document.querySelector('#pk-tools .pk-bar');
           if (bar && !bar.querySelector('[data-fin-tbl="26"]')){
             const btn = document.createElement('button');
@@ -440,6 +456,7 @@
             sp && sp.nextSibling ? bar.insertBefore(btn, sp.nextSibling) : bar.appendChild(btn);
           }
         }
+        if (BY_LAW_ART[lw + ':' + no]) tagTerms(document.getElementById('pk-body'), lw, no);
       }
     };
   }

@@ -203,9 +203,27 @@ try {
   await sleep(400);
   const ihl206 = await page.evaluate(() => {
     const a = document.getElementById("a-국제인도법:제20장 6)");
-    return { chip: !!a?.querySelector('.fin-tbl-btn[data-fin-tbl="26"]'), ihx: !!a?.querySelector(".ihx") };
+    const a194 = document.getElementById("a-국제인도법:제19장 4)");
+    const a195 = document.getElementById("a-국제인도법:제19장 5)");
+    return {
+      chip: !!a?.querySelector('.fin-tbl-btn[data-fin-tbl="26"]'),
+      ihx: !!a?.querySelector(".ihx"),
+      p19: a194?.querySelectorAll('.fin-tip[data-fin-tip="ihlProtect19"]').length || 0,
+      e19: a194?.querySelectorAll('.fin-tip[data-fin-tip="ihlEnquiry19"]').length || 0,
+      r19: a195?.querySelectorAll('.fin-tip[data-fin-tip="ihlRepress19"]').length || 0,
+      l19: a195?.querySelectorAll('.fin-tip[data-fin-tip="ihlLiable19"]').length || 0,
+    };
   });
-  ok("국제인도법 제20장 6) 대조표 칩 + 이해 층 칩 연동", ihl206.chip && ihl206.ihx, JSON.stringify(ihl206));
+  ok("국제인도법 제20장 6) 칩 + 제19장 4)·5) 원문 옆 위첨자(1회씩)", ihl206.chip && ihl206.ihx && ihl206.p19 === 1 && ihl206.e19 === 1 && ihl206.r19 === 1 && ihl206.l19 === 1, JSON.stringify(ihl206));
+  await page.evaluate(() => document.getElementById("a-국제인도법:제19장 5)")?.scrollIntoView({ block: "center", behavior: "instant" }));
+  await sleep(150);
+  await page.click('[id="a-국제인도법:제19장 5)"] .fin-tip[data-fin-tip="ihlRepress19"]');
+  await sleep(150);
+  const ihlPop = await page.evaluate(() => {
+    const p = document.querySelector(".fin-tip-pop");
+    return { open: !!p && !p.hidden, text: p?.textContent || "" };
+  });
+  ok("국제인도법 제19장 5) 상급자 책임 직역 주의 팝오버 열림", ihlPop.open && ihlPop.text.includes("방치·묵인"), JSON.stringify(ihlPop));
 
   const sDiff = await page.evaluate((before) => {
     const a = JSON.parse(before);
